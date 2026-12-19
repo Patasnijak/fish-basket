@@ -26,7 +26,9 @@ In the base game you can only throw your catch back. Fish Basket lets you keep i
 - **Saved with your game:** The basket is stored in your story save.
 - **Clean map:** Fish buyers and grill spots only show on the map when they're nearby (600 m) and you're carrying raw fish.
 - **49 species:** From bluegill to bluefin tuna, in four rarities.
-- **Your own spots:** Add your own fish buyer or grill spot anywhere, for example at your favorite pier.
+- **Your own spots:** Add your own fish buyer or grill spot anywhere, for example at your favorite pier, and remove it again the same way.
+- **Real weight (with Fish Scale):** With the included plugin `fish_scale.asi`, every fish goes into the basket with the exact weight from the catch screen.
+- **The line can snap (with Fish Scale):** Keep reeling while the fish fights and the line gets tight ("Line is tight!") and then snaps – the fish is gone. Stop reeling while the fish thrashes, reel in while it rests, and you land it. Difficulty: easy, normal, hard or off.
 - **Follows your game settings:** Text appears in English or German depending on your game language, and weights show in pounds/ounces or kilograms depending on your unit setting. Both can be fixed in the settings.
 
 ### Locations
@@ -39,7 +41,7 @@ In the base game you can only throw your catch back. Fish Basket lets you keep i
 | Chuck's Tackle & Shot (Key Lento) | Bareback Bronc BBQ |
 | Shrimp & Save (Key Lento) | |
 
-Hold **L1 + D-pad up for 2 seconds** (keyboard: **Shift + F9**) to add your own fish buyer or grill spot where you stand.
+Hold **L1 + D-pad up for 2 seconds** (keyboard: **Shift + F9**) to add your own fish buyer or grill spot where you stand. Do the same at one of your own spots to remove it.
 
 ### Controls
 
@@ -49,7 +51,8 @@ Hold **L1 + D-pad up for 2 seconds** (keyboard: **Shift + F9**) to add your own 
 | Show / close basket | L1 + D-pad down (no fish in hand) | F9 |
 | Eat a fish (raw: press twice) | L1 + D-pad left | F8 |
 | Add your own spot | Hold L1 + D-pad up for 2 s | Shift + F9 |
-| Remove your own spots | – | Ctrl + Shift + F9 |
+| Remove one of your own spots | Same, while standing at it | Same, while standing at it |
+| Remove all your own spots | – | Ctrl + Shift + F9 |
 | Sell / grill | Interact at the spot, then D-pad and ✕ / A | Interact, arrow keys, Enter |
 
 L1 + D-pad left is free unless you set exactly that combo to open the VISE menu.
@@ -61,14 +64,24 @@ L1 + D-pad left is free unless you set exactly that combo to open the VISE menu.
 - **GTA VI 1.0.2.1** on a PC runner such as VODKA, LarpCity or Vesper. AmericasLauncher works too.
 - **VISE 0.7.1 or newer** with the Luau script loader (`vise-luau.asi`) and the `scripts\lib` folder. Both come with the regular VISE runner bundle: <https://github.com/letilav0/VISE/releases>
 
-Older VISE versions lack features this mod needs, such as paying money into the wallet.
+Older VISE versions lack features this mod needs, such as paying money into the wallet. Tested with VISE 0.7.1 and 0.9.0.
+
+## Fish Scale plugin (optional)
+
+`fish_scale.asi` is a small native plugin that reads what the game's own fishing scripts do and passes it to the basket:
+
+- **Real weight:** the exact weight from the catch screen instead of a rolled one.
+- **Line tension:** what lets the line snap.
+
+Without it, Fish Basket works as before: weights are rolled and the line never snaps. The plugin touches only five fishing and fish-stat functions of the game and changes nothing about them. Source code: [`plugins/fish_scale`](plugins/fish_scale).
 
 ## Installation
 
 1. **Install VISE** if you haven't yet: download `VISE-Runner-Bundle-…-windows-x64.zip`, extract it completely and run `Install-VISE.cmd`. If you have more than one runner, point it at the right one:
    `Install-VISE.cmd /install "<folder that contains your runner .exe>"`
 2. **Copy `fish_basket.luau`** into the **`scripts`** folder next to your runner's .exe. Put it directly in `scripts`, not in `scripts\lib`.
-3. **Start the game** and load your save. Press L1 + D-pad down (or F9). You should see the hint "Fish Basket – Empty (0/20)".
+3. **Optional: copy `fish_scale.asi`** into the **`plugins`** folder next to your runner's .exe (the game must be closed for this).
+4. **Start the game** and load your save. Press L1 + D-pad down (or F9). You should see the hint "Fish Basket – Empty (0/20)". With the plugin, `vise.log` also shows `fish_scale: 1.2.0 ready: weight on, line on`.
 
 **Where is the `scripts` folder?**
 
@@ -85,11 +98,11 @@ Tip: In Windows Explorer, turn on *View → File name extensions*. The file must
 
 ## Updating
 
-Replace `fish_basket.luau` in your `scripts` folder with the new version. You can even do this while the game is running, since VISE reloads the file automatically. Your basket is kept because it lives in your save.
+Replace `fish_basket.luau` in your `scripts` folder with the new version. You can even do this while the game is running, since VISE reloads the file automatically. Your basket is kept because it lives in your save. To update `fish_scale.asi`, close the game first and replace it in `plugins`.
 
 ## Uninstalling
 
-- **Remove the mod:** Delete `fish_basket.luau` from your `scripts` folder.
+- **Remove the mod:** Delete `fish_basket.luau` from your `scripts` folder and, if you installed it, `fish_scale.asi` from `plugins`.
 - **Or turn it off for a while:** Use **VISE Menu → Luau Scripts**. The file moves to `scripts\.disabled`.
 - **Clean up (optional):** Delete `scripts\.data\fish_basket.json`, which holds your own spots. The basket entry in your save is tiny and does nothing without the mod.
 
@@ -107,13 +120,15 @@ Open `fish_basket.luau` in any text editor. The `SETTINGS` section at the top le
 - **Info box with menus:** `MENU_INFO_BOX = false` (default). Set it to `true` to show a details box above the sell and grill menus. Note that the game may then ignore menu input for a few seconds.
 - **Prices:** `RARITY` base prices and `TROPHY_BONUS`
 - **Eating:** `HEAL_…`, `RAW_SICK_CHANCE` and `SICK_SECONDS`
+- **Snapping line:** `LINE_SNAP = "normal"`, `"easy"`, `"hard"` or `"off"`
 - **Locations:** `SHOPS` and `COOK_SPOTS`
 
 Save the file and VISE reloads it.
 
 ## Known limitations
 
-- **Weight:** The weight in your basket is rolled by the mod (small fish are more common). It doesn't match the weight shown on the catch screen.
+- **Weight without the plugin:** Without `fish_scale.asi`, the weight in your basket is rolled by the mod (small fish are more common) and doesn't match the catch screen.
+- **After the line snaps:** Your character stops fishing; just cast again. The game has no animation for reeling in an empty line.
 - **Animations:** Grilling, eating and throwing up use the game's own pedestrian scenarios, so a grill or food prop may not appear.
 - **D-pad:** The game also sees your D-pad presses.
 
@@ -121,8 +136,9 @@ Save the file and VISE reloads it.
 
 All lines from this mod in `vise.log` (next to your runner's .exe) start with `fish_basket:`. When you report a bug, please include those lines.
 
-- **No `fish_basket: Fish Basket 1.0.0 ready` line:** The file is in the wrong folder or has the wrong name, or VISE's Luau loader isn't installed.
+- **No `fish_basket: Fish Basket 1.1.0 ready` line:** The file is in the wrong folder or has the wrong name, or VISE's Luau loader isn't installed.
 - **"KEEP FISH" never shows:** Use L1 + D-pad down while the catch screen is open.
+- **Weights still say "(estimated)" in the log:** `fish_scale.asi` isn't in `plugins`, or `vise.log` shows `fish_scale: no hook on …` (another plugin hooks the same functions).
 
 ## Changelog
 
@@ -130,7 +146,7 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ## Credits
 
-- **Mod:** Patasnijak
+- **Mod and plugin:** Patasnijak
 - **[VISE](https://github.com/letilav0/VISE)** by letilav0 and contributors. This mod wouldn't exist without it.
 
 ## License

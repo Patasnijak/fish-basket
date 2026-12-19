@@ -1,5 +1,5 @@
 --!strict
--- Fish Basket (Fischkorb) 1.0.0 by Patasnijak - a Luau mod for VISE 0.7.1+, GTA VI 1.0.2.1
+-- Fish Basket (Fischkorb) 1.1.0 by Patasnijak - a Luau mod for VISE 0.7.1+, GTA VI 1.0.2.1
 -- Keep the fish you catch, grill and eat them, or sell them at fish buyers.
 --
 -- How it works in game:
@@ -98,6 +98,16 @@ local SIZE_SKEW = 1.7 -- > 1: small fish more common than big ones
 -- weight is rolled (see SIZE_SKEW).
 local SCALE_UNIT = "lb"         -- unit of the game's weight value: "lb", "kg", "oz" or "g"
 local SCALE_MAX_AGE = 60        -- seconds a weight reading stays valid for keeping
+
+-- The line can snap if you keep reeling while the fish fights (needs
+-- fish_scale.asi 1.2.0 or newer; without it nothing changes).
+local LINE_SNAP = "normal"      -- "off", "easy", "normal" or "hard"
+local SNAP_LIMITS = { easy = 0.22, normal = 0.15, hard = 0.10 } -- the game's line tension
+local SNAP_RARITY = { 1.0, 0.95, 0.9, 0.85 } -- rarer fish snap the line a bit sooner
+local SNAP_WARN = 0.4           -- warn at 40 % of the limit
+-- TEST: how the fish gets away: "delete_fish", "line_off", "delete_and_line_off"
+-- or "stop_fishing"
+local SNAP_METHOD = "stop_fishing"
 
 -- Fish buyers (coordinates from the vise-menu POI catalog).
 local SHOPS = {
@@ -260,9 +270,16 @@ local STRINGS: { [string]: { en: string, de: string } } = {
     row_own_grill = { en = "Grill spot here", de = "Grillplatz hier" },
     own_grill_added = { en = "You can grill fish here now.", de = "Hier kannst du jetzt Fische grillen." },
     own_sell_added = { en = "You can sell fish here now.", de = "Hier kannst du jetzt Fische verkaufen." },
+    own_here_sell = { en = "Your own fish buyer is here.", de = "Hier ist deine eigene Verkaufsstelle." },
+    own_here_grill = { en = "Your own grill spot is here.", de = "Hier ist dein eigener Grillplatz." },
+    row_own_remove = { en = "Remove this spot", de = "Diesen Ort entfernen" },
+    own_sell_removed = { en = "Your fish buyer here was removed.", de = "Deine Verkaufsstelle hier wurde entfernt." },
+    own_grill_removed = { en = "Your grill spot here was removed.", de = "Dein Grillplatz hier wurde entfernt." },
     own_removed = { en = "Your own fish buyers and grill spots were removed.", de = "Eigene Verkaufsstellen und Grillplätze gelöscht." },
     basket_empty = { en = "Empty (0/%d). Earned so far: $%d", de = "Leer (0/%d). Insgesamt verdient: $%d" },
     basket_title = { en = "Fish Basket %d/%d · Value $%d", de = "Fischkorb %d/%d · Wert $%d" },
+    line_tight = { en = "Line is tight! Stop reeling until the fish calms down.", de = "Schnur spannt! Hör auf einzuholen, bis sich der Fisch beruhigt." },
+    line_snapped = { en = "Line snapped! The fish got away. Reel in and try again.", de = "Schnur gerissen! Der Fisch ist weg. Schnur einholen und nochmal versuchen." },
 }
 
 -- What the mod uses right now. With "auto" these follow the game's settings
@@ -291,7 +308,7 @@ local function rarity_name(r: number): string
     return if current_lang == "de" then entry.name else entry.en
 end
 
-local VERSION = "1.0.0"
+local VERSION = "1.1.0"
 local SAVE_NAME = "Fischkorb"
 local STORAGE_KEY = "fischkorb"
 local STORAGE_SHOPS = "fischkorb_spots"
@@ -653,6 +670,8 @@ local reading: Reading? = nil
 local last_rolled: Fish? = nil
 local last_rolled_at = -math.huge
 local scale_seen = false
+-- After a snapped line no landed fish and no weight reading counts.
+local snap_block_until = -math.huge
 
 local function on_scale(payload: any)
     if type(payload) ~= "table" then
@@ -660,6 +679,10 @@ local function on_scale(payload: any)
     end
     local value = payload.value
     if type(value) ~= "number" or value ~= value or value <= 0 or value > 100000 then
+        return
+    end
+    if clock < snap_block_until then
+        log("scale: ignored, the line snapped")
         return
     end
     -- "caught" and "weighed" usually report the same catch; the first one counts.
@@ -688,6 +711,165 @@ local function on_scale(payload: any)
 end
 
 vise.events.on("fish_scale:weight", on_scale)
+
+-- ---------------------------------------------------------------------------
+-- Line snaps (host events "fish_line:*" from fish_scale.asi 1.2.0+)
+-- ---------------------------------------------------------------------------
+
+-- "<lo cell><hi cell>" as 32 hex digits -> 16-byte entity handle
+local function handle_from_hex(hex: any): string?
+    if type(hex) ~= "string" or #hex ~= 32 then
+        return nil
+    end
+    local b = buffer.create(16)
+    for cell = 0, 1 do
+        local part = string.sub(hex, cell * 16 + 1, cell * 16 + 16)
+        local high = tonumber(string.sub(part, 1, 8), 16)
+        local low = tonumber(string.sub(part, 9, 16), 16)
+        if high == nil or low == nil then
+            return nil
+        end
+        buffer.writeu32(b, cell * 8, low)
+        buffer.writeu32(b, cell * 8 + 4, high)
+    end
+    local h = buffer.tostring(b)
+    return if h ~= NO_HANDLE then h else nil
+end
+
+type Line = {
+    fish: string?, rod: string?, species: Species?, limit: number?,
+    tension: number, top: number, fighting: boolean, warned: boolean, snapped: boolean, at: number,
+}
+local line: Line? = nil
+local line_off_until: number? = nil
+local line_off_rod: string? = nil
+local line_seen = false
+
+-- Line messages go to the subtitle line: the hint box would block the reel
+-- input while it is shown.
+local line_sub: number? = nil
+
+local function line_message(text: string, ms: number)
+    local ok, h = pcall(vise.subtitle.show, text, ms)
+    if ok and type(h) == "number" and h ~= 0 then
+        line_sub = h
+    else
+        log("subtitle not shown: " .. tostring(h))
+    end
+end
+
+local function clear_line_message()
+    if line_sub ~= nil then
+        pcall(vise.subtitle.clear, line_sub)
+        line_sub = nil
+    end
+end
+
+local function snap_limit(species: Species?): number?
+    local base = SNAP_LIMITS[LINE_SNAP]
+    if base == nil then
+        return nil
+    end
+    local factor = if species then SNAP_RARITY[species.rarity] or 1 else 1
+    return base * factor
+end
+
+local function snap_line(l: Line)
+    l.snapped = true
+    snap_block_until = clock + 120
+    log(string.format("line snapped: tension %.3f, limit %.3f, %s, method %s", l.tension, l.limit or 0,
+        if l.species then l.species.en else "unknown fish", SNAP_METHOD))
+    clear_line_message()
+    line_message(tr("line_snapped"), 5000)
+    if SNAP_METHOD == "delete_fish" or SNAP_METHOD == "delete_and_line_off" then
+        if l.fish and exists(l.fish) then
+            delete_entity(l.fish)
+        end
+    end
+    if SNAP_METHOD == "line_off" or SNAP_METHOD == "delete_and_line_off" then
+        if l.rod then
+            call("OBJECT::_SET_FISHING_ROD_LINE_DISABLED", "h,b->", l.rod, true)
+            line_off_rod, line_off_until = l.rod, clock + 2
+        end
+    elseif SNAP_METHOD == "stop_fishing" then
+        local ped = player()
+        if ped then
+            call("TASK::CLEAR_PED_TASKS", "h->", ped)
+        end
+    end
+end
+
+vise.events.on("fish_line:hooked", function(p: any)
+    if type(p) ~= "table" then
+        return
+    end
+    if not line_seen then
+        line_seen = true
+        log("fish_scale.asi reports the line (snapping: " .. LINE_SNAP .. ")")
+    end
+    local fish = handle_from_hex(p.fish)
+    local species: Species? = nil
+    if fish then
+        local m = model_of(fish)
+        species = if m then by_model[m] else nil
+    end
+    snap_block_until = -math.huge
+    line = {
+        fish = fish, rod = nil, species = species, limit = snap_limit(species),
+        tension = 0, top = 0, fighting = true, warned = false, snapped = false, at = clock,
+    }
+end)
+
+vise.events.on("fish_line:fight", function(p: any)
+    local l = line
+    if l == nil or type(p) ~= "table" then
+        return
+    end
+    l.fighting = p.on == true
+    l.rod = handle_from_hex(p.rod) or l.rod
+    l.at = clock
+end)
+
+vise.events.on("fish_line:tension", function(p: any)
+    local l = line
+    if l == nil or l.snapped or type(p) ~= "table" or type(p.value) ~= "number" then
+        return
+    end
+    local v = p.value
+    l.tension = v
+    l.top = math.max(l.top, v)
+    l.rod = handle_from_hex(p.rod) or l.rod
+    l.at = clock
+    local limit = l.limit
+    if limit == nil then
+        return
+    end
+    if v >= limit then
+        snap_line(l)
+    elseif v >= limit * SNAP_WARN and not l.warned then
+        l.warned = true
+        line_message(tr("line_tight"), 3000)
+    elseif v < limit * 0.4 and l.warned then
+        l.warned = false
+        clear_line_message()
+    end
+end)
+
+local function update_line()
+    if line_off_until ~= nil and clock >= line_off_until then
+        if line_off_rod then
+            call("OBJECT::_SET_FISHING_ROD_LINE_DISABLED", "h,b->", line_off_rod, false)
+        end
+        line_off_until, line_off_rod = nil, nil
+    end
+    local l = line
+    if l ~= nil and clock - l.at > 30 then
+        if not l.snapped and l.top > 0 then
+            log(string.format("line: highest tension %.3f (limit %.3f)", l.top, l.limit or 0))
+        end
+        line = nil
+    end
+end
 
 local function keep_fish()
     local c = catch
@@ -1219,8 +1401,13 @@ local function finish_action(ped: string)
         notify(tr("yum_title"), tr("ate_grilled", name_of(f), gained))
     else
         notify(tr("ate_raw_title"), tr("ate_raw", name_of(f), gained))
-        if math.random() < RAW_SICK_CHANCE and sick_until == nil then
+        if sick_until ~= nil or sick_at ~= nil then
+            log("raw fish: already feeling sick")
+        elseif math.random() < RAW_SICK_CHANCE then
             sick_at = clock + 4 + math.random() * 4
+            log(string.format("raw fish: nausea in %.0f s", sick_at - clock))
+        else
+            log("raw fish: lucky, no nausea this time")
         end
     end
     log(string.format("eaten: %s, +%d %%", name_of(f), gained))
@@ -1347,9 +1534,57 @@ local function update_shops(ped: string)
     end
 end
 
+local OWN_SPOT_RANGE = 10.0 -- at your own spot, L1 + up offers to remove it
+
+local function remove_spot(spot: Shop)
+    if spot.prompt then
+        pcall(spot.prompt.remove, spot.prompt)
+    end
+    if spot.blip then
+        GameUI.remove_blip(spot.blip)
+    end
+    local keep: { Shop } = {}
+    for _, s in shops do
+        if s ~= spot then
+            table.insert(keep, s)
+        end
+    end
+    shops = keep
+    save_own_spots()
+    notify(tr("mod_name"), if spot.kind == "cook" then tr("own_grill_removed") else tr("own_sell_removed"))
+end
+
 local function add_own_spot(ped: string)
     local x, y, z = coords(ped)
     if x == nil or GameUI.is_menu_open() then
+        return
+    end
+    -- Standing at one of your own spots: offer to remove it.
+    local near: Shop? = nil
+    local best = OWN_SPOT_RANGE * OWN_SPOT_RANGE
+    for _, s in shops do
+        if s.own then
+            local d = (s.x - x) ^ 2 + (s.y - y) ^ 2 + (s.z - z) ^ 2
+            if d <= best then
+                near, best = s, d
+            end
+        end
+    end
+    if near ~= nil then
+        local spot = near
+        local ok, err = ask({
+            title = tr("own_title"),
+            body = if spot.kind == "cook" then tr("own_here_grill") else tr("own_here_sell"),
+            options = { tr("row_own_remove"), tr("row_cancel") },
+            on_select = function(index)
+                if index == 1 then
+                    remove_spot(spot)
+                end
+            end,
+        })
+        if not ok then
+            log("own spot menu did not open: " .. tostring(err))
+        end
         return
     end
     local ok, err = ask({
@@ -1535,6 +1770,7 @@ vise.on_tick(function(dt: number)
     end
     update_action(ped)
     update_sickness(ped)
+    update_line()
 
     -- Controller: show the basket (unless a fish is waiting to be kept)
     if catch == nil and pad_combo(PAD_BASKET) then
@@ -1558,7 +1794,14 @@ vise.on_tick(function(dt: number)
             scan = 0
             local fish, species = fish_near(ped)
             if fish and species and handled[fish] == nil then
-                start_catch(fish, species)
+                if clock < snap_block_until then
+                    -- the line snapped: this fish got away
+                    handled[fish] = clock
+                    delete_entity(fish)
+                    log("snapped fish removed: " .. species.en)
+                else
+                    start_catch(fish, species)
+                end
             end
         end
     end

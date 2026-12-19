@@ -1,4 +1,4 @@
-// Fish Scale (fish_scale.asi) 1.2.0 by Patasnijak
+// Fish Scale (fish_scale.asi) 1.3.0 by Patasnijak
 // Companion plugin for the Fish Basket Luau mod (fish_basket.luau), VISE 0.7.1+,
 // GTA VI 1.0.2.1 (Windows).
 //
@@ -18,15 +18,18 @@
 //       { "rod": "<handle>", "on": <bool> }
 //   "fish_line:tension"   the game's line tension changed (about 5 per second)
 //       { "rod": "<handle>", "value": <float> }
+//   "fish_line:tackle"    the lure on the line (new lure, then about once a second
+//       while the fishing script asks for it) { "tackle": "<handle>" }
 // A <handle> is 32 hex digits: the entity handle's low cell, then its high cell.
 //
 // History: 1.0.0 used VISE's native call tracer, which slowed loading to a
 // crawl. 1.1.0 hooked only the two weight natives. 1.2.0 adds the line events
-// for the "line snaps" feature.
+// for the "line snaps" feature. 1.3.0 adds the lure for the glowing lure.
 
 #include <vise.hpp>
 
 #include <atomic>
+#include <chrono>
 #include <cinttypes>
 #include <cstdint>
 #include <cstdio>
@@ -36,7 +39,7 @@
 namespace {
 
 constexpr std::string_view kBuild = "1.0.2.1";
-constexpr const char* kVersion = "1.2.0";
+constexpr const char* kVersion = "1.3.0";
 
 struct NativeCall {
     uint64_t* args;
@@ -46,7 +49,7 @@ struct NativeCall {
 };
 using NativeHandler = void(NativeCall* call);
 
-enum Kind : uint32_t { kCaught, kWeighed, kTension, kRodFlags, kLineTarget, kKindCount };
+enum Kind : uint32_t { kCaught, kWeighed, kTension, kRodFlags, kLineTarget, kTackle, kKindCount };
 
 struct Target {
     const char* name;
@@ -58,12 +61,14 @@ constexpr Target kTargets[kKindCount] = {
     {"_SET_FISHING_ROD_LINE_TENSION", 0x04A8F5B0u}, // OBJECT  h,f32
     {"_SET_FISHING_ROD_STATE_FLAGS", 0x04A8F610u},  // OBJECT  h,i32,b
     {"_SET_ACTIVE_FISHING_LINE_TARGET", 0x04A8DBF0u}, // OBJECT h,h,f32,f32
+    {"_GET_FISHING_TACKLE_ENTITY", 0x04A83230u},      // OBJECT h->h (result read after the call)
 };
 
 struct Record {
     uint32_t kind;
     uint32_t arg_count;
     uint64_t args[6];
+    uint64_t result[2];
 };
 
 // Bounded multi-producer, single-consumer queue (sequence number per slot).
@@ -83,6 +88,8 @@ struct ModState {
     uint32_t read_pos = 0;
     std::atomic<uint32_t> dropped{0};
     float last_tension = -1.0f;
+    char last_tackle[33]{};
+    std::chrono::steady_clock::time_point last_tackle_emit{};
 };
 
 ModState g_mod;
@@ -121,6 +128,8 @@ void capture(uint32_t kind, const NativeCall* call)
     const uint32_t n = r.arg_count < 6u ? r.arg_count : 6u;
     for (uint32_t i = 0; i < 6u; ++i)
         r.args[i] = i < n ? call->args[i] : 0u;
+    for (uint32_t i = 0; i < 2u; ++i)
+        r.result[i] = call->result ? call->result[i] : 0u;
     slot->seq.store(pos + 1u, std::memory_order_release);
 }
 
@@ -131,8 +140,15 @@ void detour(NativeCall* call)
     g_mod.originals[K](call);
 }
 
+// The lure is the native's result, so it is copied after the original ran.
+void detour_tackle(NativeCall* call)
+{
+    g_mod.originals[kTackle](call);
+    capture(kTackle, call);
+}
+
 constexpr NativeHandler* kDetours[kKindCount] = {
-    &detour<kCaught>, &detour<kWeighed>, &detour<kTension>, &detour<kRodFlags>, &detour<kLineTarget>,
+    &detour<kCaught>, &detour<kWeighed>, &detour<kTension>, &detour<kRodFlags>, &detour<kLineTarget>, &detour_tackle,
 };
 
 float slot_float(uint64_t slot)
@@ -224,6 +240,22 @@ void report(const Record& r)
         emit("fish_line:hooked", payload);
         break;
     }
+    case kTackle: { // line (2 cells) -> lure (2 result cells)
+        if (r.result[0] == 0u && r.result[1] == 0u)
+            break;
+        handle_hex(a, r.result[0], r.result[1]);
+        const auto now = std::chrono::steady_clock::now();
+        const bool same = std::strcmp(a, g_mod.last_tackle) == 0;
+        // The script asks every frame: report a new lure at once and repeat it
+        // about once a second, so a reloaded Luau script finds it again.
+        if (same && now - g_mod.last_tackle_emit < std::chrono::seconds(1))
+            break;
+        g_mod.last_tackle_emit = now;
+        std::memcpy(g_mod.last_tackle, a, sizeof(a));
+        std::snprintf(payload, sizeof(payload), "{\"tackle\":\"%s\"}", a);
+        emit("fish_line:tackle", payload);
+        break;
+    }
     default:
         break;
     }
@@ -255,7 +287,7 @@ const char* why(vise_status_t status)
     case VISE_ERR_NOT_SUPPORTED:
         return "cannot be hooked (see the VISE log)";
     case VISE_ERR_ALREADY_REGISTERED:
-        return "already hooked by another plugin (remove fish_sensor.asi)";
+        return "already hooked by another plugin (remove fish_sensor.asi or lure_sensor.asi)";
     case VISE_ERR_UNAVAILABLE:
         return "in use right now";
     default:
@@ -305,9 +337,10 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
         return VISE_OK; // stay loaded, do nothing
 
     (void)api.register_tick(&on_tick, nullptr, &g_mod.tick);
-    std::snprintf(text, sizeof(text), "%s ready: weight%s, line%s", kVersion,
+    std::snprintf(text, sizeof(text), "%s ready: weight%s, line%s, lure%s", kVersion,
                   g_mod.originals[kCaught] || g_mod.originals[kWeighed] ? " on" : " off",
-                  g_mod.originals[kTension] && g_mod.originals[kLineTarget] ? " on" : " off");
+                  g_mod.originals[kTension] && g_mod.originals[kLineTarget] ? " on" : " off",
+                  g_mod.originals[kTackle] ? " on" : " off");
     log_line(VISE_LOG_INFO, text);
     return VISE_OK;
 }

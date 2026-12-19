@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FishScale VERSION 1.2.0 LANGUAGES CXX)
+project(FishScale VERSION 1.3.0 LANGUAGES CXX)
 
 # Static C++ runtime: the .asi needs no Visual C++ redistributable.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")

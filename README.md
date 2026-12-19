@@ -28,6 +28,7 @@ In the base game you can only throw your catch back. Fish Basket lets you keep i
 - **49 species:** From bluegill to bluefin tuna, in four rarities.
 - **Your own spots:** Add your own fish buyer or grill spot anywhere, for example at your favorite pier, and remove it again the same way.
 - **Real weight (with Fish Scale):** With the included plugin `fish_scale.asi`, every fish goes into the basket with the exact weight from the catch screen.
+- **Glowing lure (with Fish Scale):** While your lure is in the water, a small red dot pulses on it, and at night it casts a faint red light on the water. Spot the fish school in focus mode (L3 + R3), then steer your lure right into it.
 - **The line can snap (with Fish Scale):** Keep reeling while the fish fights and the line gets tight ("Line is tight!") and then snaps – the fish is gone. Stop reeling while the fish thrashes, reel in while it rests, and you land it. Difficulty: easy, normal, hard or off.
 - **Follows your game settings:** Text appears in English or German depending on your game language, and weights show in pounds/ounces or kilograms depending on your unit setting. Both can be fixed in the settings.
 
@@ -72,16 +73,17 @@ Older VISE versions lack features this mod needs, such as paying money into the 
 
 - **Real weight:** the exact weight from the catch screen instead of a rolled one.
 - **Line tension:** what lets the line snap.
+- **The lure:** what lets it glow.
 
-Without it, Fish Basket works as before: weights are rolled and the line never snaps. The plugin touches only five fishing and fish-stat functions of the game and changes nothing about them. Source code: [`plugins/fish_scale`](plugins/fish_scale).
+Without it, Fish Basket works as before: weights are rolled, the line never snaps and the lure doesn't glow. The plugin touches only six fishing and fish-stat functions of the game and changes nothing about them. Source code: [`plugins/fish_scale`](plugins/fish_scale).
 
 ## Installation
 
 1. **Install VISE** if you haven't yet: download `VISE-Runner-Bundle-…-windows-x64.zip`, extract it completely and run `Install-VISE.cmd`. If you have more than one runner, point it at the right one:
    `Install-VISE.cmd /install "<folder that contains your runner .exe>"`
-2. **Copy `fish_basket.luau`** into the **`scripts`** folder next to your runner's .exe. Put it directly in `scripts`, not in `scripts\lib`.
+2. **Copy `fish_basket.luau` and `fish_basket_glow.png`** into the **`scripts`** folder next to your runner's .exe. Put them directly in `scripts`, not in `scripts\lib`.
 3. **Optional: copy `fish_scale.asi`** into the **`plugins`** folder next to your runner's .exe (the game must be closed for this).
-4. **Start the game** and load your save. Press L1 + D-pad down (or F9). You should see the hint "Fish Basket – Empty (0/20)". With the plugin, `vise.log` also shows `fish_scale: 1.2.0 ready: weight on, line on`.
+4. **Start the game** and load your save. Press L1 + D-pad down (or F9). You should see the hint "Fish Basket – Empty (0/20)". With the plugin, `vise.log` also shows `fish_scale: 1.3.0 ready: weight on, line on, lure on`.
 
 **Where is the `scripts` folder?**
 
@@ -102,7 +104,7 @@ Replace `fish_basket.luau` in your `scripts` folder with the new version. You ca
 
 ## Uninstalling
 
-- **Remove the mod:** Delete `fish_basket.luau` from your `scripts` folder and, if you installed it, `fish_scale.asi` from `plugins`.
+- **Remove the mod:** Delete `fish_basket.luau` and `fish_basket_glow.png` from your `scripts` folder and, if you installed it, `fish_scale.asi` from `plugins`.
 - **Or turn it off for a while:** Use **VISE Menu → Luau Scripts**. The file moves to `scripts\.disabled`.
 - **Clean up (optional):** Delete `scripts\.data\fish_basket.json`, which holds your own spots. The basket entry in your save is tiny and does nothing without the mod.
 
@@ -121,6 +123,7 @@ Open `fish_basket.luau` in any text editor. The `SETTINGS` section at the top le
 - **Prices:** `RARITY` base prices and `TROPHY_BONUS`
 - **Eating:** `HEAL_…`, `RAW_SICK_CHANCE` and `SICK_SECONDS`
 - **Snapping line:** `LINE_SNAP = "normal"`, `"easy"`, `"hard"` or `"off"`
+- **Glowing lure:** `LURE_GLOW = true` or `false`, plus `GLOW_SIZE`, `GLOW_PULSE`, `GLOW_DARK` and `GLOW_LIGHT`
 - **Locations:** `SHOPS` and `COOK_SPOTS`
 
 Save the file and VISE reloads it.
@@ -136,8 +139,9 @@ Save the file and VISE reloads it.
 
 All lines from this mod in `vise.log` (next to your runner's .exe) start with `fish_basket:`. When you report a bug, please include those lines.
 
-- **No `fish_basket: Fish Basket 1.1.0 ready` line:** The file is in the wrong folder or has the wrong name, or VISE's Luau loader isn't installed.
+- **No `fish_basket: Fish Basket 1.2.0 ready` line:** The file is in the wrong folder or has the wrong name, or VISE's Luau loader isn't installed.
 - **"KEEP FISH" never shows:** Use L1 + D-pad down while the catch screen is open.
+- **The lure doesn't glow:** `fish_basket_glow.png` must be in `scripts` next to `fish_basket.luau`, and `fish_scale.asi` must be 1.3.0 or newer. The dot only shows while the lure is in the water and at least 4 m away.
 - **Weights still say "(estimated)" in the log:** `fish_scale.asi` isn't in `plugins`, or `vise.log` shows `fish_scale: no hook on …` (another plugin hooks the same functions).
 
 ## Changelog

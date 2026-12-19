@@ -1,5 +1,5 @@
 --!strict
--- Fish Basket (Fischkorb) 1.1.0 by Patasnijak - a Luau mod for VISE 0.7.1+, GTA VI 1.0.2.1
+-- Fish Basket (Fischkorb) 1.2.0 by Patasnijak - a Luau mod for VISE 0.7.1+, GTA VI 1.0.2.1
 -- Keep the fish you catch, grill and eat them, or sell them at fish buyers.
 --
 -- How it works in game:
@@ -108,6 +108,18 @@ local SNAP_WARN = 0.4           -- warn at 40 % of the limit
 -- TEST: how the fish gets away: "delete_fish", "line_off", "delete_and_line_off"
 -- or "stop_fishing"
 local SNAP_METHOD = "stop_fishing"
+
+-- Glowing lure (needs fish_scale.asi 1.3.0 or newer): while the lure is in the
+-- water, a small red dot pulses on it, with a faint red light at night.
+local LURE_GLOW = true
+local GLOW_IMAGE = "fish_basket_glow.png" -- in the scripts folder
+local GLOW_SIZE = 14            -- dot size in pixels at 20 m (closer = a bit bigger)
+local GLOW_MIN, GLOW_MAX = 8, 22 -- smallest and biggest dot in pixels
+local GLOW_PULSE = 2.0          -- seconds for one pulse, dark pause included
+local GLOW_DARK = 0.25          -- share of each pulse that is fully dark (0.25 = 0.5 s)
+local GLOW_LIGHT_RANGE = 2.0    -- metres the red light reaches at night
+local GLOW_LIGHT = 6.0          -- brightness of that light (0 = no light)
+local GLOW_MIN_DISTANCE = 4.0   -- no glow while the lure is this close to you
 
 -- Fish buyers (coordinates from the vise-menu POI catalog).
 local SHOPS = {
@@ -308,7 +320,7 @@ local function rarity_name(r: number): string
     return if current_lang == "de" then entry.name else entry.en
 end
 
-local VERSION = "1.1.0"
+local VERSION = "1.2.0"
 local SAVE_NAME = "Fischkorb"
 local STORAGE_KEY = "fischkorb"
 local STORAGE_SHOPS = "fischkorb_spots"
@@ -853,6 +865,101 @@ vise.events.on("fish_line:tension", function(p: any)
         l.warned = false
         clear_line_message()
     end
+end)
+
+-- ---------------------------------------------------------------------------
+-- Glowing lure (host event "fish_line:tackle" from fish_scale.asi 1.3.0+)
+-- ---------------------------------------------------------------------------
+
+local lure: string? = nil
+local lure_seen = false
+local glow_t = 0.0
+-- what the HUD draws this frame: 0..1 screen position, pixel size, alpha
+local glow_x: number? = nil
+local glow_y = 0.0
+local glow_px = 0.0
+local glow_a = 0.0
+local glow_bx, glow_by = buffer.create(4), buffer.create(4)
+
+vise.events.on("fish_line:tackle", function(p: any)
+    if type(p) ~= "table" then
+        return
+    end
+    lure = handle_from_hex(p.tackle)
+    if lure and not lure_seen then
+        lure_seen = true
+        log("fish_scale.asi reports the lure (glow: " .. tostring(LURE_GLOW) .. ")")
+    end
+end)
+
+local function lure_in_water(h: string): boolean
+    local ok, yes = call("ENTITY::IS_ENTITY_IN_WATER", "h->b", h)
+    return ok and yes == true
+end
+
+local function to_screen(x: number, y: number, z: number): (number?, number?)
+    local ok, on = call("GRAPHICS::GET_SCREEN_COORD_FROM_WORLD_COORD", "v3,buf,buf->b", x, y, z, glow_bx, glow_by)
+    if not ok or on ~= true then
+        return nil, nil
+    end
+    local sx, sy = buffer.readf32(glow_bx, 0), buffer.readf32(glow_by, 0)
+    if sx ~= sx or sy ~= sy then
+        return nil, nil
+    end
+    return sx, sy
+end
+
+local function update_glow(ped: string, dt: number)
+    glow_x = nil
+    local h = lure
+    if not LURE_GLOW or h == nil then
+        return
+    end
+    if not exists(h) then
+        lure = nil
+        return
+    end
+    local px, py = coords(ped)
+    local lx, ly, lz = coords(h)
+    if px == nil or lx == nil then
+        return
+    end
+    local dist = math.sqrt((lx - px) ^ 2 + (ly - py) ^ 2)
+    if dist < GLOW_MIN_DISTANCE or not lure_in_water(h) then
+        glow_t = 0
+        return
+    end
+    -- fade in and out, then fully dark for a moment
+    glow_t = (glow_t + dt) % GLOW_PULSE
+    local phase = glow_t / GLOW_PULSE
+    local lit = 1 - GLOW_DARK
+    local glow = if phase < lit then math.sin(phase / lit * math.pi) else 0
+    if glow <= 0.02 then
+        return
+    end
+    if GLOW_LIGHT > 0 then
+        call("GRAPHICS::DRAW_LIGHT_WITH_RANGE", "v3,i32,i32,i32,f32,f32->",
+            lx, ly, lz + 0.25, 255, 30, 20, GLOW_LIGHT_RANGE, GLOW_LIGHT * glow)
+    end
+    local sx, sy = to_screen(lx, ly, lz + 0.05)
+    if sx ~= nil and sy ~= nil then
+        glow_x, glow_y = sx, sy
+        glow_px = math.clamp(GLOW_SIZE * 20 / math.max(dist, 1), GLOW_MIN, GLOW_MAX)
+        glow_a = glow
+    end
+end
+
+pcall(vise.ui.on_hud, function()
+    local x = glow_x
+    if x == nil then
+        return
+    end
+    local w, h = vise.ui.viewport_size()
+    if w <= 0 or h <= 0 then
+        return
+    end
+    local size = glow_px * 2 -- core plus halo
+    vise.ui.draw_image(GLOW_IMAGE, x * w - size / 2, glow_y * h - size / 2, size, size, 1, 1, 1, glow_a)
 end)
 
 local function update_line()
@@ -1771,6 +1878,7 @@ vise.on_tick(function(dt: number)
     update_action(ped)
     update_sickness(ped)
     update_line()
+    update_glow(ped, dt)
 
     -- Controller: show the basket (unless a fish is waiting to be kept)
     if catch == nil and pad_combo(PAD_BASKET) then

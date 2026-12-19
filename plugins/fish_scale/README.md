@@ -1,12 +1,12 @@
-# Fish Scale 1.2.0
+# Fish Scale 1.3.0
 
-**Companion plugin for Fish Basket: real fish weights and a line that can snap.**
+**Companion plugin for Fish Basket: real fish weights, a line that can snap and a glowing lure.**
 
-Without this plugin, Fish Basket rolls a random weight for every fish you keep, and the line never snaps. With it, the basket gets the weight the game itself records for your catch, plus the line tension while you reel.
+Without this plugin, Fish Basket rolls a random weight for every fish you keep, the line never snaps and the lure doesn't glow. With it, the basket gets the weight the game itself records for your catch, the line tension while you reel, and the lure.
 
 ## How it works
 
-The plugin puts a small VISE function hook in front of five natives that the game's own fishing scripts call:
+The plugin puts a small VISE function hook in front of six natives that the game's own fishing scripts call:
 
 | Native | What the basket gets |
 |---|---|
@@ -14,21 +14,22 @@ The plugin puts a small VISE function hook in front of five natives that the gam
 | `OBJECT::_SET_ACTIVE_FISHING_LINE_TARGET` | a fish took the bait |
 | `OBJECT::_SET_FISHING_ROD_STATE_FLAGS` (flag 8) | the fish starts or stops fighting |
 | `OBJECT::_SET_FISHING_ROD_LINE_TENSION` | the line tension (about 5 times a second) |
+| `OBJECT::_GET_FISHING_TACKLE_ENTITY` | the lure (when it changes, then about once a second) |
 
-Each hook copies the call's arguments and lets the game carry on unchanged. No other game code is touched, and the plugin calls no natives itself. Every reading goes to `fish_basket.luau` as a host event (`fish_scale:weight`, `fish_line:hooked`, `fish_line:fight`, `fish_line:tension`); weights are also written to `vise.log`.
+Each hook copies the call's arguments and lets the game carry on unchanged. No other game code is touched, and the plugin calls no natives itself. Every reading goes to `fish_basket.luau` as a host event (`fish_scale:weight`, `fish_line:hooked`, `fish_line:fight`, `fish_line:tension`, `fish_line:tackle`); weights are also written to `vise.log`.
 
 ## Requirements
 
 - **VISE 0.7.1 or newer:** It provides function hooks. Tested with 0.7.1 and 0.9.0.
 - **GTA VI 1.0.2.1:** On any other build the plugin does nothing.
-- **Fish Basket 1.1.0 or newer** for the snapping line (1.0.0 uses only the weights).
+- **Fish Basket 1.1.0 or newer** for the snapping line, **1.2.0 or newer** for the glowing lure (1.0.0 uses only the weights).
 
 ## Install
 
 Close the game, copy `fish_scale.asi` into the **`plugins`** folder next to your runner's .exe, then start the game. If it loaded, `vise.log` shows:
 
 ```
-fish_scale: 1.2.0 ready: weight on, line on
+fish_scale: 1.3.0 ready: weight on, line on, lure on
 ```
 
 When a fish bites, it logs `fish_scale: a fish took the bait`; when you land one, `fish_scale: caught: fish 0x… value 1.4375`, and Fish Basket logs `kept: … (weighed)`.
@@ -53,7 +54,7 @@ The two VISE SDK headers it needs are included in `third_party/vise` (MIT licens
 ## Notes
 
 - **Other plugins hooking the same natives:** VISE allows one hook per function. If another plugin got there first, `vise.log` shows `fish_scale: no hook on …` and that part stays off.
-- **1.0.0 slowed the game down:** Version 1.0.0 used VISE's native call tracer, which made loading so slow it looked like an endless loading loop. Use 1.2.0.
+- **1.0.0 slowed the game down:** Version 1.0.0 used VISE's native call tracer, which made loading so slow it looked like an endless loading loop. Use 1.3.0.
 - **Weight unit:** Fish Basket converts the game's value (pounds) with its `SCALE_UNIT` setting.
 
 ## Credits

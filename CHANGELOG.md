@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 – 2026-12-20
+
+- **Glowing lure:** while your lure is in the water, a small red dot pulses on it (fades in, out, short dark pause), with a faint red light at night. `LURE_GLOW = true/false`. Needs `fish_scale.asi` 1.3.0 and the new `fish_basket_glow.png`
+- `fish_scale.asi` 1.3.0 also reports the lure
+
 ## 1.1.0 – 2026-12-19
 
 - **New plugin `fish_scale.asi` (optional):** the basket uses the real weight from the catch screen instead of a rolled one

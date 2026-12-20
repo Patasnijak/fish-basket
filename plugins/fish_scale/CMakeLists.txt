@@ -18,6 +18,7 @@ endif()
 set_target_properties(fish_scale PROPERTIES
     CXX_EXTENSIONS OFF
     PREFIX ""
+    OUTPUT_NAME "Patasnijak_FishScale"
     SUFFIX "${_suffix}"
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/out"
     LIBRARY_OUTPUT_DIRECTORY_RELEASE "${CMAKE_CURRENT_SOURCE_DIR}/out"

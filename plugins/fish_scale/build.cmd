@@ -1,5 +1,5 @@
 @echo off
-rem Builds fish_scale.asi with Visual Studio (x64, Release).
+rem Builds Patasnijak_FishScale.asi with Visual Studio (x64, Release).
 rem Needs Visual Studio with "Desktop development with C++" (includes CMake).
 rem The result lands in the "out" folder next to this file.
 
@@ -23,7 +23,7 @@ if not defined CMAKE (
 "%CMAKE%" --build build --config Release || goto :fail
 
 echo.
-echo Done: %~dp0out\fish_scale.asi
+echo Done: %~dp0out\Patasnijak_FishScale.asi
 echo Copy it into the "plugins" folder next to your runner's .exe.
 pause
 exit /b 0

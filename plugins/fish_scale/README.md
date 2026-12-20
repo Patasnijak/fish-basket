@@ -16,7 +16,7 @@ The plugin puts a small VISE function hook in front of six natives that the game
 | `OBJECT::_SET_FISHING_ROD_LINE_TENSION` | the line tension (about 5 times a second) |
 | `OBJECT::_GET_FISHING_TACKLE_ENTITY` | the lure (when it changes, then about once a second) |
 
-Each hook copies the call's arguments and lets the game carry on unchanged. No other game code is touched, and the plugin calls no natives itself. Every reading goes to `fish_basket.luau` as a host event (`fish_scale:weight`, `fish_line:hooked`, `fish_line:fight`, `fish_line:tension`, `fish_line:tackle`); weights are also written to `vise.log`.
+Each hook copies the call's arguments and lets the game carry on unchanged. No other game code is touched, and the plugin calls no natives itself. Every reading goes to `Patasnijak_FishBasket.luau` as a host event (`fish_scale:weight`, `fish_line:hooked`, `fish_line:fight`, `fish_line:tension`, `fish_line:tackle`); weights are also written to `vise.log`.
 
 ## Requirements
 
@@ -26,7 +26,7 @@ Each hook copies the call's arguments and lets the game carry on unchanged. No o
 
 ## Install
 
-Close the game, copy `fish_scale.asi` into the **`plugins`** folder next to your runner's .exe, then start the game. If it loaded, `vise.log` shows:
+Close the game, copy `Patasnijak_FishScale.asi` into the **`plugins`** folder next to your runner's .exe, then start the game. If it loaded, `vise.log` shows:
 
 ```
 fish_scale: 1.3.0 ready: weight on, line on, lure on
@@ -34,13 +34,13 @@ fish_scale: 1.3.0 ready: weight on, line on, lure on
 
 When a fish bites, it logs `fish_scale: a fish took the bait`; when you land one, `fish_scale: caught: fish 0x… value 1.4375`, and Fish Basket logs `kept: … (weighed)`.
 
-**Uninstall:** close the game and delete `fish_scale.asi`. Fish Basket falls back to random weights and the line no longer snaps.
+**Uninstall:** close the game and delete `Patasnijak_FishScale.asi`. Fish Basket falls back to random weights and the line no longer snaps.
 
 ## Build it yourself (Visual Studio)
 
 1. Install Visual Studio with the workload **"Desktop development with C++"**. It includes CMake.
 2. Double-click **`build.cmd`**.
-3. The plugin is written to `out\fish_scale.asi`.
+3. The plugin is written to `out\Patasnijak_FishScale.asi`.
 
 To build manually instead:
 

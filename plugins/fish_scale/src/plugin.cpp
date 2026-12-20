@@ -1,5 +1,5 @@
-// Fish Scale (fish_scale.asi) 1.3.0 by Patasnijak
-// Companion plugin for the Fish Basket Luau mod (fish_basket.luau), VISE 0.7.1+,
+// Fish Scale (Patasnijak_FishScale.asi) 1.3.0 by Patasnijak
+// Companion plugin for the Fish Basket Luau mod (Patasnijak_FishBasket.luau), VISE 0.7.1+,
 // GTA VI 1.0.2.1 (Windows).
 //
 // Reads what the game's own fishing script does and passes it to Luau as host

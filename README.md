@@ -12,18 +12,23 @@ In the base game you can only throw your catch back. Fish Basket lets you keep i
 
 ## Features
 
-- **Cooler box (new in 1.3.0):** Every fish you land goes into a cooler full of ice that appears on the ground behind you. The catch screen says "Circle to throw it back": press **◯ / B within 3 seconds** if you want to let it go. Press **L1 + D-pad down** (or interact) to put it in the cooler at once. The cooler holds 10 fish and stays where it is while you walk around. When you're done, walk up to it and press **Triangle / interact at "TAKE COOLER"**: all its fish go into your basket and the cooler is gone. Walk far away and it leaves the world, then comes back when you return. It's saved with your story save.
-- **Your basket:** holds up to 20 fish. Prefer the old way without a cooler? Set `COOLER = false`: then **L1 + D-pad down** (or interact at "KEEP FISH") puts a fish straight into the basket.
-- **Sell it:** Fish buyers show a "SELL FISH" prompt at the door. You can:
+- **Your basket (new in 1.4.0: 6 fish):** Every fish you land goes into your basket, which Jason always has on him. The catch screen says "Circle to throw it back": press **◯ / B within 3 seconds** if you want to let it go. Press **L1 + D-pad down** (or interact) to keep it at once.
+- **Cooler box for a big catch (new in 1.4.0):** Once the basket is full, a cooler appears on the ground behind you and further catches go into it (20 fish). It stays where it is while you walk around and is saved with your story save.
+- **Carry the cooler (new in 1.4.0):** At the cooler, press **Triangle / interact** and choose **Carry the cooler**: Jason picks it up with both hands, the game's own way. Put it down with **□ / X** (the game's "Put down") or **L1 + D-pad down**. Or choose **Fish into the basket** to move as many as fit.
+- **Load it into any car (new in 1.4.0):** Open the trunk or tailgate, walk up with the cooler and press **D-pad right** (keyboard **F7**) to load it. At the open trunk, D-pad right takes it out again. After loading a save the cooler is in your car again; if the car is gone, it stands behind you with all its fish.
+- **Basket = eating and grilling, cooler = for selling:** You eat and grill only from the basket, and not while carrying the cooler. The cooler's fish are your stock to sell.
+- **Sell it:** Fish buyers show a "SELL FISH" prompt at the door. First choose where the fish come from: **the basket**, **the cooler** (carried, or standing within 15 m) or **both**. Then you can:
   - pick single fish,
   - sell everything,
   - or sell only the common ones.
 
-  Small fish pay little, big and rare fish pay a lot, and trophies get a bonus. The money goes straight into your wallet, and the hint shows your new balance.
-- **Grill it:** Grill spots show "GRILL FISH". Your character grills the fish you pick: one at a time, the smallest, the biggest, or all of them. Grilled fish can't be sold, it's for eating.
-- **Eat it:** Press **L1 + D-pad left** to eat a fish and get health back. Bigger fish heal more.
+  Small fish pay little, big and rare fish pay a lot, and trophies get a bonus. The money goes straight into your wallet. An empty cooler is put away.
+- **Grill it (new in 1.4.0: a real grill):** Grill spots have a covered gas grill with a bag of charcoal. Press **"START GRILL"**: the cover comes off, Jason stands at the grill and your fish lie on the grate while they cook. Grill one fish, the smallest, the biggest or all of them. Grilled fish can't be sold, it's for eating.
+- **Grill anywhere (new in 1.4.0):** Hold **L1 + D-pad up for 2 seconds** and choose **Grill here (just now)**: a grill appears in front of you and goes away when you leave. Or choose **Grill spot here** to keep one; your own grill spots must be at least 1 km apart.
+- **Eat it:** Press **L1 + D-pad left** to eat a fish and get health back. Bigger fish heal more. Or open the basket menu (**L1 + D-pad down** / **F9**) to eat a fish of your choice, even at full health, or throw one away.
 - **…or eat it raw:** Press twice to confirm. Raw fish heals less and usually makes you sick: the camera sways, your character throws up, and you lose a little health.
-- **Saved with your game:** The basket is stored in your story save.
+- **Easy menus (new in 1.4.0):** **◯ / B** goes one menu back. Messages are short and close with **✕ / A**.
+- **Saved with your game:** The basket and the cooler are stored in your story save.
 - **Clean map:** Fish buyers and grill spots only show on the map when they're nearby (600 m) and you're carrying raw fish.
 - **49 species:** From bluegill to bluefin tuna, in four rarities.
 - **Your own spots:** Add your own fish buyer or grill spot anywhere, for example at your favorite pier, and remove it again the same way.
@@ -36,24 +41,27 @@ In the base game you can only throw your catch back. Fish Basket lets you keep i
 
 | Fish buyers | Grill spots |
 |---|---|
-| Palmer Fisheries | Jason's House (Keys) |
-| Paul Fisher & Sons | Paradise RV Park |
-| Kingfishers Dock | Flea Market BBQ Stand |
-| Chuck's Tackle & Shot (Key Lento) | Bareback Bronc BBQ |
+| Palmer Fisheries | Paradise RV Park |
+| Paul Fisher & Sons | Flea Market BBQ Stand |
+| Kingfishers Dock | Bareback Bronc BBQ |
+| Chuck's Tackle & Shot (Key Lento) | |
 | Shrimp & Save (Key Lento) | |
 
-Hold **L1 + D-pad up for 2 seconds** (keyboard: **Shift + F9**) to add your own fish buyer or grill spot where you stand. Do the same at one of your own spots to remove it.
+Hold **L1 + D-pad up for 2 seconds** (keyboard: **Shift + F9**) to add your own fish buyer or grill spot where you stand, or to grill right here. Do the same at one of your own spots to remove it. (Jason's House is no longer a grill spot: its spot lay inside the house. Put one on your dock instead.)
 
 ### Controls
 
 | Action | Controller | Keyboard |
 |---|---|---|
 | Throw a catch back | ◯ / B within 3 s | – |
-| Put the catch in the cooler at once | L1 + D-pad down, or interact | B, or interact |
-| Take the cooler (fish into the basket) | Triangle / interact at the cooler | Interact at the cooler |
-| Show / close basket | L1 + D-pad down (no fish in hand) | F9 |
+| Keep the catch at once | L1 + D-pad down, or interact | B, or interact |
+| Cooler menu (carry / fish into the basket) | Triangle / interact at the cooler | Interact at the cooler |
+| Put the carried cooler down | □ / X, or L1 + D-pad down | F9 |
+| Load the cooler into / take it out of an open trunk | D-pad right | F7 |
+| Basket menu (eat / throw away) | L1 + D-pad down (no fish in hand) | F9 |
 | Eat a fish (raw: press twice) | L1 + D-pad left | F8 |
-| Add your own spot | Hold L1 + D-pad up for 2 s | Shift + F9 |
+| One menu back | ◯ / B | The game's back key |
+| Add your own spot, or grill here | Hold L1 + D-pad up for 2 s | Shift + F9 |
 | Remove one of your own spots | Same, while standing at it | Same, while standing at it |
 | Remove all your own spots | – | Ctrl + Shift + F9 |
 | Sell / grill | Interact at the spot, then D-pad and ✕ / A | Interact, arrow keys, Enter |
@@ -67,7 +75,7 @@ L1 + D-pad left is free unless you set exactly that combo to open the VISE menu.
 - **GTA VI 1.0.2.1** on a PC runner such as VODKA, LarpCity or Vesper. AmericasLauncher works too.
 - **VISE 0.7.1 or newer** with the Luau script loader (`vise-luau.asi`) and the `scripts\lib` folder. Both come with the regular VISE runner bundle: <https://github.com/letilav0/VISE/releases>
 
-Older VISE versions lack features this mod needs, such as paying money into the wallet. Tested with VISE 0.9.1.
+Older VISE versions lack features this mod needs, such as paying money into the wallet. Tested with VISE 0.9.5.
 
 ## Fish Scale plugin (optional)
 
@@ -96,7 +104,7 @@ The installer is a plain text PowerShell script (`Install-Patasnijak.ps1`) you c
    `Install-VISE.cmd /install "<folder that contains your runner .exe>"`
 2. **Copy `Patasnijak_FishBasket.luau` and `Patasnijak_FishBasket_glow.png`** into the **`scripts`** folder next to your runner's .exe. Put them directly in `scripts`, not in `scripts\lib`.
 3. **Optional: copy `Patasnijak_FishScale.asi`** into the **`plugins`** folder next to your runner's .exe (the game must be closed for this).
-4. **Start the game** and load your save. Press L1 + D-pad down (or F9). You should see the hint "Fish Basket – Empty (0/20)". With the plugin, `vise.log` also shows `fish_scale: 1.3.0 ready: weight on, line on, lure on`.
+4. **Start the game** and load your save. Press L1 + D-pad down (or F9). You should see the hint "Fish Basket – Empty (0/6)". With the plugin, `vise.log` also shows `fish_scale: 1.3.0 ready: weight on, line on, lure on`.
 
 **Where is the `scripts` folder?**
 
@@ -112,6 +120,8 @@ The installer is a plain text PowerShell script (`Install-Patasnijak.ps1`) you c
 Tip: In Windows Explorer, turn on *View → File name extensions*. The file must be named `Patasnijak_FishBasket.luau`, not `Patasnijak_FishBasket.luau.txt`.
 
 ## Updating
+
+**From 1.3:** nothing to do besides replacing the file. Fish already in a 1.3 cooler stay in it. The basket now holds 6 fish and the cooler 20; if your basket holds more than 6, nothing is lost, it just takes no new fish until there is room.
 
 **From 1.2 or older:** the files have new names (`fish_basket.luau` → `Patasnijak_FishBasket.luau`, `fish_scale.asi` → `Patasnijak_FishScale.asi`). The installer removes the old files and moves your own spots over by itself. By hand: delete the old files and copy the new ones; to keep your own spots, rename `scripts\.data\fish_basket.json` to `Patasnijak_FishBasket.json`. Your basket is in your save and stays either way.
 
@@ -132,8 +142,10 @@ Open `Patasnijak_FishBasket.luau` in any text editor. The `SETTINGS` section at 
 
 - **Language:** `LANGUAGE = "auto"` (follows the game), `"en"` or `"de"`
 - **Keys:** `KEY_…` for the keyboard, `PAD_…` for the controller
-- **Basket size:** `BASKET_SIZE` (default 20)
-- **Cooler:** `COOLER = true/false`, `RELEASE_SECONDS` (time to throw back, default 3), `COOLER_SIZE` (default 10), `COOLER_BEHIND` (how far behind you it appears)
+- **Basket size:** `BASKET_SIZE` (default 6)
+- **Cooler:** `COOLER = true/false`, `COOLER_CARRY = true/false` (false: the cooler's fish go into the basket like in 1.3), `RELEASE_SECONDS` (time to throw back, default 3), `COOLER_SIZE` (default 20), `COOLER_BEHIND` (how far behind you it appears)
+- **Trunk keys:** `TRUNK_KEYS` (default D-pad right / F7)
+- **Grilling:** `COOK_SECONDS` and `COOK_SECONDS_EXTRA`, `GRILL_SPACING` (distance between your own grill spots, default 1000 m)
 - **Weight unit:** `WEIGHT_UNIT = "auto"` (follows the game), `"lb"` or `"kg"`
 - **Map markers:** `BLIP_MODE = "near"`, `"always"` or `"off"`, plus `BLIP_RANGE` in meters
 - **Info box with menus:** `MENU_INFO_BOX = false` (default). Set it to `true` to show a details box above the sell and grill menus. Note that the game may then ignore menu input for a few seconds.
@@ -149,17 +161,20 @@ Save the file and VISE reloads it.
 
 - **Weight without the plugin:** Without `Patasnijak_FishScale.asi`, the weight in your basket is rolled by the mod (small fish are more common) and doesn't match the catch screen.
 - **After the line snaps:** Your character stops fishing; just cast again. The game has no animation for reeling in an empty line.
-- **Animations:** Grilling, eating and throwing up use the game's own pedestrian scenarios, so a grill or food prop may not appear.
+- **Animations:** Eating and throwing up use the game's own pedestrian scenarios, so a food prop may not appear. On the grill the same fish (a yellowtail snapper) always lies on the grate, whatever you caught, so it fits.
+- **Picking up the cooler:** Jason doesn't bend down; the cooler comes straight into his hands. Putting it down uses the game's own animation.
 - **D-pad:** The game also sees your D-pad presses.
-- **Fish in the cooler:** They lie under the ice, so you only see ice. A dead fish takes a different pose every time, and many would stand upright on the ice.
+- **Fish in the cooler:** The cooler is closed, so you don't see them.
+- **Your car after loading a save:** The mod looks for the car you put the cooler in (by its model). If it can't find it within 15 seconds, the cooler stands behind you with all its fish.
 - **Frame generation:** With VODKA's frame generation, VISE may switch off drawing at game start, and then the glowing dot never shows. Add `frame_gen_compat = off` under `[vise]` in `vise.ini` next to your runner's .exe (this turns frame generation off).
 
 ## Troubleshooting
 
 All lines from this mod in `vise.log` (next to your runner's .exe) start with `fish_basket:`. When you report a bug, please include those lines.
 
-- **No `fish_basket: Fish Basket 1.3.0 ready` line:** The file is in the wrong folder or has the wrong name, or VISE's Luau loader isn't installed.
-- **No cooler appears:** `vise.log` says why (`fish_basket: cooler: …`). If there's no room behind you, the fish goes straight into the basket.
+- **No `fish_basket: Fish Basket 1.4.0 ready` line:** The file is in the wrong folder or has the wrong name, or VISE's Luau loader isn't installed.
+- **No cooler appears:** It only comes once the basket is full (6 fish). `vise.log` says why (`fish_basket: cooler: …`).
+- **"D-pad right" does nothing at the trunk:** The trunk or tailgate must be open and you must stand at its rear edge. A line at the bottom of the screen shows when you're close enough.
 - **The lure doesn't glow:** `Patasnijak_FishBasket_glow.png` must be in `scripts` next to `Patasnijak_FishBasket.luau`, and `Patasnijak_FishScale.asi` must be 1.3.0 or newer. With frame generation see *Known limitations*. The dot only shows while the lure is in the water and at least 4 m away.
 - **Weights still say "(estimated)" in the log:** `Patasnijak_FishScale.asi` isn't in `plugins`, or `vise.log` shows `fish_scale: no hook on …` (another plugin hooks the same functions).
 

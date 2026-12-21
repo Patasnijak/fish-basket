@@ -1,7 +1,7 @@
 {
   "id": "fish-basket",
   "name": "Fish Basket",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "files": [
     { "source": "Patasnijak_FishBasket.luau", "folder": "scripts", "name": "Patasnijak_FishBasket.luau", "old_names": ["fish_basket.luau", "fischkorb.luau"] },
     { "source": "Patasnijak_FishBasket_glow.png", "folder": "scripts", "name": "Patasnijak_FishBasket_glow.png", "old_names": ["fish_basket_glow.png"] },
@@ -12,7 +12,9 @@
     { "file": "plugins/fish_sensor.asi", "reason": "research build that hooks the same fishing functions as Patasnijak_FishScale.asi" },
     { "file": "plugins/fishing_probe.asi", "reason": "research build that hooks the same rod function as Patasnijak_FishScale.asi" },
     { "file": "scripts/cooler_test.luau", "reason": "research script that also places cooler boxes and uses R1 combos" },
-    { "file": "scripts/release_test.luau", "reason": "research script that also ends the catch screen" }
+    { "file": "scripts/release_test.luau", "reason": "research script that also ends the catch screen" },
+    { "file": "scripts/carry_test.luau", "reason": "research script that also puts boxes into Jason's hands" },
+    { "file": "scripts/grill_test.luau", "reason": "research script that also places grills and starts the grill scene" }
   ],
   "data_migrate": [
     { "from": "scripts/.data/fish_basket.json", "to": "scripts/.data/Patasnijak_FishBasket.json" },

@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.4.0 – 2026-12-21
+
+- **Basket first, cooler for a big catch:** every catch goes into your basket (now 6 fish, always with you). Once it's full, the cooler appears behind you (now 20 fish)
+- **Carry the cooler:** at the cooler, Triangle / interact opens a menu: *Carry the cooler* (both hands, the game's own carrying) or *Fish into the basket*. Put it down with □ / X or L1 + D-pad down
+- **Load it into any car:** at an open trunk or tailgate, D-pad right (F7) loads the carried cooler and takes it out again. After loading a save the cooler is found in your car again; if the car is gone, it stands behind you with all its fish
+- **Fish buyers:** choose to sell from the basket, from the cooler (carried or within 15 m) or both. Clear messages when the cooler is in the car or too far away. An empty cooler is put away
+- **Real grilling:** grill spots have a covered gas grill with a bag of charcoal. "START GRILL" opens it, Jason stands at the grill and the fish lie on the grate. Grill time 15 s, +5 s for each extra fish
+- **Grill anywhere:** L1 + D-pad up (2 s) → *Grill here (just now)*. Your own grill spots must be at least 1 km apart (`GRILL_SPACING`)
+- **Basket = eating and grilling, cooler = for selling:** you eat and grill only from the basket, and not while carrying the cooler
+- **Basket menu:** L1 + D-pad down / F9 lets you eat a fish of your choice (also at full health) or throw one away
+- **Menus:** ◯ / B goes one menu back. Messages are shorter and close with ✕ / A
+- Jason's House is no longer a grill spot (its spot lay inside the house)
+- A basket from 1.3 with more than 6 fish is kept in full
+- Tested with VISE 0.9.5
+
 ## 1.3.0 – 2026-12-20
 
 - **Cooler box:** every catch goes into a cooler with ice behind you. Throw it back with ◯ / B within 3 seconds, or put it in at once with L1 + D-pad down. "TAKE COOLER" at the box moves all its fish into the basket. The cooler stays put, leaves the world when you're far away and comes back, and is saved with your story save. `COOLER = false` brings back the old way

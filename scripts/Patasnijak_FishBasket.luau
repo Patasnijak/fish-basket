@@ -1,5 +1,5 @@
 --!strict
--- Fish Basket (Fischkorb) 1.4.0 by Patasnijak - a Luau mod for VISE 0.7.1+, GTA VI 1.0.2.1
+-- Fish Basket (Fischkorb) 1.5.0 by Patasnijak - a Luau mod for VISE 0.7.1+, GTA VI 1.0.2.1
 -- Keep the fish you catch, grill and eat them, or sell them at fish buyers.
 --
 -- How it works in game:
@@ -12,7 +12,7 @@
 --   * At the box, interact opens its menu: "Carry cooler" (Jason carries it
 --     with both hands, the game's own way) or "Fish into the basket". Square
 --     (the game's "Put down") or L1 + D-pad down puts it down.
---   * Open a car's trunk or tailgate and press D-pad right (F7) to load the
+--   * Open a car's trunk or tailgate and press D-pad right (Delete) to load the
 --     carried cooler; at the open trunk again D-pad right takes it out. After
 --     loading a save the cooler is found in your car again (or stands behind
 --     you if the car is gone). Empty coolers are put away.
@@ -28,11 +28,13 @@
 --     cooks and the fish lie on the grate. Grilled fish stays in the basket but
 --     can't be sold: it's for eating. Grill anywhere: L1 + D-pad up (2 s) ->
 --     "Grill here". Your own grill spots must be 1 km apart (GRILL_SPACING).
+--     The grill burns and smokes. A bit before half time a button shows over it:
+--     Cross turns the fish over (you don't have to).
 --   * Eating restores health; big fish more than small ones. Grilled fish is
 --     eaten first. Raw fish works too (press twice), heals less and usually
 --     makes you sick. You eat and grill from the basket only, and not while
 --     carrying the cooler: its fish are for selling.
---   * The basket menu (L1 + D-pad down / F9): eat a fish of your choice or
+--   * The basket menu (L1 + D-pad down / Page Down): eat a fish of your choice or
 --     throw one away. In every menu, Circle / B goes one step back; messages
 --     close with Cross / A.
 --   * Fish buyers and grill spots show on the map only nearby (600 m) and only
@@ -47,16 +49,18 @@
 --                              carried cooler down, otherwise the basket
 --                              menu (eat / throw away)
 --     D-pad right              at an open trunk: load / take out the cooler
+--     Cross / A                turn the fish on the grill, when the button shows
 --     L1 + D-pad left          eat a fish (raw: press twice)
 --     L1 + D-pad up (2 s)      add your own fish buyer or grill spot here,
 --                              or put a grill here for now
 --   Keyboard:
 --     B          keep fish (in addition to interact)
---     F9         basket menu (eat / throw away)
---     F7         at an open trunk: load / take out the cooler
---     F8         eat a fish (raw: press twice)
---     Shift+F9   add your own fish buyer or grill spot here;
---                Ctrl+Shift+F9 removes all of your own spots
+--     Page Down  basket menu (eat / throw away)
+--     Delete     at an open trunk: load / take out the cooler
+--     Page Up    eat a fish (raw: press twice)
+--     E          turn the fish on the grill
+--     Shift+Page Down  add your own fish buyer or grill spot here;
+--                Ctrl+Shift+Page Down removes all of your own spots
 --   L1 + D-pad left is free unless you picked exactly that combo to open the
 --   VISE menu in its controller settings.
 --
@@ -71,7 +75,8 @@ local GameUI = require("game_ui")
 
 local LANGUAGE = "auto"         -- "auto" = like the game, "en" = English, "de" = Deutsch
 local KEY_KEEP = "B" -- K is already the camera in vise-mnk
-local KEY_BASKET = "F9"
+-- (VODKA uses F5 to F11 itself, so this mod stays away from the F keys)
+local KEY_BASKET = "PAGEDOWN"
 -- Controller: hold L1/LB + D-pad. (L1 + right and R1 + left open the VISE
 -- menu, so this mod uses down, left and up.)
 local PAD_HOLD = "L1"
@@ -79,10 +84,22 @@ local PAD_BASKET = "DPAD_DOWN"  -- with a fish in hand: keep it
 local PAD_SPOT = "DPAD_UP"      -- hold 2 seconds: add your own spot
 local PAD_SPOT_SECONDS = 2.0
 local PAD_EAT = "DPAD_LEFT"     -- eat a fish
-local KEY_EAT = "F8"
+local KEY_EAT = "PAGEUP"
 -- At an open trunk: load the carried cooler in / take it out (D-pad right alone, since
 -- L1 opens the game's own trunk menu there)
-local TRUNK_KEYS = { pad = "DPAD_RIGHT", key = "F7" }
+local TRUNK_KEYS = { pad = "DPAD_RIGHT", key = "DELETE" }
+-- How the grill looks while you cook (0 = off)
+local GRILL_LOOK = {
+    smoke = 1.0, -- 0.5 = thin, 2 = thick
+    marks = 0.8, -- how dark the grill marks are after turning, 1 = black
+    brown = 1.0, -- how brown the fish gets, 0.5 = a hint, 1.5 = well done
+}
+-- While the fish are on the grill: turn them over (Cross alone)
+local TURN_KEYS = { pad = "CROSS", key = "E" }
+-- The button shown for it: "auto" = by your controller, "X" = PlayStation, "A" = Xbox.
+-- VODKA reports every controller as an Xbox one: with PlayStation button prompts set there,
+-- the installer adds Patasnijak_FishBasket_ps.png to the scripts folder, and X is shown.
+local TURN_BUTTON = "auto"
 local BASKET_SIZE = 6           -- how many fish fit in the basket (Jason has it on him; first stop for every catch)
 local DELETE_KEPT_FISH = true   -- remove the kept fish from your hand (COOLER = false)
 -- Cooler box: once the basket is full, catches go into a cooler that appears behind
@@ -117,6 +134,7 @@ local GRILL_SPACING = 1000.0    -- a new grill spot of your own only this far (m
 --   "always" = always show all of them
 --   "off"    = never show them
 local BLIP_MODE = "near"
+local COOLER_BLIP = true         -- show on the map where your cooler stands (or the car it is in)
 local BLIP_RANGE = 600.0        -- meters
 local WEIGHT_UNIT = "auto"      -- "auto" = like the game, "lb" = pounds/ounces, "kg" = kilograms
 
@@ -160,7 +178,8 @@ local SNAP_METHOD = "stop_fishing"
 -- Glowing lure (needs Patasnijak_FishScale.asi 1.3.0 or newer): while the lure is in the
 -- water, a small red dot pulses on it, with a faint red light at night.
 -- The dot never shows? With frame generation (e.g. VODKA) VISE may turn drawing off at start.
--- Add "frame_gen_compat = off" under [vise] in vise.ini next to your runner's .exe.
+-- The installer sets this for you; by hand: add "frame_gen_compat = off" under [vise] in
+-- vise.ini next to your runner's .exe. The mod tells you in the game when drawing is off.
 local LURE_GLOW = true
 local GLOW_IMAGE = "Patasnijak_FishBasket_glow.png" -- in the scripts folder
 local GLOW_SIZE = 14            -- dot size in pixels at 20 m (closer = a bit bigger)
@@ -174,9 +193,23 @@ local GLOW_HIDE_BEHIND = true   -- hide the dot while Jason, a car or a wall is 
 -- what hides it: 1 = world, 2 = cars and boats, 4 = rough body outline of people, 8 = the real body
 local GLOW_HIDE_FLAGS = 1 + 2 + 8
 
+-- The guarded buyer (Palmer Fisheries), where they shoot at you
+local GUARDED = {
+    bonus = 1.25,       -- pays this much more: 1.25 = 25 % extra, 1 = off
+    unseen = 1.5,       -- ... if you get there unseen and without violence: no shots, no
+                        -- melee, nobody fighting you, no wanted level near the place
+    range = 200.0,      -- metres around the buyer in which violence counts
+    reset = 300,        -- seconds without violence until it counts as unseen again
+}
+
 -- Fish buyers (coordinates from the vise-menu POI catalog).
 local SHOPS = {
+    -- guarded: they shoot at you there, so it pays GUARDED.bonus. Peterson, across the
+    -- water, is the peaceful one (1.5)
     { name = "Palmer Fisheries", x = -5401.9, y = -3121.7, z = 4.2 },
+    { name = "Peterson Fisheries", x = -5293.9, y = -3069.4, z = 3.65 },
+    -- at the crates with nets and ropes on the quay (1.5, a player's wish)
+    { name = "Fish Bits Seafood Processing", x = -5332.8, y = -2939.6, z = 3.0 },
     { name = "Paul Fisher & Sons", x = -5157.0, y = -3166.4, z = 5.0 },
     { name = "Kingfishers Dock", x = -3474.0, y = -4553.0, z = 3.0 },
     -- Key Lento
@@ -296,6 +329,9 @@ local STRINGS: { [string]: { en: string, de: string } } = {
     shop_cooler_in_car = { en = "Your cooler is in the car (%d fish). Take it out and bring it here.", de = "Deine Kühlbox ist im Auto (%d Fische). Hol sie aus dem Kofferraum und bring sie her." },
     shop_no_cooler = { en = "You have no cooler with fish on you.", de = "Du hast keine Kühlbox mit Fischen dabei." },
     shop_basket_empty = { en = "There are no raw fish in your basket.", de = "Im Korb sind keine rohen Fische." },
+    shop_stealth = { en = "Nobody saw you: pays %d%% more! ", de = "Niemand hat dich gesehen: zahlt %d %% mehr! " },
+    stealth_lost = { en = "You've been noticed: Palmer now pays only +%d%%", de = "Du bist aufgeflogen: Palmer zahlt nur noch +%d %%" },
+    shop_bonus = { en = "Pays %d%% more here. ", de = "Zahlt hier %d %% mehr. " },
     shop_from_body = { en = "Basket: %d raw fish ($%d). Cooler: %d fish ($%d). %s", de = "Korb: %d rohe Fische ($%d). Kühlbox: %d Fische ($%d). %s" },
     row_from_basket = { en = "Sell from the basket", de = "Aus dem Korb verkaufen" },
     row_from_cooler = { en = "Sell from the cooler", de = "Aus der Kühlbox verkaufen" },
@@ -316,6 +352,8 @@ local STRINGS: { [string]: { en: string, de: string } } = {
     row_grill_all = { en = "Grill all", de = "Alle grillen" },
     grill_title = { en = "Grilling", de = "Grillen" },
     cooler_put_down_first = { en = "Put the cooler down first.", de = "Stell zuerst die Kühlbox ab." },
+    cooler_rod_line = { en = "Put the fishing rod away to open the cooler.", de = "Steck die Angelrute weg, um die Kühlbox zu öffnen." },
+    cooler_hands_line = { en = "You need free hands to open the cooler.", de = "Du brauchst freie Hände, um die Kühlbox zu öffnen." },
     grill_rod_away = { en = "Put the fishing rod away first.", de = "Steck zuerst die Angelrute weg." },
     grill_started = { en = "%d fish on the grill (%d s).", de = "%d Fisch(e) auf dem Grill (%d s)." },
     which_grill = { en = "Which fish do you want to grill?", de = "Welchen Fisch grillen?" },
@@ -347,7 +385,9 @@ local STRINGS: { [string]: { en: string, de: string } } = {
     prompt_grill = { en = "START GRILL", de = "GRILL STARTEN" },
     prompt_sell = { en = "SELL FISH", de = "FISCH VERKAUFEN" },
     blip_grill = { en = "Grill spot", de = "Grillplatz" },
+    blip_cooler = { en = "Your cooler", de = "Deine Kühlbox" },
     blip_shop = { en = "Fish buyer", de = "Fischhändler" },
+    blip_guarded = { en = "Fish buyer (guarded, pays +%d%%, unseen +%d%%)", de = "Fischhändler (bewacht, zahlt +%d %%, ungesehen +%d %%)" },
     own_title = { en = "Your own spot", de = "Eigener Ort" },
     own_body = { en = "What should be here?", de = "Was soll hier sein?" },
     row_own_sell = { en = "Fish buyer here", de = "Verkaufsstelle hier" },
@@ -368,11 +408,15 @@ local STRINGS: { [string]: { en: string, de: string } } = {
     cooler_prompt = { en = "TAKE COOLER", de = "KÜHLBOX MITNEHMEN" },
     cooler_put_prompt = { en = "INTO THE COOLER", de = "IN DIE KÜHLBOX" },
     basket_put_prompt = { en = "INTO THE BASKET", de = "IN DEN KORB" },
+    draw_title = { en = "Fish Basket: drawing is off", de = "Fish Basket: Zeichnen ist aus" },
+    draw_off = { en = "Glowing lure, grill fire and smoke can't be shown. Close the game, run the Fish Basket installer, or add to vise.ini under [vise]: frame_gen_compat = off", de = "Leuchtköder, Grillfeuer und Rauch werden nicht angezeigt. Spiel beenden und den Fish-Basket-Installer starten, oder in vise.ini unter [vise]: frame_gen_compat = off" },
+    draw_no_file = { en = "A picture is missing in the scripts folder: %s. Copy it there or run the installer again.", de = "Im scripts-Ordner fehlt ein Bild: %s. Kopiere es dorthin oder starte den Installer nochmals." },
+    first_catch = { en = "%s is in your basket (%d of %d). Once it's full, a cooler appears behind you.", de = "%s ist im Korb (%d von %d). Ist er voll, erscheint hinter dir eine Kühlbox." },
     cooler_started = { en = "Basket full (%d). Further catches go into the cooler.", de = "Korb voll (%d). Weitere Fänge kommen in die Kühlbox." },
     cooler_catch = { en = "%s: Circle to throw it back.", de = "%s: Kreis zum Zurückwerfen." },
     cooler_title = { en = "Cooler", de = "Kühlbox" },
     cooler_in = { en = "%s · In the cooler: %d/%d", de = "%s · In der Kühlbox: %d/%d" },
-    cooler_full = { en = "The cooler is full (%d fish). Take it at the box, or throw this one back.", de = "Die Kühlbox ist voll (%d Fische). Nimm sie an der Box mit oder wirf diesen zurück." },
+    cooler_full = { en = "The cooler is full (%d fish). This one won't end up on the grill today, throw it back.", de = "Die Kühlbox ist voll (%d Fische). Dieser landet heute nicht auf dem Grill, wirf ihn zurück." },
     cooler_taken = { en = "%d fish from the cooler are now in your basket (%d/%d).", de = "%d Fische aus der Kühlbox sind jetzt im Korb (%d/%d)." },
     cooler_left = { en = "%d fish from the cooler are in your basket; %d did not fit and stay in the box.", de = "%d Fische aus der Kühlbox sind im Korb; %d passten nicht hinein und bleiben in der Box." },
     cooler_moved = { en = "Your cooler from before: %d fish went into the basket.", de = "Deine Kühlbox von vorhin: %d Fische sind in den Korb gekommen." },
@@ -384,8 +428,11 @@ local STRINGS: { [string]: { en: string, de: string } } = {
     row_cooler_take_fish = { en = "Fish into the basket", de = "Fische in den Korb" },
     cooler_load_prompt = { en = "LOAD COOLER", de = "KÜHLBOX EINLADEN" },
     cooler_unload_prompt = { en = "TAKE OUT COOLER", de = "KÜHLBOX HERAUSNEHMEN" },
-    trunk_load_line = { en = "D-pad right (or F7): load the cooler", de = "Steuerkreuz rechts (oder F7): Kühlbox einladen" },
-    trunk_unload_line = { en = "D-pad right (or F7): take out the cooler", de = "Steuerkreuz rechts (oder F7): Kühlbox herausnehmen" },
+    turn_label = { en = "Turn over", de = "Wenden" }, -- beside the button over the grill
+    turn_line = { en = "Cross (or E): turn the fish over", de = "X (oder E): Fisch wenden" },
+    turn_lines = { en = "Cross (or E): turn the fish over", de = "X (oder E): Fische wenden" },
+    trunk_load_line = { en = "D-pad right (or Delete): load the cooler", de = "Steuerkreuz rechts (oder Entf): Kühlbox einladen" },
+    trunk_unload_line = { en = "D-pad right (or Delete): take out the cooler", de = "Steuerkreuz rechts (oder Entf): Kühlbox herausnehmen" },
     cooler_no_trunk = { en = "This car has no trunk for the cooler.", de = "Dieses Auto hat keinen Kofferraum für die Kühlbox." },
     cooler_car_gone = { en = "The car with your cooler is gone. The cooler (%d fish) is now behind you.", de = "Das Auto mit deiner Kühlbox ist weg. Die Kühlbox (%d Fische) steht jetzt hinter dir." },
     cooler_to_basket = { en = "%d fish from the cooler went into the basket.", de = "%d Fische aus der Kühlbox sind in den Korb gekommen." },
@@ -420,7 +467,7 @@ local function rarity_name(r: number): string
     return if current_lang == "de" then entry.name else entry.en
 end
 
-local VERSION = "1.4.0"
+local VERSION = "1.5.0"
 local SAVE_NAME = "Fischkorb"
 local STORAGE_KEY = "fischkorb"
 local STORAGE_SHOPS = "fischkorb_spots"
@@ -886,11 +933,11 @@ local function wallet_text(): string
 end
 
 -- Short menu row text for a fish (stays the same for the same fish).
-local function row_text(f: Fish): string
+local function row_text(f: Fish, price: number?): string
     if f.cooked then
         return string.format("%s %s", name_of(f), kg(f.grams))
     end
-    return string.format("%s %s $%d", name_of(f), kg(f.grams), price_of(f))
+    return string.format("%s %s $%d", name_of(f), kg(f.grams), price or price_of(f))
 end
 
 -- ---------------------------------------------------------------------------
@@ -1116,6 +1163,72 @@ end)
 -- Glowing lure (host event "fish_line:tackle" from Patasnijak_FishScale.asi 1.3.0+)
 -- ---------------------------------------------------------------------------
 
+local update_glow: (string, number) -> ()
+local lure_state: () -> string? -- "water" = the line is out, "rod" = the rod is in his hand, nil = not known
+local update_flames: (string, number, { string }, number, boolean, { [string]: number }) -> () -- small flames on the grate of this grill
+local fire_cost: (number?) -> string?
+local show_button: () -> boolean -- the button over the grill, this tick; false = VISE can't draw it
+local fish_len: { [string]: number } = {} -- how long each fish on the grate lies there, by its bones
+local check_drawing: () -> () -- tells the player when the dot and the fire can't be drawn
+do -- (a block: Luau allows 200 locals at the top level)
+-- Nobody should wonder why the dot or the fire is missing. VISE never calls the HUD function
+-- while drawing is off (frame generation, or enable_overlay = false).
+local DRAW_WAIT = 5.0 -- seconds something had to be drawn before we say so
+local hud_alive = false
+local draw_wanted = 0.0 -- seconds
+local draw_wanted_at = -1.0
+local draw_told = false
+local hint_cleared = false
+local pic_drawn: { [string]: boolean } = {}
+local pic_failed: { [string]: number } = {}
+
+local function want_drawing()
+    if not hud_alive and draw_wanted_at ~= clock then
+        draw_wanted += math.min(clock - draw_wanted_at, 0.1)
+    end
+    draw_wanted_at = clock
+end
+
+local function draw_pic(pic: string, x: number, y: number, w: number, h: number, r: number, g: number, b: number, a: number)
+    if vise.ui.draw_image(pic, x, y, w, h, r, g, b, a) then
+        pic_drawn[pic] = true
+    elseif not pic_drawn[pic] then
+        pic_failed[pic] = (pic_failed[pic] or 0) + 1
+    end
+end
+
+check_drawing = function()
+    -- wait until nothing glows or burns, so other messages don't replace this one
+    if draw_told or draw_wanted_at < 0 or clock - draw_wanted_at < 3 then
+        return
+    end
+    if hud_alive then
+        if not hint_cleared then -- drawing works (again): tell it again if it ever stops
+            hint_cleared = true
+            if vise.storage.get("draw_hint") ~= nil then
+                vise.storage.set("draw_hint", nil)
+            end
+        end
+        for pic, n in pic_failed do
+            if n > 300 and not pic_drawn[pic] then
+                draw_told = true
+                log("WARNING: picture can't be drawn: " .. pic .. " (missing in the scripts folder?)")
+                notify(tr("draw_title"), tr("draw_no_file", pic), 4)
+                return
+            end
+        end
+    elseif draw_wanted >= DRAW_WAIT then
+        draw_told = true
+        log("WARNING: VISE draws nothing, so no glowing lure and no grill fire. In vise.ini under [vise]: "
+            .. "frame_gen_compat = off and enable_overlay = true (the installer can do it)")
+        -- on screen only once: some play with frame generation on purpose
+        if vise.storage.get("draw_hint") == nil then
+            vise.storage.set("draw_hint", "1")
+            notify(tr("draw_title"), tr("draw_off"), 4)
+        end
+    end
+end
+
 local lure: string? = nil
 local lure_seen = false
 local glow_t = 0.0
@@ -1145,6 +1258,14 @@ local function lure_in_water(h: string): boolean
     return ok and yes == true
 end
 
+lure_state = function(): string?
+    local h = lure
+    if h == nil or not exists(h) then
+        return nil
+    end
+    return if lure_in_water(h) then "water" else "rod"
+end
+
 local function to_screen(x: number, y: number, z: number): (number?, number?)
     local ok, on = call("GRAPHICS::GET_SCREEN_COORD_FROM_WORLD_COORD", "v3,buf,buf->b", x, y, z, glow_bx, glow_by)
     if not ok or on ~= true then
@@ -1159,7 +1280,7 @@ end
 
 -- Is something solid (a person, a car, a building) between the camera and the lure?
 -- The dot is drawn on top of the picture, so without this it shows through Jason.
-local function lure_hidden(h: string, x: number, y: number, z: number): boolean
+local function lure_hidden(h: string, x: number, y: number, z: number, gap: number?): boolean
     local ok, cx, cy, cz = call("CAMERA::GET_FINAL_RENDERED_CAM_COORD", "->v3")
     if not ok or type(cx) ~= "number" then
         return false
@@ -1170,7 +1291,7 @@ local function lure_hidden(h: string, x: number, y: number, z: number): boolean
         return false
     end
     -- stop just before the lure, so the water and the lure itself don't count
-    local k = (len - 0.4) / len
+    local k = (len - (gap or 0.4)) / len
     local ok2, probe = call("SHAPETEST::START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE", "v3,v3,i32,h,i32->i32",
         cx, cy, cz, cx + dx * k, cy + dy * k, cz + dz * k, GLOW_HIDE_FLAGS, h, 7)
     if not ok2 or type(probe) ~= "number" or probe == 0 then
@@ -1182,7 +1303,7 @@ local function lure_hidden(h: string, x: number, y: number, z: number): boolean
     return ok3 and state == 2 and buffer.readi32(los_hit, 0) ~= 0
 end
 
-local function update_glow(ped: string, dt: number)
+update_glow = function(ped: string, dt: number)
     glow_x = nil
     local h = lure
     if not LURE_GLOW or h == nil then
@@ -1220,6 +1341,7 @@ local function update_glow(ped: string, dt: number)
         glow_hidden = lure_hidden(h, lx, ly, lz + 0.05)
     end
     if sx ~= nil and sy ~= nil and not (GLOW_HIDE_BEHIND and glow_hidden) then
+        want_drawing()
         glow_x, glow_y = sx, sy
         glow_px = math.clamp(GLOW_SIZE * 20 / math.max(dist, 1), GLOW_MIN, GLOW_MAX)
         glow_a = glow
@@ -1227,6 +1349,7 @@ local function update_glow(ped: string, dt: number)
 end
 
 pcall(vise.ui.on_hud, function()
+    hud_alive = true
     local x = glow_x
     if x == nil then
         return
@@ -1236,8 +1359,942 @@ pcall(vise.ui.on_hud, function()
         return
     end
     local size = glow_px * 2 -- core plus halo
-    vise.ui.draw_image(GLOW_IMAGE, x * w - size / 2, glow_y * h - size / 2, size, size, 1, 1, 1, glow_a)
+    draw_pic(GLOW_IMAGE, x * w - size / 2, glow_y * h - size / 2, size, size, 1, 1, 1, glow_a)
 end)
+
+-- Fire on the grate, drawn like the lure's dot (no prop of the game brings its own flames,
+-- and light alone is invisible outside: Fire Test, Test 9). Each spot glows and sends up a
+-- few small soft puffs that rise, shrink and turn from yellow to red (Test 10: one fixed
+-- flame picture looked pasted on).
+-- The soft dot and the smoke are kept on the graphics card (a "canvas"), not drawn from
+-- files: VISE looks a file up on the disk each time it is drawn, and with hundreds of dots
+-- the game fell to 8 frames a second (Test 23).
+type Pic = { id: number?, pixels: buffer, size: number, failed: number }
+local function new_pic(size: number, alpha: (number, number) -> number): Pic
+    local px = buffer.create(size * size * 4)
+    for y = 0, size - 1 do
+        for x = 0, size - 1 do
+            buffer.writeu32(px, (y * size + x) * 4, bit32.bor(0xFFFFFF, bit32.lshift(alpha(x, y), 24)))
+        end
+    end
+    return { pixels = px, size = size, failed = 0 }
+end
+
+-- on a tick: gives the picture to VISE once it can take it, again if it was lost
+local function ready_pic(p: Pic)
+    if p.id and p.failed > 60 then
+        vise.ui.canvas_destroy(p.id)
+        p.id, p.failed = nil, 0
+    end
+    if p.id == nil then
+        local id = vise.ui.canvas_create(p.size, p.size)
+        if id and vise.ui.canvas_update(id, p.pixels) then
+            p.id = id
+        elseif id then
+            vise.ui.canvas_destroy(id)
+        end
+    end
+end
+
+local function paint(p: Pic, x: number, y: number, w: number, h: number, r: number, g: number, b: number, a: number)
+    if p.id then
+        p.failed = if vise.ui.canvas_draw(p.id, x, y, w, h, r, g, b, a) then 0 else p.failed + 1
+    end
+end
+
+local DOT_EDGE = { 245, 233, 221, 208, 196, 184, 173, 161, 150, 139, 129, 119, 109, 100, 91, 82, 74, 66, 58, 51, 44, 38, 32, 26, 21, 16, 12, 9, 5, 3, 1, 0, 0 } -- strength from the middle outwards
+local dot = new_pic(64, function(x, y)
+    local r = math.sqrt((x - 31.5) ^ 2 + (y - 31.5) ^ 2)
+    local i = math.floor(r)
+    if i >= 32 then
+        return 0
+    end
+    return math.floor(DOT_EDGE[i + 1] + (DOT_EDGE[i + 2] - DOT_EDGE[i + 1]) * (r - i) + 0.5)
+end)
+local FIRE_HEIGHT = 0.04 -- metres a flame rises at most
+local FIRE_SPOTS = 24 -- how many places burn at once
+local FIRE_LIFE_MIN, FIRE_LIFE_MAX = 1.2, 3.5 -- seconds a flame stays before it moves on
+type Spot = {
+    x: number, y: number, seed: number,
+    from: number, till: number, -- when it burns
+    blocked: boolean, -- something solid in front of it
+    room: number, -- metres free around it, seen from the camera: smaller than the glow = shrink
+    sx: number?, sy: number, f: number, life: number,
+}
+local spots: { Spot } = {}
+for n = 1, FIRE_SPOTS do
+    spots[n] = { x = 9, y = 9, seed = n * 13.7, from = 0, till = 0, blocked = false, room = 0, sy = 0, f = 0, life = 0 }
+end
+local fire_grill = ""
+local fire_since = 0.0 -- the grill is open
+local fire_lit = 0.0 -- the flames start
+local fire_at = -1.0
+local fire_next = 0
+local turning_until = 0.0
+local burning = false
+local fish_follow = 0
+local follow_wait = 0
+local fire_d = 3.0 -- metres from the camera
+local up_x, up_y = 0.0, 0.0 -- where 1 m up points on the screen (share of the screen)
+
+-- Everything is worked out as seen from the grill: x along it, y to its back, z up.
+type V3 = { number }
+local frame: { V3 }? = nil -- the grill's origin and its three axes in the world
+local frame_at = -9.0
+
+local function read_frame(g: string): { V3 }?
+    local f: { V3 } = {}
+    for i, at in { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } } do
+        local ok, x, y, z = call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS", "h,v3->v3", g, at[1], at[2], at[3])
+        if not ok or type(x) ~= "number" then
+            return nil
+        end
+        f[i] = if i == 1 then { x, y, z } else { x - f[1][1], y - f[1][2], z - f[1][3] }
+        if i > 1 and math.abs(f[i][1] ^ 2 + f[i][2] ^ 2 + f[i][3] ^ 2 - 1) > 0.05 then
+            return nil
+        end
+    end
+    return f
+end
+
+local function to_grill(f: { V3 }, x: number, y: number, z: number): V3
+    local dx, dy, dz = x - f[1][1], y - f[1][2], z - f[1][3]
+    return {
+        dx * f[2][1] + dy * f[2][2] + dz * f[2][3],
+        dx * f[3][1] + dy * f[3][2] + dz * f[3][3],
+        dx * f[4][1] + dy * f[4][2] + dz * f[4][3],
+    }
+end
+
+local function to_world(f: { V3 }, x: number, y: number, z: number): (number, number, number)
+    return f[1][1] + x * f[2][1] + y * f[3][1] + z * f[4][1],
+        f[1][2] + x * f[2][2] + y * f[3][2] + z * f[4][2],
+        f[1][3] + x * f[2][3] + y * f[3][3] + z * f[4][3]
+end
+
+-- What can hide a flame: thick lines (from a to b, r thick). The fish on the grate have no
+-- collision and Jason's arm moves fast, so both are built from their bones.
+type Rod = { a: V3, b: V3, r: number }
+local fish_rods: { Rod } = {}
+local fish_seen: { [string]: number } = {} -- when it was put on the grate
+local fish_looks: { [string]: number } = {} -- its bones are read twice, in case it still settles
+local rods_of: { [string]: { Rod } } = {}
+local body_rods: { Rod } = {}
+local FISH_FLAT = 1.6
+local body_bones: { [string]: number }? = nil
+
+-- Free room in metres around the point (x, y, z) before a rod covers it, seen from the camera c.
+-- flat: the rods are this much flatter than round (a fish on its side)
+local function room_at(c: V3, x: number, y: number, z: number, rods: { Rod }, flat: number): number
+    local best = 1.0
+    local ux, uy, uz = x - c[1], y - c[2], (z - c[3]) * flat
+    local uu = ux * ux + uy * uy + uz * uz
+    for _, rod in rods do
+        -- closest points of two lines: camera to flame, and along the rod
+        local a, b = rod.a, rod.b
+        local vx, vy, vz = b[1] - a[1], b[2] - a[2], (b[3] - a[3]) * flat
+        local wx, wy, wz = c[1] - a[1], c[2] - a[2], (c[3] - a[3]) * flat
+        local uv = ux * vx + uy * vy + uz * vz
+        local vv = vx * vx + vy * vy + vz * vz
+        local uw = ux * wx + uy * wy + uz * wz
+        local vw = vx * wx + vy * wy + vz * wz
+        local den = uu * vv - uv * uv
+        local s = if den > 1e-9 then math.clamp((uv * vw - vv * uw) / den, 0, 1) else 1
+        local t = if vv > 1e-9 then math.clamp((uv * s + vw) / vv, 0, 1) else 0
+        s = if uu > 0 then math.clamp((uv * t - uw) / uu, 0, 1) else 0
+        local dx, dy, dz = wx + ux * s - vx * t, wy + uy * s - vy * t, wz + uz * s - vz * t
+        local free = (math.sqrt(dx * dx + dy * dy + dz * dz) - rod.r) / math.max(s, 0.2)
+        if free < best then
+            best = free
+        end
+    end
+    return best
+end
+
+-- A fish lying still: cut into slices along its length, each as wide as its bones reach there
+local function gather_rods(fish: { string })
+    table.clear(fish_rods)
+    for _, e in fish do
+        local list = rods_of[e]
+        if list then
+            table.move(list, 1, #list, #fish_rods + 1, fish_rods)
+        end
+    end
+end
+
+local function read_fish(f: { V3 }, e: string, quiet: boolean?): { Rod }?
+    local n, miss = 0, 0
+    local lo, hi = { 9, 9, 9 }, { -9, -9, -9 }
+    local bones: { V3 } = {}
+    for i = 0, 79 do
+        local ok, x, y, z = call("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", e, i)
+        if not ok or type(x) ~= "number" or (x == 0 and y == 0 and z == 0) then
+            miss += 1
+            if miss >= 8 then
+                break
+            end
+        else
+            miss = 0
+            local l = to_grill(f, x, y, z)
+            if math.abs(l[1]) < 0.7 and math.abs(l[2]) < 0.5 and math.abs(l[3] - 1) < 0.4 then
+                n += 1
+                bones[n] = l
+                for k = 1, 3 do
+                    lo[k], hi[k] = math.min(lo[k], l[k]), math.max(hi[k], l[k])
+                end
+            end
+        end
+    end
+    local len = hi[1] - lo[1]
+    -- a fish that slumped stands upright: short along the grate, or tall
+    fish_len[e] = if n >= 3 and hi[3] - lo[3] < 0.19 then len else 0
+    if n < 3 or len < 0.06 then
+        return nil
+    end
+    local z = (lo[3] + hi[3]) / 2
+    local mid = 0
+    for _, l in bones do
+        mid += l[2] / n
+    end
+    if not quiet then
+        log(string.format("grill: fish with %d bones, %.2f m long, %.2f wide, at %.2f %.2f %.2f",
+            n, len, hi[2] - lo[2], (lo[1] + hi[1]) / 2, mid, z))
+    end
+    local rods: { Rod } = {}
+    local slices = 8
+    local r = len / slices * 0.55
+    for k = 1, slices do
+        local x = lo[1] + (k - 0.5) * len / slices
+        -- the flesh reaches past the backbone: most in the middle, little at the ends
+        local out = math.abs(x - (lo[1] + hi[1]) / 2) / (len / 2)
+        local flesh = len * (0.125 - 0.09 * math.clamp((out - 0.35) / 0.4, 0, 1))
+        local y0, y1 = mid - flesh, mid + flesh
+        for _, l in bones do
+            if math.abs(l[1] - x) <= len / slices / 2 then
+                y0, y1 = math.min(y0, l[2] - 0.006), math.max(y1, l[2] + 0.006)
+            end
+        end
+        -- a rod is round at its ends: pull them in, or it would be too long
+        y0, y1 = y0 + r * 0.8, y1 - r * 0.8
+        if y0 > y1 then
+            y0, y1 = (y0 + y1) / 2, (y0 + y1) / 2
+        end
+        table.insert(rods, { a = { x, y0, z }, b = { x, y1, z }, r = r })
+    end
+    return rods
+end
+
+-- the hands as they really are: fingers from their bones (names that don't exist are left out)
+local FINGERS = { "0", "1", "2", "3", "4" }
+local function signed_hash(name: string): number
+    local h = vise.joaat(name)
+    return if h >= 2 ^ 31 then h - 2 ^ 32 else h
+end
+
+local BODY_BONES = { "skel_head", "skel_pelvis", "skel_l_upperarm", "skel_l_forearm", "skel_l_hand",
+    "skel_r_upperarm", "skel_r_forearm", "skel_r_hand" }
+for _, side in { "skel_l_", "skel_r_" } do
+    for _, n in FINGERS do
+        table.insert(BODY_BONES, side .. "finger" .. n .. "0")
+        table.insert(BODY_BONES, side .. "finger" .. n .. "1")
+        table.insert(BODY_BONES, side .. "finger" .. n .. "2")
+    end
+end
+
+-- Jason's arms, chest and head where they are right now
+local function read_body(f: { V3 }, ped: string)
+    table.clear(body_rods)
+    local bones = body_bones
+    if bones == nil then
+        bones = {}
+        local names = {}
+        for _, name in BODY_BONES do
+            local ok, i = call("ENTITY::GET_ENTITY_BONE_INDEX_BY_NAME", "h,i32->i32", ped, signed_hash(name))
+            if ok and type(i) == "number" and i >= 0 then
+                bones[name] = i
+                table.insert(names, name)
+            end
+        end
+        body_bones = bones
+        log(string.format("grill: %d of %d body bones found (%s)", #names, #BODY_BONES, fit(table.concat(names, " "), 150)))
+    end
+    local at: { [string]: V3 } = {}
+    for name, i in bones do
+        local ok, x, y, z = call("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, i)
+        if ok and type(x) == "number" and not (x == 0 and y == 0 and z == 0) then
+            at[name] = to_grill(f, x, y, z)
+        end
+    end
+    local function rod(a: V3?, b: V3?, r: number)
+        if a and b then
+            table.insert(body_rods, { a = a, b = b, r = r })
+        end
+    end
+    for _, side in { "skel_l_", "skel_r_" } do
+        local upper, fore, hand = at[side .. "upperarm"], at[side .. "forearm"], at[side .. "hand"]
+        rod(upper, fore, 0.07)
+        rod(fore, hand, 0.045)
+        local fingers = 0
+        for _, n in FINGERS do
+            local a, b, c = at[side .. "finger" .. n .. "0"], at[side .. "finger" .. n .. "1"], at[side .. "finger" .. n .. "2"]
+            if hand and (a or b) and (b or c) then
+                fingers += 1
+                rod(hand, a or b, 0.022) -- the palm
+                rod(a, b, 0.013)
+                rod(b, c, 0.012)
+                local tip, last = c or b, if c then b else a
+                if tip and last then -- and the last joint, which has no bone at its end
+                    rod(tip, { tip[1] * 1.8 - last[1] * 0.8, tip[2] * 1.8 - last[2] * 0.8, tip[3] * 1.8 - last[3] * 0.8 }, 0.011)
+                end
+            end
+        end
+        if fingers < 3 and fore and hand then
+            -- the hand goes on past the wrist
+            local dx, dy, dz = hand[1] - fore[1], hand[2] - fore[2], hand[3] - fore[3]
+            local k = 0.13 / math.max(math.sqrt(dx * dx + dy * dy + dz * dz), 0.05)
+            rod(hand, { hand[1] + dx * k, hand[2] + dy * k, hand[3] + dz * k }, 0.055)
+        end
+    end
+    local l, r, head = at.skel_l_upperarm, at.skel_r_upperarm, at.skel_head
+    if l and r then
+        rod(l, r, 0.11)
+        local neck = { (l[1] + r[1]) / 2, (l[2] + r[2]) / 2, (l[3] + r[3]) / 2 }
+        rod(neck, at.skel_pelvis, 0.18)
+        rod(neck, head, 0.08)
+    end
+    if head then
+        rod(head, { head[1], head[2], head[3] + 0.10 }, 0.12)
+    end
+end
+
+-- Room around a flame, from its foot to near its tip
+local function flame_room(c: V3, x: number, y: number, z0: number): number
+    local top = z0 + FIRE_HEIGHT * 0.75
+    return math.min(room_at(c, x, y, z0, fish_rods, FISH_FLAT), room_at(c, x, y, top, fish_rods, FISH_FLAT),
+        room_at(c, x, y, z0, body_rods, 1), room_at(c, x, y, top, body_rods, 1))
+end
+
+-- The grate as a grid of places. A few are looked at per tick: is this one free, seen from
+-- the camera? A flame that burnt out starts again at a free place, best one far from the other
+-- flames that has been dark for long. So they wander and also reach small gaps between the fish.
+type Cell = { x: number, y: number, open: boolean, lit: number }
+local cells: { Cell } = {}
+local CELL = 0.034
+for row = 0, 11 do
+    for col = 0, 20 do
+        table.insert(cells, { x = -0.34 + col * CELL, y = -0.17 + row * CELL, open = false, lit = 0 })
+    end
+end
+local cell_next = 0
+
+local function look_at_cells(c: V3, z0: number, count: number)
+    for _ = 1, count do
+        cell_next = cell_next % #cells + 1
+        local cell = cells[cell_next]
+        cell.open = flame_room(c, cell.x, cell.y, z0) > 0.008
+    end
+end
+
+local function move_spot(p: Spot, c: V3, z0: number)
+    local best, cell = -1, nil :: Cell?
+    for i = math.random(1, 3), #cells, 3 do
+        local q = cells[i]
+        if q.open then
+            local near = 0.04
+            for _, o in spots do
+                if o ~= p and o.till > clock then
+                    near = math.min(near, (o.x - q.x) ^ 2 + (o.y - q.y) ^ 2)
+                end
+            end
+            local score = math.sqrt(near) + 0.03 * math.min(clock - q.lit, 6) + 0.03 * math.random()
+            if near > 0.0012 and score > best then
+                best, cell = score, q
+            end
+        end
+    end
+    if cell == nil then
+        return
+    end
+    -- not exactly on the grid, unless only that fits
+    local x, y = cell.x + CELL * (math.random() - 0.5), cell.y + CELL * (math.random() - 0.5)
+    if flame_room(c, x, y, z0) < 0.012 then
+        x, y = cell.x, cell.y
+    end
+    cell.lit = clock
+    p.x, p.y, p.blocked = x, y, false
+    p.from = clock
+    local life = FIRE_LIFE_MIN + (FIRE_LIFE_MAX - FIRE_LIFE_MIN) * math.random()
+    -- longer in a small gap: only one fits there, and it would be dark too often
+    p.till = clock + life * (if flame_room(c, x, y, z0) < 0.025 then 2 else 1)
+end
+
+-- Smoke: soft wisps that rise from the grate, spread and fade. Pictures are not lit by the
+-- game, so the grey follows the time of day (else it would glow at night).
+local SMOKE = GRILL_LOOK.smoke
+local function smoke_pic(rows: { string }): Pic -- 64 x 64, one letter per pixel (base 64 digits)
+    local code = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    local value: { [number]: number } = {}
+    for i = 1, 64 do
+        value[string.byte(code, i)] = math.floor((i - 1) * 255 / 63 + 0.5)
+    end
+    local all = table.concat(rows)
+    return new_pic(64, function(x, y)
+        return value[string.byte(all, y * 64 + x + 1)]
+    end)
+end
+local SMOKE_PICS = {
+    smoke_pic({
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBAAAAAAAAAAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBCCCCBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBCCDEEEDCBBAAAAAAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAABCCCCCDDEFGGGGEDCBBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCDDDEEFGHIJJJIHGFDCCBBAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAAAAABBBCCDEEFGHIKLMNNMLKJIGFDCCBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACDDEEEEFFGHJLMOPPPPONMLJHGEDCBAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAAACEFGGGGGGHIJLNPQRRQQQQPOMKIGEDCBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACEFHIIIIIJKLMOPRSTTSRQQQPOMKIGFDCCBAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAABDFHIJKLLLMNOPRSTUUUTSRRQQPOMKIGFEDCBAAAAAAAAAAAAAAAAAAAAAAAAAAACEGIKLMNOPPQSTUVWWWWVUTSRQQPONKIGFECBAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAADFIKMNPQRSTUVWXYZZZZYXVVTSRQQOMJHGFDCBAAAAAAAAAAAAAAAAAAAAAAAAACEGJLNPRTUWXYZaabccccbaZXVUTSRPNKIGFEDCAAAAAAAA",
+        "AAAAAAAAAAAAAAABBDEHKMPRTVXZbcdeeffggfedcaYWVUTQNKIHGFEDBAAAAAAAAAAAAAAAAAAAABBCCEFIKNQSVXaceghiijjjjihfecaYWVUSOLJHGGFDCBAAAAAA",
+        "AAAAAAAAAAAABBCDEFGILOQTWYbehjlmnnonmkigfdbaYXVTQNKJHGFECBAAAAAAAAAAAAAAAABBCCDEFGHJLORUWZdgjmoqrssrpmjhfedbaYWUROMKIGFEDCBAAAAA",
+        "AAAAAAAAABCDDDEFGHIKMORUXaehlpruvwvtrnkhgfedcaYWTQOLJHFEDCBAAAAAAAAAAAAABCEEEEEFHIJKMPRVYbfjnrvyzzywspmjhgfedcbYVTQNKIGFEDCBAAAA",
+        "AAAAAAAABDEFFFGGHIJKMPSVYchlqvz2320xtqoljhgffedbYVSPMKIGFEDBAAAAAAAAAAAACEFGGGHHIIJLMPSVZeinsx26751yuspnljhgggfdaWTQNLJHGFDCBAAA",
+        "AAAAAAABCEFGHHHHIIJLNPSWaejouz48+72yvtrpmkihggfdaXUROMLJHFECBAAAAAAAAAABDFGHHHHHHIJLORTXafkpuz49/73zwusqnljhggecZWTQONLJHFECBAAA",
+        "AAAAAAACEGHHHHHHHIJMPSVXbfkpuy37973zwusqomjigfdaXVSQOMLKHFECBBAAAAAAAABDFHHHHHGGGIKNQTVYbfkotx14652zxvtrpmkhfdbYWTRPNMLKHFDCBBAA",
+        "AAAAABCEGHHHHHGGGIKNQTWYbfjnrvy1331zxvtrpmkhecZXVTRPNMLKHFDCBBAAAAABCCDEGHHHHHHHHIKNQTVYbeimqtwy000yxvtrpmjgdaYWUTRQONLKIGEDBBAA",
+        "AABCCDEFGGGGHHHIIJLNQSVXadhkortwxyyxwvtqokhebZYWVUSRPNMKJGFDCBAAABCCDEFGGGGGHHIJJKMNPRUWZcfjmprtuvvvutrpmjfcaZXWVVTSQOMLJHFDCBAA",
+        "ABCDEFGHHHHHHIJJKLMNOQSVYbeiloqrsssssrpnlhebZYXWVVUTRPNLKIFDCAAAABCDEFHIIIIIIJJKLLMMOPRUXaeilnopppppponljgdaZYXWVUTSRPNMKIFDBAAA",
+        "AABDEGHIJKJJJJKKLLLMNOQTWZdhkmnnnmmmllkigecaZYXWVUTSRPOMKHFDBAAAAABCEFHJKLLLLKKLLLLMMOQSVZcgjkllkkjjiihgedbZYXXWVTSRRQPNKHFDBAAA",
+        "AABCDFHJKLMMMMMMLLLMMOPSVYbegiiiihhgfffedbaYXXWVUTSRRQPNKHECBAAAAAABCEGIKMNNONNNMMMMMOQSVXZbdfggggeddddcbaZXWVVUTSRRRRQNKGECBAAA",
+        "AAABCDFHJLNOPPOONNNMNOQSVWXYZbdeeedbbbbbaZXWVUTTSRRRRRQNJGDCBAAAAAAABDEGJLNOPPPOONNNNOQSUVVVWYacccbZZZZZYXWVUTSSRRRRRRQMJFDCBAAA",
+        "AAAABCEGILNOPPPONNNNNOPQSTTUVWYZZZYXXXXXXWVUTSSRRRRRRQPLIFDCBAAAAAAABCEGIKMNOOONNMMMNNOPPQRSTUVWWWWVVVVVVVUTSSRRRQQQPPNKHFDCAAAA",
+        "AAAAACDFHJLMNNMMMMMMMNNNNOPRSTTTTTTTTTTTTTTSRRRQQPPOONLJGEDBAAAAAAAAABCEGIKLLLLLLLMMMMMMMNOPQRRRRRRRRQRRSSSRQQQPPONMMKJHFECBAAAA",
+        "AAAAAACDFGIJKKKKLLLMMMMMMMNOOPPPPPPPPPPPQQQQPOONNMLKKIHFEDBAAAAAAAAAAABCDEGHJJJKKKLLMMMMMMMMMNNOOOONNNNNOPPPONMLKKJIHGFECBAAAAAA",
+        "AAAAAAAABDEFHIIJJKKLLMMMMLLKKLMNNNNMMLLMNNONMLKJIHHGFEDCBAAAAAAAAAAAAAAAABCEFGHHIJJKLLMMLLKJJKLMMMMLLKKKLMMMLJIHGFFEDCBAAAAAAAAA",
+        "AAAAAAAAAABCDEFGGHIJKLLLKKJJJJKKLLLKKJJJJKLKJIGFEDCCBAAAAAAAAAAAAAAAAAAAAAAABCCEFGHIJKKKJJJJJJJJJJKKJIIHIJJJIHFEDCBAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAABDEGHIJJIIIIIJJIIIIJJIHGGHHIHHFEDCBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABDFGHIIIHHIIIIIIHHIIHGFFFGGGFEDCBAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAABDEGGHHHHHIIIHHHHHGGFEEEFFFEDCBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCEFGGHHHHHHHHGGGFEEDDDEEDDCBAAAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAABCDEFGGGGGGGGGFFEDDDDDDDCCBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCDDEFFFFFFFFEEDDDCCCCCBBAAAAAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAAAABCCDDDEEEEEEDDDDCCCCCBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBCCCDDDDCCCCCCCCBBBAAAAAAAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAAAAAAAABBBCCCCCCCCCBBBBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBAAAAAAAAAAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    }),
+    smoke_pic({
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCCCCBBAAAAAAAAAAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCDEFFFEDCBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBCCCCDEGHIIHGFECBAAAAAAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAAAAAAABDEFFFFEFGIJKLLKJHFECBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCEGHIIIHHHIJLNOOONLJHFECBAAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAAAAACEGIJKLLKKKLMOPQRRRQOLJHFECAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACEGJKLMNNOOPPQRSTVVUTRQOLJHFDBAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAABCDFILNOOPQSUUUUVVXYYYWVUTRPMJGECAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCDEHKNPQRSUXZaaaaacdddbaZYXVSOKHFDBAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAABCDEGIMPSTVWZbefggghijjjhgfedbYUPLIGDBAAAAAAAAAAAAAAAAAAAAAAAAABCDEFHKNRUWYadgikmnopqqqponmlkhdZVQMIGDBAAAAAAAA",
+        "AAAAAAAAAAAAAAABCDEFGILPTWZcfhjloqtvwwxwvutsrpmidZUPLIFDBAAAAAAAAAAAAAAAAAAAABCCDEFGIKNQUYcfiklnqux012210zxwuspkgbXTPLIFDBAAAAAA",
+        "AAAAAAAAAABCCCDEFGHIKMPSVZdhklmorvz3555431zxvsplhdZWSOLIFCAAAAAAAAAAAAAAABDEEEFGHIJLNPRUXaeiklmnqv04677642zxuspmiebYWSOKGDBAAAAA",
+        "AAAAAAAABDFGHHIIJKMNQSTVYbfikllmpuz4788752zwurpmifcaYVQMHEBAAAAAAAAAAAABDGIJKLLLMNORTVVWYbeikkjknsz479+9630xusqnjgdaYWRMIEBAAAAA",
+        "AAAAAAACFILMOPPOOPRUWYXXYbfikjiilry48++9741ywurolhdaYVRMIEBAAAAAAAAAAACEHKNQSTTSSSVYabaZZbfijihhkqx379+9741zxvtqmhdaXURMIEBAAAAA",
+        "AAAAABDFILPSVXXWVWYbeecaacfijihhkpv15788641zywuqmhdZWTQMHEBAAAAAAAAABCEGJMQUYbbbaadfhhfdcdfhiiijmquy1455420yxwtqmhcZVTQMHEBAAAAA",
+        "AAAABDFHKNRVZdeffghjlkigfffghikmoqsvy12210ywvusplgcYVSQMIEBAAAAAAAAABDFILOSWaehjklmnonmljiiiilnqrrrsvxzzyxvutrqnjfaWUSPMIEAAAAAA",
+        "AAAACEGJMPSXbfjlnpqrsrqqpommnprtusqpruwxwvtrqonkhdZVSQOLHDAAAAAAAAAACEHKNQUYcgknqsuvwwwvuuuuuvwwuronoruvusqonljhebXTQOMJFBAAAAAA",
+        "AAAACFHLPSVZdhlortwz11100123320xuqnlmpsttqoljhgdbYVSPMJHDAAAAAAAAAAADFIMQTXaeiloruy145444689973zvqnlmorsrpmjgedaYWTQNKHEBAAAAAAA",
+        "AAABDGKNRUYcgjmoruy1466778+/+740xtpnnprsqokhfdbZWVSPMJFCAAAAAAAAAAABEHLOSUYcgkmoqtw0357888886531zxtqqrssrokhecaXVURPLIEBAAAAAAAA",
+        "AAABEILPSUYcgjlnprux1468875321110zwutuutrokhebZXVTROLHEBAAAAAAAAAAACFIMPSUXbfikmnqsvy1467630yyz010ywvvvtrnkgdbZWUSQOKGDAAAAAAAAA",
+        "AAACEILOSUXadgikmortwz24541zxxz00zyxwvuspmiecaYWUSPNJFBAAAAAAAAAAABCEHKNSUWZbegjlnprtwz1220zyyyzzyxwvusqnjfbZYXWTROLIEAAAAAAAAAA",
+        "AABCDFIMQUWXZcehkmoqrtvxzzzzyyyyxxwutsqnkgcZYXXVTQNKHDAAAAAAAAAAAABCDEHKOSVWXadgilmnpqsuwxyyyyxwwvutrpnlhdaXXXWVTQNJGCAAAAAAAAAA",
+        "AAABCDFIMQSUWYbehiklmoqrtuwwwwvvutsrpnkiebZXXXXVTQMJFCAAAAAAAAAAAAAABCEGJNQSUWZceghijlnpqstuuuttssrpnkifdaZYYYYWTQMJFCAAAAAAAAAA",
+        "AAAAABCEHKNQSVXaceffhikmoqqrrrrrqqpnlifdbaZZZZYWTQMJFCAAAAAAAAAAAAAAAABCEHKOQTWYabcdfgiklnooppppoomlifdbaZZZZZYWTQMJGDAAAAAAAAAA",
+        "AAAAAAABDFIMPSUWYabcdeghjklmmmmmmlkigdbZYYYYZYXVSPMJGDBAAAAAAAAAAAAAAAAABDGKNQSVWYZabcdfghijjjjjjihgdbZXXXXXXWVUROMJGEBAAAAAAAAA",
+        "AAAAAAAAACEILOQTUWXYZabcdefggggggffdbZXWVVVVVVUSQOLIGEBAAAAAAAAAAAAAAAAAAADFJMORSUVWXYYZabcdddddddcbZXVUUUUTTTSQPNKHFDBAAAAAAAAA",
+        "AAAAAAAAAABDGJMPQSTUUVWXXYZZaaaaaaZYXVUTSSSSRRQONLJGECBAAAAAAAAAAAAAAAAAAAACEGJMPQRRSTUUVVVWWXXYYXXWVTSRRRRQQPNMLJHFDBAAAAAAAAAA",
+        "AAAAAAAAAAAACEHJMOPPQRRSSTTTTUVVVVUUTSQQPPPPONLKIGFDBAAAAAAAAAAAAAAAAAAAAAAABDFHJLNOOPQQQQQQRRSTTTSSRQPOONNNMLJHGEDBAAAAAAAAAAAA",
+        "AAAAAAAAAAAAACDFGIKMNNOOOOPPPPQQQQQQPPONNMLKJIHFEDBAAAAAAAAAAAAAAAAAAAAAAAAAABCDEFHJLMMMNNNNOOOOOOOOONNMLKJIHGFEDCBAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAABBCDFGIJKKLLMMMMMMMMMMMLLKJIHGFEEDCBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCDEFGHIIJKKKKKKKKKKKJIIHGFEEDDCBBAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAABCDEFFGHHHIIIIIIIHHGGFFEEDDCCBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBCDDEFFFFGGFFFFFFEDDDDCCCBBBAAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAAAABBCCDDDDEEEEEDDDCCBBBBBBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBCCCCCCCCBBBBBBBBAAAAAAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    }),
+}
+local SMOKE_PUFFS = 26
+local SMOKE_TIME = 4.5 -- seconds a wisp lasts
+local SMOKE_RISE = 0.95 -- metres it rises
+type Puff = {
+    x: number, y: number, seed: number, from: number, life: number, pic: Pic,
+    seen: number, blocked: boolean, -- seen: 0 = behind Jason or a wall, 1 = in full view
+    sx: number?, sy: number, size: number, a: number,
+}
+local puffs: { Puff } = {}
+for n = 1, SMOKE_PUFFS do
+    puffs[n] = { x = 0, y = 0, seed = n * 7.3, from = 0, life = 0, pic = SMOKE_PICS[n % 2 + 1],
+        seen = 0, blocked = false, sy = 0, size = 0, a = 0 }
+end
+local smoke_next = 0
+local smoke_grey, smoke_grey_at = 0.7, -99.0
+
+local function day_light(): number -- 0 = night, 1 = day
+    local okh, hour = call("CLOCK::GET_CLOCK_HOURS", "->i32")
+    local okm, minute = call("CLOCK::GET_CLOCK_MINUTES", "->i32")
+    if not okh or type(hour) ~= "number" then
+        return 0.5
+    end
+    local t = hour + (if okm and type(minute) == "number" then minute / 60 else 0)
+    return math.clamp(math.min(t - 5.5, 20.5 - t) / 1.5, 0, 1)
+end
+
+local function update_smoke(g: string, f: { V3 }, c: V3, z0: number)
+    smoke_next = smoke_next % #puffs + 1
+    for n, p in puffs do
+        if clock >= p.from + p.life then
+            -- the first ones start one after the other
+            local first = p.life == 0
+            p.from = if first then clock + n / SMOKE_PUFFS * SMOKE_TIME else clock
+            p.life = SMOKE_TIME * (0.8 + 0.4 * math.random())
+            p.x, p.y = -0.24 + 0.48 * math.random(), -0.08 + 0.2 * math.random()
+            p.seen, p.blocked = 1, false
+        end
+        local age = (clock - p.from) / p.life
+        if age > 0 then
+            local rise = SMOKE_RISE * age ^ 0.85
+            -- drifts more the higher it gets
+            local x = p.x + (math.noise(p.seed, clock * 0.25, rise) * 0.35 + 0.10) * age
+            local y = p.y + math.noise(clock * 0.25, p.seed, rise) * 0.30 * age
+            local z = z0 + 0.03 + rise
+            local size = 0.10 + 0.36 * age
+            local wx, wy, wz = to_world(f, x, y, z)
+            if n == smoke_next then
+                p.blocked = lure_hidden(g, wx, wy, wz, 0.05)
+            end
+            local free = if p.blocked then 0 else math.clamp(room_at(c, x, y, z, body_rods, 1) / (size * 0.3), 0, 1)
+            p.seen += (free - p.seen) * 0.25 -- slides, no popping
+            local d = math.sqrt((c[1] - x) ^ 2 + (c[2] - y) ^ 2 + (c[3] - z) ^ 2)
+            local sx, sy = to_screen(wx, wy, wz)
+            -- fades in, out, and right in front of the camera
+            p.a = 0.45 * SMOKE * math.min(1, age / 0.15) * (1 - age) ^ 1.1 * p.seen * math.clamp((d - 0.5) / 0.6, 0, 1)
+            p.size = size / math.max(d, 0.5)
+            p.sx, p.sy = sx, sy or 0
+        end
+    end
+end
+
+-- Grill marks: the side that lay on the bars gets dark stripes, seen once the fish is turned
+-- over. They are worked out on the fish itself (its x points out of its side, y to its head,
+-- z to its back fin), so they turn with it.
+local MARKS = GRILL_LOOK.marks
+local MARK_AT = { 0.062, 0.028, -0.006, -0.040, -0.074 } -- metres along the fish, + = towards the head
+local MARK_UP = 0.012 -- the body lies a bit more towards the back fin than its middle point
+local MARK_REACH = { 0.036, 0.044, 0.045, 0.039, 0.028 } -- how far up and down the side
+local BROWN = GRILL_LOOK.brown
+type Toast = { x: number, y: number, size: number, a: number }
+local lies_since: { [string]: number } = {} -- the fish lies on its other side since then
+local toast: { Toast } = {} -- soft brown patches, several on each fish
+type Mark = { x: { number }, y: { number }, free: { number }, a: number, w: number, seed: number }
+local marks: { Mark } = {}
+
+local fish_frames: { [string]: { { V3 } } } = {}
+local fish_frames_at: { [string]: number } = {}
+local function fish_frame(e: string): { V3 }?
+    local at = fish_frames_at[e]
+    if at == nil or clock - at > 0.5 then -- it lies still: twice a second is enough
+        fish_frames[e] = read_frame(e) :: any
+        fish_frames_at[e] = clock
+    end
+    return fish_frames[e] :: any
+end
+
+local function update_marks(f: { V3 }, c: V3, grilled_side: { [string]: number })
+    table.clear(marks)
+    table.clear(toast)
+    for e, side in grilled_side do
+        -- not while it is in the air: the game shows it a bit later than it says where it is,
+        -- so the brown was ahead of the fish (Test 22)
+        lies_since[e] = lies_since[e] or clock
+        local fade = math.clamp((clock - lies_since[e] - 0.08) / 0.5, 0, 1)
+        local o = if fade > 0 and (MARKS > 0 or BROWN > 0) then fish_frame(e) else nil
+        if o and BROWN > 0 then
+            -- brown: patches on a flat grid over the body, from three points on the screen
+            local x0, y0, z0 = to_world(o, 0.018 * side, 0, MARK_UP)
+            local l = to_grill(f, x0, y0, z0)
+            local n = to_grill(f, f[1][1] + o[2][1] * side, f[1][2] + o[2][2] * side, f[1][3] + o[2][3] * side)
+            local dx, dy, dz = c[1] - l[1], c[2] - l[2], c[3] - l[3]
+            local d = math.max(math.sqrt(dx * dx + dy * dy + dz * dz), 0.3)
+            local facing = math.clamp(((dx * n[1] + dy * n[2] + dz * n[3]) / d - 0.25) / 0.45, 0, 1)
+            local sx, sy = to_screen(x0, y0, z0)
+            local ax, ay = to_screen(to_world(o, 0.018 * side, 0.1, MARK_UP))
+            local bx, by = to_screen(to_world(o, 0.018 * side, 0, MARK_UP + 0.05))
+            if facing > 0 and sx and sy and ax and ay and bx and by then
+                for i = 0, 7 do
+                    local along = 0.098 - i * 0.0245 - 0.008
+                    local u = (along - 0.02) / 0.15
+                    local round = math.sqrt(math.max(0, 1 - u * u)) -- the body is widest in the middle
+                    for j = -2, 2 do
+                        local v = j / 2 * (0.05 * round - 0.016)
+                        local at = to_grill(f, to_world(o, 0.018 * side, along, MARK_UP + v))
+                        -- next to a hand or arm the patch gets smaller, so it ends at its edge
+                        local room = room_at(c, at[1], at[2], at[3], body_rods, 1)
+                        local free = math.clamp(room / 0.006, 0, 1)
+                        local small = math.clamp((room + 0.006) / 0.03, 0.3, 1)
+                        -- under the warming rack weaker: its bars are in front
+                        local ez = c[3] - at[3]
+                        if ez > 0 and at[2] + (c[2] - at[2]) * (1.07 - at[3]) / ez > 0.05 then
+                            free *= 0.55
+                        end
+                        local rough = math.noise(i * 0.7, j * 0.9, side * 2.5)
+                        table.insert(toast, {
+                            x = sx + (ax - sx) * along / 0.1 + (bx - sx) * v / 0.05,
+                            y = sy + (ay - sy) * along / 0.1 + (by - sy) * v / 0.05,
+                            size = 0.062 * (0.75 + 0.25 * round) / d * small,
+                            a = math.clamp(1.45 * BROWN * (0.42 + 0.18 * rough) * (0.35 + 0.65 * round)
+                                * (1 - 0.125 * math.abs(j)), 0, 0.9) * facing * free * fade,
+                        })
+                    end
+                end
+            end
+        end
+        if o and MARKS > 0 then
+            for i, along in MARK_AT do
+                -- the stripe's middle bulges out with the body
+                local mx, my, mz = to_world(o, 0.022 * side, along, MARK_UP)
+                local l = to_grill(f, mx, my, mz)
+                -- only on the side that looks at the camera
+                local n = to_grill(f, f[1][1] + o[2][1] * side, f[1][2] + o[2][2] * side, f[1][3] + o[2][3] * side)
+                local dx, dy, dz = c[1] - l[1], c[2] - l[2], c[3] - l[3]
+                local d = math.sqrt(dx * dx + dy * dy + dz * dz)
+                local facing = (dx * n[1] + dy * n[2] + dz * n[3]) / math.max(d, 0.1)
+                local seen = fade * math.clamp((facing - 0.15) / 0.3, 0, 1)
+                -- the warming rack above the back: its bars are in front of the marks
+                local rack = 1.07
+                if dz > 0 and l[2] + dy * (rack - l[3]) / dz > 0.05 then
+                    seen *= 0.5
+                end
+                if seen > 0.02 then
+                    local m: Mark = { x = {}, y = {}, free = {}, a = seen, w = 1 / math.max(d, 0.3), seed = i * 3.1 }
+                    for k = -1, 1 do
+                        -- a little slanted, like bars that don't run quite square to the fish
+                        local wx, wy, wz = to_world(o, (if k == 0 then 0.022 else 0.013) * side, along + 0.006 * k, MARK_UP + MARK_REACH[i] * k)
+                        local sx, sy = to_screen(wx, wy, wz)
+                        if sx and sy then
+                            table.insert(m.x, sx)
+                            table.insert(m.y, sy)
+                        end
+                    end
+                    -- what a hand hides of it, at 7 points
+                    for q = -3, 3 do
+                        local t = q / 3
+                        local at = to_grill(f, to_world(o, (0.022 - 0.009 * t * t) * side, along + 0.006 * t, MARK_UP + MARK_REACH[i] * t))
+                        table.insert(m.free, math.clamp((room_at(c, at[1], at[2], at[3], body_rods, 1) - 0.001) / 0.008, 0, 1))
+                    end
+                    if #m.x == 3 then
+                        table.insert(marks, m)
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- The button to press, floating over the fish: Cross / A, or the key without a controller
+local BUTTON_CROSS = "Patasnijak_FishBasket_cross.png"
+local BUTTON_EMPTY = "Patasnijak_FishBasket_button.png" -- for a letter
+local BUTTON_AT = { 0, 0, 1.17 } -- seen from the grill
+local PS_MARK = "Patasnijak_FishBasket_ps.png" -- there = PlayStation prompts are set
+local ps_mark = false
+local ps_looks = 0
+local button_at = -9.0 -- when it was last asked for
+local button_since = 0.0
+local button_x: number? = nil
+local button_y = 0.0
+
+show_button = function(): boolean
+    local f = frame
+    if not hud_alive or f == nil then
+        return false
+    end
+    if clock - button_at > 0.3 then
+        button_since = clock
+        log("grill: time to turn, controller: " .. tostring(vise.input.pad_type()))
+    end
+    button_at = clock
+    local x, y, z = to_world(f, BUTTON_AT[1], BUTTON_AT[2], BUTTON_AT[3])
+    local sx, sy = to_screen(x, y, z)
+    button_x, button_y = sx, sy or 0
+    return true
+end
+
+local function text_px(x: number, y: number, text: string, px: number, r: number, g: number, b: number, a: number, weight: number, align: number)
+    if vise.ui.draw_text_px then
+        vise.ui.draw_text_px(x, y, text, px, r, g, b, a, weight, align)
+    else -- before VISE 0.9.5: one size only
+        vise.ui.draw_text(if align == 1 then x - px * 0.3 else x, y, text, r, g, b, a)
+    end
+end
+
+local function draw_button(w: number, h: number)
+    -- a few looks for the mark while the grill burns (nothing to see: almost clear, 1 pixel)
+    if not ps_mark and ps_looks < 5 then
+        ps_looks += 1
+        ps_mark = vise.ui.draw_image(PS_MARK, 0, 0, 1, 1, 0, 0, 0, 0.01)
+    end
+    local bx = button_x
+    if bx == nil or button_at ~= clock then
+        return
+    end
+    local t = clock - button_since
+    local a = math.min(1, t / 0.25)
+    -- pops in, then breathes a little
+    local size = h * 0.046 * (0.7 + 0.3 * a) * (1 + 0.05 * math.sin(t * 5))
+    local x, y = bx * w, button_y * h
+    local pad = vise.input.pad_connected()
+    local letter = if not pad then TURN_KEYS.key
+        elseif TURN_BUTTON == "A" or (TURN_BUTTON ~= "X" and not ps_mark and vise.input.pad_type() == "xbox") then "A"
+        else nil
+    draw_pic(if letter then BUTTON_EMPTY else BUTTON_CROSS, x - size / 2, y - size / 2, size, size, 1, 1, 1, a)
+    local px = h * 0.024
+    if letter then
+        text_px(x, y - px * 0.6, letter, px, 0.04, 0.04, 0.04, a, 2, 1)
+    end
+    local label = tr("turn_label")
+    local tx, ty = x + size * 0.68, y - px * 0.6
+    text_px(tx + 1.5, ty + 1.5, label, px, 0, 0, 0, a * 0.8, 1, 0)
+    text_px(tx, ty, label, px, 1, 1, 1, a, 1, 0)
+end
+
+-- how long the fire takes per tick and per picture, for the log
+local cost_n, cost_ms, cost_hud_n, cost_hud_ms = 0, 0.0, 0, 0.0
+fire_cost = function(ms: number?): string?
+    if ms then
+        cost_n, cost_ms = cost_n + 1, cost_ms + ms
+        return nil
+    end
+    local text = string.format("%.1f ms per tick, drawing %.1f ms per picture", cost_ms / math.max(cost_n, 1), cost_hud_ms / math.max(cost_hud_n, 1))
+    cost_n, cost_ms, cost_hud_n, cost_hud_ms = 0, 0, 0, 0
+    return text
+end
+
+update_flames = function(g: string, grate_z: number, fish: { string }, fish_total: number, turning: boolean, grilled_side: { [string]: number })
+    if g ~= fire_grill then
+        fire_grill, fire_since, frame, body_bones = g, clock, nil, nil
+        table.clear(fish_rods)
+        table.clear(fish_seen)
+        table.clear(fish_looks)
+        table.clear(rods_of)
+        table.clear(fish_len)
+        table.clear(lies_since)
+        table.clear(fish_frames_at)
+        burning = false
+        fire_lit = clock
+        for _, p in spots do
+            p.till = 0
+        end
+        for _, p in puffs do
+            p.life = 0
+        end
+    end
+    fire_at = clock
+    want_drawing()
+    for _, p in spots do
+        p.sx = nil
+    end
+    for _, p in puffs do
+        p.sx = nil
+    end
+    table.clear(marks)
+    table.clear(toast)
+    ready_pic(dot)
+    ready_pic(SMOKE_PICS[1])
+    ready_pic(SMOKE_PICS[2])
+    if frame == nil or clock - frame_at > 1 then
+        frame, frame_at = read_frame(g), clock
+    end
+    local f = frame
+    local okc, wx, wy, wz = call("CAMERA::GET_FINAL_RENDERED_CAM_COORD", "->v3")
+    if f == nil or not okc or type(wx) ~= "number" then
+        return
+    end
+    -- the fire catches once the fish lie still and we know where they are
+    if #fish < fish_total and clock - fire_since < 12 then
+        return
+    end
+    if turning then
+        turning_until = clock + 0.5
+    end
+    local moving = clock < turning_until
+    -- (afterwards now and then: does one slump?)
+    follow_wait = if moving then 0 else follow_wait + 1
+    if #fish > 0 and (moving or (next(grilled_side) ~= nil and follow_wait >= 5)) then
+        follow_wait = 0
+        -- they are being turned over: follow them, one fish per tick
+        fish_follow = fish_follow % #fish + 1
+        local e = fish[fish_follow]
+        rods_of[e] = read_fish(f, e, true) or rods_of[e]
+        gather_rods(fish)
+    end
+    local waiting = false
+    for n, e in fish do
+        fish_seen[e] = fish_seen[e] or clock
+        local looks = fish_looks[e] or 0
+        waiting = waiting or looks == 0
+        if clock - fish_seen[e] > (if looks == 0 then 0.6 elseif looks == 1 then 3 else math.huge) then
+            fish_looks[e] = looks + 1
+            local rods = read_fish(f, e)
+            if rods == nil and rods_of[e] == nil then
+                log("grill: the bones of fish " .. n .. " can't be read, using a usual size")
+                local ok, x, y, z = call("ENTITY::GET_ENTITY_COORDS", "h,b->v3", e, true)
+                if ok and type(x) == "number" then
+                    local l = to_grill(f, x, y, z)
+                    rods = { { a = { l[1] - 0.09, l[2], l[3] }, b = { l[1] + 0.09, l[2], l[3] }, r = 0.055 } }
+                end
+            end
+            rods_of[e] = rods or rods_of[e]
+            gather_rods(fish)
+            break -- one per tick
+        end
+    end
+    if waiting and not burning then
+        fire_lit = clock
+        return
+    end
+    burning = true
+    local ped = player()
+    if ped then
+        read_body(f, ped)
+    end
+    local z0 = grate_z - 0.01
+    local c = to_grill(f, wx, wy, wz)
+    -- only what comes near the line from the camera to the grate can hide something
+    for i = #body_rods, 1, -1 do
+        if room_at(c, 0, 0, grate_z, { body_rods[i] }, 1) > 0.7 then
+            table.remove(body_rods, i)
+        end
+    end
+    fire_d = math.max(math.sqrt(c[1] ^ 2 + c[2] ^ 2 + (c[3] - z0) ^ 2), 0.3)
+    if clock - smoke_grey_at > 2 then
+        smoke_grey, smoke_grey_at = 0.26 + 0.5 * day_light(), clock
+    end
+    update_marks(f, c, grilled_side)
+    if SMOKE > 0 then
+        update_smoke(g, f, c, z0)
+    end
+    look_at_cells(c, z0, 14)
+    -- up to two burnt out flames per tick start again elsewhere
+    local moved = 0
+    for _, p in spots do
+        if clock >= p.till and moved < 2 then
+            moved += 1
+            move_spot(p, c, z0)
+        end
+    end
+    -- in turn: is anything else solid in front of one (the lid, a wall, another person)
+    fire_next = fire_next % #spots + 1
+    local q = spots[fire_next]
+    if q.till > clock then
+        local x, y, z = to_world(f, q.x, q.y, z0)
+        q.blocked = lure_hidden(g, x, y, z, 0.03)
+    end
+    local grow = math.clamp((clock - fire_lit) / 2, 0, 1) -- the fire catches slowly
+    local up_done = false
+    for _, p in spots do
+        if p.till > clock and not p.blocked then
+            p.room = flame_room(c, p.x, p.y, z0)
+            if p.room > 0 then
+                -- slow: swells and sinks; fast: flickers; life: catches and burns out
+                local slow = math.noise(clock * 0.8 + p.seed, p.seed, 0.5)
+                local fast = math.noise(clock * 8 + p.seed, p.seed * 0.3, 0.7)
+                p.life = math.min(1, (clock - p.from) / 0.3, (p.till - clock) / 0.6)
+                p.f = math.clamp(0.55 + slow * 1.1 + fast * 0.5, 0, 1) * grow * p.life
+                local x, y, z = to_world(f, p.x, p.y, z0)
+                local sx, sy = to_screen(x, y, z)
+                p.sx, p.sy = sx, sy or 0
+                if sx and sy and not up_done then
+                    local tx, ty = to_screen(x, y, z + 0.1)
+                    if tx and ty then
+                        up_x, up_y, up_done = (tx - sx) * 10, (ty - sy) * 10, true
+                    end
+                end
+            end
+        end
+    end
+end
+
+pcall(vise.ui.on_hud, function()
+    if fire_at ~= clock then
+        return -- no grill burns
+    end
+    local t0 = vise.perf.now_ms()
+    local w, h = vise.ui.viewport_size()
+    if w <= 0 or h <= 0 then
+        return
+    end
+    local m = h * 1.07 / fire_d -- pixels per metre at that distance (about 50 degrees of view)
+    local ux, uy = up_x * w, up_y * h
+    local function puff(x: number, y: number, pw: number, ph: number, green: number, blue: number, a: number)
+        paint(dot, x - pw / 2, y - ph / 2, pw, ph, 1, green, blue, a)
+    end
+    -- browned skin; darker in the evening and at night, or it would glow
+    local lit = smoke_grey / 0.76
+    for _, b in toast do
+        local size = b.size * h * 1.07
+        paint(dot, b.x * w - size / 2, b.y * h - size / 2, size, size, 0.44 * lit, 0.20 * lit, 0.05 * lit, b.a)
+    end
+    -- grill marks: a row of small soft dark dots each, uneven like the real thing
+    for _, k in marks do
+        for q = -7, 7 do
+            local t = q / 7
+            local a, b, d = t * (t - 1) / 2, 1 - t * t, t * (t + 1) / 2
+            local x = (k.x[1] * a + k.x[2] * b + k.x[3] * d) * w
+            local y = (k.y[1] * a + k.y[2] * b + k.y[3] * d) * h
+            local pos = 1 + (t + 1) * 3
+            local n = math.min(math.floor(pos), 6)
+            local free = k.free[n] + (k.free[n + 1] - k.free[n]) * (pos - n)
+            local rough = math.noise(q * 0.45, k.seed, 0.5)
+            local size = 0.019 * k.w * h * 1.07 * (1 - 0.35 * t * t + 0.4 * rough)
+            paint(dot, x - size / 2, y - size / 2, size, size, 0.10, 0.045, 0.015,
+                math.clamp(MARKS * k.a * (0.75 - 0.35 * t * t + 0.5 * rough), 0, 1) * free)
+        end
+    end
+    for i, p in spots do
+        local sx = p.sx
+        if sx then
+            local x, y, f = sx * w, p.sy * h, p.f
+            -- embers under the bars; smaller near a fish or an arm, so they don't shine over it
+            local fit_in = math.clamp(p.room / 0.045, 0.35, 1) * math.clamp(p.room / 0.008, 0, 1)
+            puff(x, y, m * 0.1 * fit_in, m * 0.07 * fit_in, 0.22, 0.02, 0.14 * p.life + 0.24 * f)
+            local slim = math.clamp(p.room / 0.015, 0, 1)
+            if f > 0.15 and slim > 0.3 then
+                for k = 0, 4 do
+                    local age = (clock * (1.7 + 0.25 * (i % 3)) + p.seed + k * 0.2) % 1
+                    local rise = FIRE_HEIGHT * f * age
+                    local sway = 0.007 * slim * math.sin(clock * 9 + i * 3 + k * 2.2 + age * 4) * age
+                    local size = m * 0.026 * (1 - 0.65 * age) * (0.7 + 0.4 * f) * slim
+                    puff(x + m * sway + ux * rise, y + uy * rise, size, size * 1.25,
+                        0.72 - 0.55 * age, 0.25 * (1 - age) ^ 2,
+                        0.6 * f * (1 - age) ^ 0.7 * math.min(1, age / 0.12))
+                end
+            end
+        end
+    end
+    -- now and then a spark flies up
+    for k = 1, 2 do
+        local t = clock / 1.1 + k * 0.5
+        local n = math.floor(t)
+        local p = spots[(n * 31 + k * 11) % #spots + 1]
+        local sx = p.sx
+        if sx and (n * 17 + k * 5) % 7 < 3 then
+            local age = t - n
+            local side = math.sin(n * 2.3 + k) * 0.04 * age
+            local size = math.max(m * 0.006 * (1 - age * 0.5), 1.5)
+            puff(sx * w + m * side + ux * 0.14 * age, p.sy * h + uy * 0.14 * age, size, size, 0.6, 0.15, 0.9 * (1 - age))
+        end
+    end
+    for n, p in puffs do
+        local sx = p.sx
+        if sx and p.a > 0.004 then
+            -- sizes as shares of the distance: see m above
+            local pw = p.size * h * 1.07 * (0.9 + 0.2 * math.sin(p.seed))
+            local ph = p.size * h * 1.07 * (1.1 + 0.2 * math.cos(p.seed))
+            paint(p.pic, sx * w - pw / 2, p.sy * h - ph / 2, pw, ph, smoke_grey, smoke_grey, smoke_grey * 1.03, p.a)
+        end
+    end
+    draw_button(w, h)
+    cost_hud_n, cost_hud_ms = cost_hud_n + 1, cost_hud_ms + vise.perf.now_ms() - t0
+end)
+end
 
 local function update_line()
     if line_off_until ~= nil and clock >= line_off_until then
@@ -1300,7 +2357,14 @@ local function keep_fish()
     if DELETE_KEPT_FISH then
         delete_entity(c.entity)
     end
-    notify(tr("kept_title"), describe(fish) .. tr("in_basket", #basket, BASKET_SIZE))
+    if COOLER and #basket < BASKET_SIZE and vise.storage.get("first_catch_hint") == nil then
+        -- once ever: where the cooler is (players of 1.4 looked for it)
+        vise.storage.set("first_catch_hint", "1")
+        log("first catch: cooler explained")
+        notify(tr("kept_title"), tr("first_catch", name_of(fish), #basket, BASKET_SIZE), 4)
+    else
+        notify(tr("kept_title"), describe(fish) .. tr("in_basket", #basket, BASKET_SIZE))
+    end
     log("kept: " .. describe(fish) .. (if weighed then " (weighed)" else " (estimated)"))
 end
 
@@ -1575,6 +2639,7 @@ local update_carry: (CoolerBox, string, number) -> ()
 local put_away_empty: () -> ()
 local allow_gestures: (string, boolean) -> ()
 local hands_full: (string) -> boolean
+local cooler_marker: (string?, number) -> () -- on the map; nil = remove it
 local carry_quiet = { until_t = 0.0 } -- after each cooler action no new prompt for a moment
 
 -- ---------------------------------------------------------------------------
@@ -2186,6 +3251,13 @@ end
 
 -- At the cooler, interact opens a little menu: carry it, or take fish out into the basket.
 local function open_cooler_menu()
+    local ped = player()
+    if COOLER_CARRY and ped and hands_full(ped) and not GameUI.is_menu_open() then
+        notify(tr("cooler_title"), tr(if lure_state() then "cooler_rod_line" else "cooler_hands_line"))
+        log("cooler: hands full, no menu")
+        carry_quiet.until_t = clock + 1.0
+        return
+    end
     local c = cooler
     if c == nil or c.mode ~= "ground" or GameUI.is_menu_open() then
         return
@@ -2224,6 +3296,52 @@ local function open_cooler_menu()
     end
 end
 
+-- Where did I leave it? After loading a save the cooler stands where it stood when you saved.
+type Marker = { id: number, x: number, y: number, z: number, car: string? }
+local marker: Marker? = nil
+local marker_check = 0.0
+local marker_failed = false
+cooler_marker = function(ped: string?, dt: number)
+    marker_check -= dt
+    if ped ~= nil and marker_check > 0 then
+        return
+    end
+    marker_check = 0.5
+    local c = cooler
+    local m = marker
+    local want = false
+    local car: string? = nil
+    if COOLER_BLIP and ped ~= nil and c ~= nil and (c.mode == "ground" or c.mode == "car") then
+        car = if c.mode == "car" and c.car and exists(c.car) then c.car else nil
+        local x, y, z = c.x, c.y, c.z
+        if car then
+            local vx, vy, vz = coords(car)
+            if vx then
+                x, y, z = vx, vy, vz
+            end
+        end
+        local px, py, pz = coords(ped)
+        -- not while you stand next to it
+        local far = if m then 6 else 10
+        want = px ~= nil and dist2(x, y, z, px, py, pz) > far * far
+    end
+    if m and (not want or c == nil or m.car ~= car or (car == nil and dist2(m.x, m.y, m.z, c.x, c.y, c.z) > 1)) then
+        GameUI.remove_blip(m.id)
+        marker, m = nil, nil
+    end
+    if want and c and m == nil and not marker_failed then
+        local id, err = GameUI.blip(if car
+            then { entity = car, text = tr("blip_cooler") }
+            else { coords = { x = c.x, y = c.y, z = c.z }, text = tr("blip_cooler") })
+        if id == nil then
+            marker_failed = true -- don't try again
+            log("no map marker for the cooler: " .. tostring(err))
+        else
+            marker = { id = id, x = c.x, y = c.y, z = c.z, car = car }
+        end
+    end
+end
+
 local function update_cooler(ped: string, dt: number)
     if cut_throw_at ~= nil and clock >= cut_throw_at then
         cut_throw_at = nil
@@ -2259,7 +3377,9 @@ local function update_cooler(ped: string, dt: number)
         return
     end
     -- "take the cooler" next to the box
-    local near = d2 < 2.5 * 2.5 and not (COOLER_CARRY and hands_full(ped))
+    -- (also with the rod in his hand: pressing it then says to put it away; not while the line
+    -- is out or he holds a catch)
+    local near = d2 < 2.5 * 2.5 and catch == nil and lure_state() ~= "water"
     local live = c.prompt ~= nil and c.prompt:exists()
     if near and not live and clock >= carry_quiet.until_t then
         if COOLER_CARRY then
@@ -2476,11 +3596,87 @@ local function sell_source(): { Fish }
     return basket
 end
 
+-- What the buyer you are at pays for a fish (the guarded one pays more).
+local buyer = {
+    bonus = 1,
+    guarded_factor = function(): number
+        return GUARDED.bonus
+    end,
+    update_stealth = function(ped: string, dt: number) end,
+}
+
+local function buyer_price(f: Fish): number
+    return math.floor(price_of(f) * buyer.bonus + 0.5)
+end
+
+-- Unseen at the guarded buyer? Watches for violence around it.
+do
+    local loud_at = -math.huge -- when there was violence last
+    local watching = false -- the game answered, so "unseen" can be trusted
+    local wait = 0.0
+    local gen = save_gen
+
+    local function yes(name: string, ped: string): boolean
+        local ok, r = call(name, "h->b", ped)
+        return ok and r == true
+    end
+
+    buyer.update_stealth = function(ped: string, dt: number)
+        if save_gen ~= gen then
+            gen = save_gen
+            loud_at = -math.huge -- another save was loaded: nobody there knows you
+        end
+        local place = nil
+        for _, s in SHOPS do
+            if s.name == "Palmer Fisheries" then
+                place = s
+            end
+        end
+        local x, y, z = coords(ped)
+        if place == nil or x == nil or (x - place.x) ^ 2 + (y - place.y) ^ 2 > GUARDED.range ^ 2 then
+            return
+        end
+        local why: string? = nil
+        if yes("PED::IS_PED_SHOOTING", ped) then
+            why = "shot"
+        end
+        wait -= dt
+        if wait <= 0 then
+            wait = 0.25
+            local ok, n = call("PED::COUNT_PEDS_IN_COMBAT_WITH_TARGET_WITHIN_RADIUS", "h,v3,f32,i32->i32", ped, x, y, z, 150.0, 0)
+            watching = ok and type(n) == "number"
+            if watching and n > 0 then
+                why = why or (n .. " fighting you")
+            end
+            if yes("PED::IS_PED_IN_MELEE_COMBAT", ped) then
+                why = why or "melee"
+            end
+            local okw, stars = call("PLAYER::GET_PLAYER_WANTED_LEVEL", "h->i32", ped)
+            if okw and type(stars) == "number" and stars > 0 then
+                why = why or "wanted"
+            end
+        end
+        if why then
+            if clock - loud_at > GUARDED.reset then
+                log("Palmer: no longer unseen (" .. why .. ")")
+                if GUARDED.unseen > GUARDED.bonus and basket_value(is_raw) > 0 then
+                    line_message(tr("stealth_lost", (GUARDED.bonus - 1) * 100 + 0.5), 5000)
+                end
+            end
+            loud_at = clock
+        end
+    end
+
+    buyer.guarded_factor = function(): number
+        return if watching and clock - loud_at > GUARDED.reset then math.max(GUARDED.unseen, GUARDED.bonus) else GUARDED.bonus
+    end
+end
+
 local function source_value(filter: (Fish) -> boolean): (number, number)
     local total, count = 0, 0
     for _, f in sell_source() do
         if filter(f) then
-            total += price_of(f)
+            total += buyer_price(f)
             count += 1
         end
     end
@@ -2490,7 +3686,7 @@ end
 local function sell_fish(list: { Fish }, what: string, quiet: boolean?): boolean
     local total = 0
     for _, f in list do
-        total += price_of(f)
+        total += buyer_price(f)
     end
     if #list == 0 then
         notify(tr("shop_title"), tr("nothing_to_sell"))
@@ -2545,7 +3741,7 @@ end
 -- leave. on_pick gets the chosen fish.
 local MAX_FISH_ROWS = 11
 
-local function pick_fish(title: string, body: string, list: { Fish }, last_row: string, on_pick: (Fish) -> (), on_leave: (() -> ())?, on_back: (() -> ())?)
+local function pick_fish(title: string, body: string, list: { Fish }, last_row: string, on_pick: (Fish) -> (), on_leave: (() -> ())?, on_back: (() -> ())?, selling: boolean?)
     table.sort(list, function(a, b)
         local pa, pb = price_of(a), price_of(b)
         if pa ~= pb then
@@ -2556,7 +3752,7 @@ local function pick_fish(title: string, body: string, list: { Fish }, last_row: 
     local rows: { string } = {}
     local shown: { Fish } = {}
     for i = 1, math.min(#list, MAX_FISH_ROWS) do
-        table.insert(rows, row_text(list[i]))
+        table.insert(rows, row_text(list[i], if selling then buyer_price(list[i]) else nil))
         table.insert(shown, list[i])
     end
     if #list > MAX_FISH_ROWS then
@@ -2612,7 +3808,7 @@ local function open_sell_single(shop: Shop, last: string?)
     end
     local body = (if last then last .. " · " else "") .. tr("which_sell") .. " " .. wallet_text()
     pick_fish(shop.name, body, raw, tr("done"), function(f)
-        local price = price_of(f)
+        local price = buyer_price(f)
         if sell_fish({ f }, tr("what_single"), true) then
             single_count += 1
             single_total += price
@@ -2627,7 +3823,7 @@ local function open_sell_single(shop: Shop, last: string?)
             else nil
         single_count, single_total = 0, 0
         open_sell_menu(shop, sold)
-    end)
+    end, true)
 end
 
 -- The buyer's own menu for one source (basket or cooler).
@@ -2740,6 +3936,7 @@ open_shop = function(shop: Shop)
         return
     end
     sell_from = "basket"
+    buyer.bonus = if shop.name == "Palmer Fisheries" then buyer.guarded_factor() else 1
     local basket_total, basket_raw = source_value(is_raw)
     local c = cooler
     local in_cooler_count = if c then #c.fish else 0
@@ -2751,12 +3948,15 @@ open_shop = function(shop: Shop)
     local cooler_total = 0
     if c then
         for _, f in c.fish do
-            cooler_total += price_of(f)
+            cooler_total += buyer_price(f)
         end
     end
     local ok, err = ask({
         title = shop.name,
-        body = fit(tr("shop_from_body", basket_raw, basket_total, in_cooler_count, cooler_total, wallet_text())),
+        body = fit((if buyer.bonus > 1
+            then tr(if buyer.bonus > GUARDED.bonus then "shop_stealth" else "shop_bonus", (buyer.bonus - 1) * 100 + 0.5)
+            else "")
+            .. tr("shop_from_body", basket_raw, basket_total, in_cooler_count, cooler_total, wallet_text())),
         options = {
             tr("row_from_basket"),
             tr("row_from_cooler"),
@@ -2784,7 +3984,7 @@ end
 -- ---------------------------------------------------------------------------
 
 -- What the character is doing: grilling, eating or vomiting (a game scenario).
-type Action = { kind: string, ends: number, x: number, y: number, z: number, fish: { Fish }, start_at: number? }
+type Action = { kind: string, ends: number, x: number, y: number, z: number, fish: { Fish }, start_at: number?, seconds: number, turned: boolean? }
 local action: Action? = nil
 local basket_menu: () -> ()
 local sick_at: number? = nil     -- when the nausea starts
@@ -2865,6 +4065,7 @@ local cook_scenario_heading: () -> number?
 
 local grill_show_stop: () -> ()
 local grill_show_update: () -> ()
+local grill_turn: (boolean) -> boolean -- turns the fish over; true = only ask if they can be turned
 local spot_grills_update: (string) -> ()
 local spot_grill_remove: (Shop) -> ()
 do
@@ -2887,6 +4088,9 @@ local JASON_TURN = 0
 local GRILL_DIST = 0.6                   -- Jason stands this far in front (Grill Test 0.7: 1/4)
 local GRATE_Z = 0.95                     -- the grate, above the grill's foot
 local FISH_ROLL = { 0, math.pi / 2, math.pi / 2 } -- on its side (Grill Test 0.11: 1/3)
+local TURN_SECONDS = 0.42                -- how long one fish takes to turn over
+local TURN_GAP = 0.18                    -- the next one starts this much later
+local TURN_LIFT = 0.09                   -- metres it is lifted for that
 local GRILL_SHOW_MAX = 3                 -- fish on the grate at most
 -- shown on the grate: Yellowtail Snapper (Test 43; the mackerel was too long for three)
 local GRILL_FISH = "0x16F688DD327AB1AF" -- vise-validate: model-hash
@@ -2905,6 +4109,15 @@ type Show = {
     grill: string?, lid: string?,
     want: { x: number, y: number, z: number, tx: number, ty: number, t: number }?,
     models: { string }, fish: { string }, fish_t: number, fade_t: number?,
+    turned: boolean?,
+    gone: { [string]: number }, -- replaced fish, to remove at this time
+    twins: { [number]: string }, twin_t: number?, twin_n: number?, swapped: number?,
+    down: { [string]: number }, -- the side on the grate before turning
+    marks: { [string]: number }, -- which side of each fish has grill marks (1 or -1)
+    check_t: number?, tries: number?, -- after turning: do they really lie flat?
+    turned_n: number?, -- this many lie on their other side
+    swap: number?, swap_t: number?, -- this fish is replaced by a new one
+    turn_t: number?, -- since when the fish are being turned over
 }
 local show: Show? = nil
 -- after grilling: the open grill fades out, the cover fades back in
@@ -3074,7 +4287,7 @@ grill_show_start = function(ped: string, fish: { Fish }, spot: Shop?)
         tx, ty = coords(ped)
         lid = nil
     end
-    show = { want = { x = x, y = y, z = z, tx = tx or x, ty = ty or y, t = clock }, lid = lid, models = models, fish = {}, fish_t = 0 }
+    show = { want = { x = x, y = y, z = z, tx = tx or x, ty = ty or y, t = clock }, lid = lid, models = models, fish = {}, fish_t = 0, marks = {}, down = {}, twins = {}, gone = {} }
     -- (no covered grill: Jason stays as he stands)
     call("VISE::_CREATE_OBJECT", "u64,v3,b->i32", GRILL_OPEN, x, y, z, false)
 end
@@ -3092,6 +4305,12 @@ grill_show_stop = function()
     for _, f in sh.fish do
         remove(f)
     end
+    for _, f in sh.twins do
+        remove(f)
+    end
+    for f in sh.gone do
+        remove(f)
+    end
     local cl = closing
     if cl then
         remove(cl.grill)
@@ -3103,6 +4322,217 @@ grill_show_stop = function()
         call("ENTITY::SET_ENTITY_VISIBLE", "h,b->", lid, true)
         call("ENTITY::SET_ENTITY_COLLISION", "h,b,b->", lid, true, true)
         alpha(lid, 0)
+    end
+end
+
+-- Puts fish n on the grate. k = 0: as it was laid down, 1: turned over, between: in the air,
+-- rolling about its own length.
+local function lay_fish(sh: Show, g: string, n: number, k: number, e: string?)
+    local f = e or sh.fish[n]
+    local slot = if #sh.models == 1 then { x = 0, y = 0, z = 0, rz = FISH_ROLL[3] } else (GRATE_SLOTS[n] or GRATE_SLOTS[1])
+    -- 3 degrees short of flat: at exactly 90 the game can't tell head from tail, and some
+    -- lay the other way round
+    local roll = FISH_ROLL[2] * 0.967 * (1 - 2 * k)
+    call("ENTITY::ATTACH_ENTITY_TO_ENTITY", ATTACH_SIG, f, g, -1,
+        slot.x, slot.y * -FRONT, GRATE_Z + slot.z + TURN_LIFT * math.sin(k * math.pi),
+        FISH_ROLL[1], roll, slot.rz, false, false, false, false, 2)
+    if k > 0 then
+        call("ENTITY::FREEZE_ENTITY_POSITION", "h,b->", f, true)
+    end
+end
+
+-- which way the fish's right side points: up (1) or down (-1); only for the log
+local function fish_side(f: string): number
+    local ok, _, _, z0 = call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS", "h,v3->v3", f, 0, 0, 0)
+    local ok2, _, _, z1 = call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS", "h,v3->v3", f, 1, 0, 0)
+    return if ok and ok2 and type(z0) == "number" and type(z1) == "number" then z1 - z0 else 0
+end
+
+grill_turn = function(only_ask: boolean): boolean
+    local sh = show
+    if sh == nil or sh.grill == nil or sh.turn_t or sh.turned or #sh.fish == 0 or #sh.fish < #sh.models then
+        return false
+    end
+    if not only_ask then
+        sh.turn_t = clock
+        local limp = 0
+        for _, f in sh.fish do
+            sh.down[f] = if fish_side(f) < 0 then 1 else -1 -- the side that looks down
+            local ok, yes = call("PED::IS_PED_RAGDOLL", "h->b", f)
+            if ok and yes == true then
+                limp += 1
+            else
+                call("PED::SET_PED_CAN_RAGDOLL", "h,b->", f, false)
+            end
+        end
+        log(string.format("grill: turning %d fish, %d of them limp", #sh.fish, limp))
+    end
+    return true
+end
+
+-- Fish that were turned over started to twitch or slumped now and then (Tests 18-24), freshly
+-- laid ones never did. So each one has a twin that already lies there on its other side,
+-- invisible, and takes its place the moment the turned one touches the grate.
+local function swap_in_twin(sh: Show, n: number)
+    local twin = sh.twins[n]
+    if twin == nil or not exists(twin) then
+        return
+    end
+    sh.twins[n] = nil
+    if math.abs(fish_side(twin)) < 0.9 then
+        log("grill: twin " .. n .. " does not lie flat, keeping the turned fish")
+        remove(twin)
+        return
+    end
+    local old = sh.fish[n]
+    call("ENTITY::SET_ENTITY_VISIBLE", "h,b->", twin, true)
+    sh.fish[n] = twin
+    sh.marks[old] = nil
+    sh.marks[twin] = if fish_side(twin) < 0 then -1 else 1 -- the side that looks up
+    sh.swapped = (sh.swapped or 0) + 1
+    sh.gone[old] = clock + 0.1 -- a moment later, so there is never a picture without a fish
+end
+
+-- Do the heads of both fish point the same way? (true when it can't be told)
+local function same_way(a: string, b: string): boolean
+    local v = {}
+    for _, e in { a, b } do
+        for _, along in { 0, 1 } do
+            local ok, x, y = call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS", "h,v3->v3", e, 0, along, 0)
+            if not ok or type(x) ~= "number" then
+                return true
+            end
+            table.insert(v, x)
+            table.insert(v, y)
+        end
+    end
+    return (v[3] - v[1]) * (v[7] - v[5]) + (v[4] - v[2]) * (v[8] - v[6]) > -0.5
+end
+
+local function turn_update(sh: Show, g: string)
+    local t = sh.turn_t
+    if t == nil then
+        return
+    end
+    local done = true
+    for n, f in sh.fish do
+        -- one after the other
+        local k = math.clamp((clock - t - (n - 1) * TURN_GAP) / TURN_SECONDS, 0, 1)
+        -- starts and ends softly; not touched any more once it lies
+        local twin = sh.twins[n]
+        if k > 0 and twin and exists(f) and exists(twin) and not same_way(f, twin) then
+            -- once in a while the game turns the fish end for end in the air (Test 25)
+            log(string.format("grill: fish %d looked the wrong way at %.2f, its twin takes over", n, k))
+            sh.turned_n = math.max(sh.turned_n or 0, n)
+            swap_in_twin(sh, n)
+        elseif k > 0 and (sh.turned_n or 0) < n and exists(f) then
+            lay_fish(sh, g, n, k * k * (3 - 2 * k))
+            if k >= 1 then
+                sh.turned_n = n
+                sh.marks[f] = sh.down[f]
+                swap_in_twin(sh, n)
+            end
+        end
+        done = done and k >= 1
+    end
+    if done then
+        sh.turn_t, sh.turned = nil, true
+        sh.check_t, sh.tries = clock + 0.3, 0
+        log(string.format("grill: %d fish turned over, %d by their twin", #sh.fish, sh.swapped or 0))
+    end
+end
+
+-- the fish nearest to the point where new ones appear that is not one of ours
+local function new_fish(sh: Show, gx: number, gy: number, gz: number, up: number?, reach: number?): string?
+    local out = buffer.create(16)
+    local ok, found = call("PED::GET_CLOSEST_PED", "v3,f32,b,b,buf,b,b,b,b->b",
+        gx, gy, gz + (up or 1.2), reach or 1.5, true, true, out, false, false, false, false)
+    local f = if ok and found == true then buffer.readstring(out, 0, 16) else nil
+    if f == nil or f == NO_ONE or f == player() or table.find(sh.fish, f) or not exists(f) then
+        return nil
+    end
+    for _, e in sh.twins do
+        if e == f then
+            return nil
+        end
+    end
+    if in_cooler[f] then
+        return nil
+    end
+    return f
+end
+
+local function settle_fish(f: string)
+    call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", f, true, true)
+    call("ENTITY::SET_ENTITY_COLLISION", "h,b,b->", f, false, false)
+    call("ENTITY::SET_ENTITY_VISIBLE", "h,b->", f, true)
+end
+
+local function finish_fish(f: string)
+    call("ENTITY::FREEZE_ENTITY_POSITION", "h,b->", f, true)
+    call("ENTITY::SET_ENTITY_HEALTH", "h,i32,h,b,b->", f, 0, NO_ONE, false, false)
+end
+
+-- After turning: one fish stood on its tail (Test 18). Each one is looked at; a crooked one
+-- is laid down again, and if that does not help a new fish takes its place.
+local function check_turned(sh: Show, g: string)
+    local swap = sh.swap
+    if swap then
+        local _, gx, gy, gz = call("ENTITY::GET_ENTITY_COORDS", "h,b->v3", g, true)
+        if type(gx) ~= "number" then
+            return
+        end
+        if sh.swap_t == nil then
+            call("VISE::_CREATE_PED", "u64,v3,f32->i32", GRILL_FISH, gx, gy, gz + 1.2, 0.0)
+            sh.swap_t = clock
+            return
+        end
+        local f = new_fish(sh, gx, gy, gz)
+        if f then
+            local old = sh.fish[swap]
+            sh.fish[swap] = f
+            settle_fish(f)
+            lay_fish(sh, g, swap, 1)
+            finish_fish(f)
+            sh.marks[old] = nil
+            remove(old)
+            sh.marks[f] = if fish_side(f) < 0 then -1 else 1 -- the side that looks up now
+            sh.swap, sh.swap_t = nil, nil
+            sh.check_t = clock + 0.4
+            log("grill: a new fish took the place of number " .. swap)
+        elseif clock - sh.swap_t > 4 then
+            log("grill: no new fish came")
+            sh.swap, sh.swap_t, sh.check_t = nil, nil, nil
+        end
+        return
+    end
+    local t = sh.check_t
+    if t == nil or clock < t then
+        return
+    end
+    -- until the grilling ends: a body can slump a second later
+    for n, f in sh.fish do
+        local side = fish_side(f)
+        local len = fish_len[f]
+        local askew = math.abs(side) < 0.9
+        if askew or (len ~= nil and len < 0.2) then
+            local tries = (sh.tries or 0) + 1
+            sh.tries = tries
+            local _, limp = call("PED::IS_PED_RAGDOLL", "h->b", f)
+            log(string.format("grill: fish %d slumped (side %.2f, %.2f m long, limp %s), try %d",
+                n, side, len or 0, tostring(limp), tries))
+            if tries > 6 then
+                sh.check_t = nil
+            elseif askew and tries == 1 then
+                lay_fish(sh, g, n, 1)
+                sh.check_t = clock + 0.3
+            else
+                sh.swap = n
+                sh.marks[f] = nil
+                call("ENTITY::SET_ENTITY_VISIBLE", "h,b->", f, false)
+            end
+            return
+        end
     end
 end
 
@@ -3122,31 +4552,53 @@ local function next_fish(sh: Show, g: string)
         sh.fish_t = clock
         return
     end
-    local out = buffer.create(16)
-    local ok, found = call("PED::GET_CLOSEST_PED", "v3,f32,b,b,buf,b,b,b,b->b",
-        gx, gy, gz + 1.2, 1.5, true, true, out, false, false, false, false)
-    local f = if ok and found == true then buffer.readstring(out, 0, 16) else nil
-    local taken = f == nil or f == NO_ONE or f == player()
-    for _, e in sh.fish do
-        taken = taken or e == f
-    end
-    if not taken and f and exists(f) then
+    local f = new_fish(sh, gx, gy, gz)
+    if f then
         sh.fish_t = 0
         table.insert(sh.fish, f)
-        call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", f, true, true)
-        call("ENTITY::SET_ENTITY_COLLISION", "h,b,b->", f, false, false)
-        call("ENTITY::SET_ENTITY_VISIBLE", "h,b->", f, true)
+        settle_fish(f)
         -- two rows on the grate (front and back), the third on the rack above at the
         -- back (Test 36: three in a line hung over the edge)
-        local slot = if #sh.models == 1 then { x = 0, y = 0, z = 0, rz = FISH_ROLL[3] } else (GRATE_SLOTS[n + 1] or GRATE_SLOTS[1])
-        call("ENTITY::ATTACH_ENTITY_TO_ENTITY", ATTACH_SIG, f, g, -1,
-            slot.x, slot.y * -FRONT, GRATE_Z + slot.z, FISH_ROLL[1], FISH_ROLL[2], slot.rz, false, false, false, false, 2)
-        call("ENTITY::FREEZE_ENTITY_POSITION", "h,b->", f, true)
-        call("ENTITY::SET_ENTITY_HEALTH", "h,i32,h,b,b->", f, 0, NO_ONE, false, false)
+        lay_fish(sh, g, n + 1, 0)
+        finish_fish(f)
     elseif clock - sh.fish_t > 4 then
         log("grill: a fish for the grate did not come")
         table.remove(sh.models, n + 1)
         sh.fish_t = 0
+    end
+end
+
+-- one twin after the other, made inside the grill's cupboard where nobody sees it appear
+local TWIN_UP = 0.35
+local function next_twin(sh: Show, g: string)
+    local n = sh.twin_n or 1
+    if n > #sh.fish or sh.turn_t or sh.turned then
+        return
+    end
+    local _, gx, gy, gz = call("ENTITY::GET_ENTITY_COORDS", "h,b->v3", g, true)
+    if type(gx) ~= "number" then
+        return
+    end
+    if sh.twin_t == nil then
+        call("VISE::_CREATE_PED", "u64,v3,f32->i32", GRILL_FISH, gx, gy, gz + TWIN_UP, 0.0)
+        sh.twin_t = clock
+        return
+    end
+    local f = new_fish(sh, gx, gy, gz, TWIN_UP, 0.5)
+    if f then
+        call("ENTITY::SET_ENTITY_VISIBLE", "h,b->", f, false)
+        call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", f, true, true)
+        call("ENTITY::SET_ENTITY_COLLISION", "h,b,b->", f, false, false)
+        lay_fish(sh, g, n, 1, f)
+        finish_fish(f)
+        sh.twins[n] = f
+        sh.twin_n, sh.twin_t = n + 1, nil
+        if n == #sh.fish then
+            log("grill: " .. n .. " twins ready")
+        end
+    elseif clock - sh.twin_t > 4 then
+        log("grill: twin " .. n .. " did not come")
+        sh.twin_n, sh.twin_t = n + 1, nil
     end
 end
 
@@ -3233,13 +4685,38 @@ grill_show_update = function()
     if g == nil or not exists(g) then
         return
     end
+    for f, at in sh.gone do
+        if clock >= at then
+            sh.gone[f] = nil
+            remove(f)
+            break
+        end
+    end
     if #sh.fish < #sh.models then
         next_fish(sh, g)
+    elseif #sh.fish > 0 then
+        next_twin(sh, g)
     end
-    -- a warm glow under the grate
-    local ok, x, y, z = call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS", "h,v3->v3", g, 0, 0, GRATE_Z - 0.1)
-    if ok and type(x) == "number" then
-        call("GRAPHICS::DRAW_LIGHT_WITH_RANGE", "v3,i32,i32,i32,f32,f32->", x, y, z, 255, 90, 20, 1.2, 6.0)
+    -- Fire under the grate: none of the game's props brings its own flames (Fire Test
+    -- 0.1), so three small burners flicker on their own. Deep red and dim on purpose:
+    -- a bright light turns white on the picture (Test 8). Brighter = more orange.
+    turn_update(sh, g)
+    check_turned(sh, g)
+    local t0 = vise.perf.now_ms()
+    update_flames(g, GRATE_Z, sh.fish, #sh.models, sh.turn_t ~= nil, sh.marks)
+    fire_cost(vise.perf.now_ms() - t0)
+    for b = 1, 3 do
+        -- irregular: a new random strength about every 0.09 s, sliding from one to the next
+        local t = clock * (10.5 + b * 1.3) + b * 40
+        local k = math.floor(t)
+        local a0 = math.noise(k * 0.77, b * 9.1, 0.5)
+        local a1 = math.noise((k + 1) * 0.77, b * 9.1, 0.5)
+        local f = math.clamp(0.5 + (a0 + (a1 - a0) * (t - k)) * 1.5, 0.06, 1)
+        local ok, x, y, z = call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS", "h,v3->v3", g, (b - 2) * 0.22, 0, GRATE_Z - 0.08)
+        if ok and type(x) == "number" then
+            call("GRAPHICS::DRAW_LIGHT_WITH_RANGE", "v3,i32,i32,i32,f32,f32->",
+                x, y, z, 255, math.floor(22 + 38 * f), 2, 0.6 + 0.25 * f, 4.5 * f)
+        end
     end
 end
 end
@@ -3249,7 +4726,7 @@ local function start_action(ped: string, kind: string, seconds: number, fish: { 
     if x == nil then
         return
     end
-    action = { kind = kind, ends = clock + seconds, x = x, y = y, z = z, fish = fish }
+    action = { kind = kind, ends = clock + seconds, x = x, y = y, z = z, fish = fish, seconds = seconds }
     if kind == "cook" then
         -- the grill comes first; the scenario needs a moment to load (Grill Test 0.3)
         call("STREAMING::_REQUEST_SCENARIO_TYPE_FOR_PED", "h,u32,i32,i32->i32", ped, scenario, 0, 0)
@@ -3493,7 +4970,7 @@ local function finish_action(ped: string)
         end
         save()
         -- (no message: the grill closes when it is done; Test 34)
-        log(string.format("grilled: %d fish", #a.fish))
+        log(string.format("grilled: %d fish (fire: %s)", #a.fish, fire_cost() or "?"))
         return
     end
     -- Eating
@@ -3536,6 +5013,8 @@ local function cancel_action(ped: string, why: string)
     end
 end
 
+local turn_line_at = 0.0
+
 local function update_action(ped: string)
     local a = action
     if a == nil then
@@ -3554,6 +5033,20 @@ local function update_action(ped: string)
     if a.start_at and clock >= a.start_at then
         a.start_at = nil
         play_scenario(ped, SCENARIO_COOK, cook_scenario_heading())
+    end
+    if a.kind == "cook" and not a.turned and a.start_at == nil then
+        -- from a bit before half time on; nobody has to
+        local left = a.ends - clock
+        if left < a.seconds * 0.6 and left > 2.5 and grill_turn(true) then
+            if vise.input.pad_just_pressed(TURN_KEYS.pad) or vise.input.just_pressed(TURN_KEYS.key) then
+                a.turned = true
+                clear_line_message()
+                grill_turn(false)
+            elseif not show_button() and clock >= turn_line_at then
+                turn_line_at = clock + 2.5
+                line_message(tr(if #a.fish == 1 then "turn_line" else "turn_lines"), 3000)
+            end
+        end
     end
     if clock >= a.ends then
         finish_action(ped)
@@ -3699,7 +5192,10 @@ local function update_shops(ped: string)
             or (BLIP_MODE == "near" and has_raw and dx * dx + dy * dy < BLIP_RANGE * BLIP_RANGE)
         local blip = shop.blip
         if want and blip == nil and not shop.blip_failed then
-            local label = if shop.kind == "cook" then tr("blip_grill") else tr("blip_shop")
+            local label = if shop.kind == "cook"
+                then tr("blip_grill")
+                elseif shop.name == "Palmer Fisheries" then tr("blip_guarded", (GUARDED.bonus - 1) * 100 + 0.5, (GUARDED.unseen - 1) * 100 + 0.5)
+                else tr("blip_shop")
             local id, err = GameUI.blip({ coords = { x = shop.x, y = shop.y, z = shop.z }, text = label })
             if id == nil then
                 shop.blip_failed = true -- don't try again
@@ -3921,6 +5417,7 @@ local last_metric: boolean? = nil
 
 -- Re-labels everything that shows text after a language change.
 local function relabel_spots()
+    cooler_marker(nil, 0) -- comes back with the new text
     for _, shop in shops do
         if shop.own then
             shop.name = own_name(shop.kind)
@@ -4015,8 +5512,11 @@ vise.on_tick(function(dt: number)
     grill_show_update()
     update_sickness(ped)
     update_line()
+    buyer.update_stealth(ped, dt)
     update_glow(ped, dt)
+    check_drawing()
     update_cooler(ped, dt)
+    cooler_marker(ped, dt)
     return_to_cooler()
 
     -- Controller: show the basket (unless a fish is waiting to be kept)

@@ -4,7 +4,8 @@
 # Finds your GTA VI runner folders with VISE, then installs, updates or removes
 # the mods described by the *.patasnijak.json files next to this script.
 # It only touches the files listed there (and their older names), and moves
-# everything it replaces or removes into a backup folder first.
+# everything it replaces or removes into a backup folder first. If a mod draws on
+# the screen and VISE's settings would hide that, it asks before it changes vise.ini.
 #
 # Start it with Install-Patasnijak.cmd (double-click), or from PowerShell:
 #   .\Install-Patasnijak.ps1                       menu
@@ -24,7 +25,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$InstallerVersion = "1.2.0"
+$InstallerVersion = "1.3.0"
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $LogFile = Join-Path $Here "Patasnijak-Install.log"
@@ -258,6 +259,131 @@ function Move-ToBackup([string]$Runner, [string]$File) {
     return $dest
 }
 
+# ---------------------------------------------------------------- vise.ini
+
+# Same rules as VISE: [sections], key = value, comments start with # or ;, the last value wins.
+function Get-ViseIniValue([string[]]$Lines, [string]$Key) {
+    $section = "vise"
+    $value = $null
+    foreach ($l in $Lines) {
+        $t = ($l -replace '[#;].*$', '').Trim()
+        if ($t -match '^\[(.*)\]$') { $section = $Matches[1].Trim().ToLower(); continue }
+        if ($section -eq "vise" -and $t -match '^([^=]+)=(.*)$' -and $Matches[1].Trim().ToLower() -eq $Key) { $value = $Matches[2].Trim().ToLower() }
+    }
+    return $value
+}
+
+function Set-ViseIniValue([string[]]$Lines, [string]$Key, [string]$Value) {
+    $out = New-Object System.Collections.Generic.List[string]
+    $section = "vise"
+    $done = $false
+    foreach ($l in $Lines) {
+        $t = ($l -replace '[#;].*$', '').Trim()
+        if ($t -match '^\[(.*)\]$') { $section = $Matches[1].Trim().ToLower() }
+        elseif ($section -eq "vise" -and $t -match '^([^=]+)=' -and $Matches[1].Trim().ToLower() -eq $Key) {
+            if (-not $done) { $out.Add("$Key = $Value"); $done = $true }
+            continue
+        }
+        $out.Add($l)
+    }
+    if (-not $done) {
+        $at = -1
+        for ($i = 0; $i -lt $out.Count; $i++) {
+            if (($out[$i] -replace '[#;].*$', '').Trim() -match '^\[\s*vise\s*\]$') { $at = $i; break }
+        }
+        if ($at -ge 0) { $out.Insert($at + 1, "$Key = $Value") }
+        else { $out.Insert(0, "$Key = $Value"); $out.Insert(0, "[vise]") }
+    }
+    return , $out.ToArray()
+}
+
+# VISE's "auto" turns its own drawing off on VODKA and next to these files.
+function Test-FrameGenRunner([string]$Dir) {
+    foreach ($e in Get-ChildItem -LiteralPath $Dir -Filter "vodka*.exe" -File -ErrorAction SilentlyContinue) {
+        if ($e.Name -notin "vodka-launcher.exe", "vodka-setup.exe") { return $true }
+    }
+    foreach ($n in "sl.interposer.dll", "sl.dlss_g.dll", "sl.dlssg.dll", "nvngx_dlssg.dll", "amd_fidelityfx_dx12.dll",
+        "amd_fidelityfx_framegeneration_dx12.dll", "ffx_framegeneration_dx12.dll", "ffx_frameinterpolation_x64.dll", "libxess_fg.dll") {
+        if (Test-Path -LiteralPath (Join-Path $Dir $n)) { return $true }
+    }
+    return $false
+}
+
+# vise.ini as text, byte for byte (Latin-1), without a BOM in the way
+function Read-ViseIni([string]$Runner) {
+    $file = Join-Path $Runner "vise.ini"
+    $text = ""
+    if (Test-Path -LiteralPath $file -PathType Leaf) {
+        $text = [System.IO.File]::ReadAllText($file, [System.Text.Encoding]::GetEncoding(28591))
+        $text = $text -replace '^\u00EF\u00BB\u00BF', ''
+    }
+    return $text
+}
+
+# A file can depend on a setting of the runner: "only_if": { "file", "key", "value" }
+function Test-FileWanted([string]$Runner, $File) {
+    if (-not $File.PSObject.Properties["only_if"]) { return $true }
+    $ini = Join-Path $Runner $File.only_if.file
+    if (-not (Test-Path -LiteralPath $ini -PathType Leaf)) { return $false }
+    $value = ""
+    foreach ($l in Get-Content -LiteralPath $ini) {
+        $t = ($l -replace '[#;].*$', '').Trim()
+        if ($t -match '^([^=]+)=(.*)$' -and $Matches[1].Trim() -eq $File.only_if.key) { $value = $Matches[2].Trim() }
+    }
+    return ($value -eq $File.only_if.value)
+}
+
+# What keeps VISE from drawing here: list of "key", "value" pairs to set
+function Get-DrawingFixes([string]$Runner) {
+    $lines = @((Read-ViseIni $Runner) -split "`r?`n")
+    $fixes = @()
+    foreach ($k in "enable_overlay", "overlay_enabled") { # two names for the same switch
+        if ((Get-ViseIniValue $lines $k) -in "false", "0", "no", "off") {
+            $fixes += [pscustomobject]@{ key = $k; value = "true"; safe = $false }
+        }
+    }
+    $fg = Get-ViseIniValue $lines "frame_gen_compat"
+    if ($fg -ne "off" -and ($fg -eq "safe" -or (Test-FrameGenRunner $Runner))) {
+        $fixes += [pscustomobject]@{ key = "frame_gen_compat"; value = "off"; safe = ($fg -eq "safe") }
+    }
+    return , $fixes
+}
+
+function Repair-Drawing([string]$Runner, $Mods) {
+    $need = @($Mods | Where-Object { $_.needs_drawing })
+    if ($need.Count -eq 0) { return }
+    $fixes = Get-DrawingFixes $Runner
+    if ($fixes.Count -eq 0) { Ok "vise.ini: VISE may draw on the screen"; return }
+    $what = ($fixes | ForEach-Object { $_.key + " = " + $_.value }) -join ", "
+    Say ""
+    Warn ("With the current vise.ini, VISE may draw nothing on the screen in this runner.")
+    foreach ($m in $need) { Warn ($m.name + " needs it for: " + $m.needs_drawing) }
+    Warn ("Fix: " + $what)
+    if (@($fixes | Where-Object { $_.key -eq "frame_gen_compat" }).Count -gt 0) {
+        Warn "This turns frame generation (DLSS / FSR) off. Upscaling is not affected."
+    }
+    # "safe" was chosen by the player on purpose: then the answer without a key press is no
+    $default = @($fixes | Where-Object { $_.safe }).Count -eq 0
+    if (-not (Ask "    Change vise.ini? (a backup is kept)" $default)) {
+        Warn "vise.ini not changed. The rest of the mod works. Run this installer again if you change your mind."
+        return
+    }
+    $file = Join-Path $Runner "vise.ini"
+    $text = Read-ViseIni $Runner
+    if (Test-Path -LiteralPath $file -PathType Leaf) { [void](Backup-File $Runner $file) }
+    $nl = if ($text -match "`r`n" -or -not $text) { "`r`n" } else { "`n" }
+    $lines = @($text -split "`r?`n")
+    foreach ($f in $fixes) { $lines = Set-ViseIniValue $lines $f.key $f.value }
+    try {
+        [System.IO.File]::WriteAllText($file, ($lines -join $nl), [System.Text.Encoding]::GetEncoding(28591))
+        if ((Get-DrawingFixes $Runner).Count -gt 0) { throw "the change did not stick" }
+        Ok ("vise.ini: " + $what + " (takes effect at the next game start)")
+    } catch {
+        Fail ("vise.ini: " + $_.Exception.Message)
+        Say ("  Please add under [vise] yourself: " + $what)
+    }
+}
+
 # ---------------------------------------------------------------- actions
 
 function Show-Status([string]$Runner, $Mods) {
@@ -266,10 +392,14 @@ function Show-Status([string]$Runner, $Mods) {
     Say ("  VISE " + (Get-ViseVersion $Runner))
     $running = Test-GameRunning $Runner
     if ($running) { Warn ("the game is running (" + $running + ")") }
+    if (@($Mods | Where-Object { $_.needs_drawing }).Count -gt 0) {
+        foreach ($f in (Get-DrawingFixes $Runner)) { Warn ("vise.ini hides what the mods draw. Fix: " + $f.key + " = " + $f.value + " (choose Install / Update)") }
+    }
     $rec = Read-Record $Runner
     foreach ($m in $Mods) {
         $entry = $rec.mods.PSObject.Properties[$m.id]
-        $present = @($m.files | Where-Object { Test-Path -LiteralPath (Join-Path $Runner (Join-Path $_.folder $_.name)) })
+        $wanted = @($m.files | Where-Object { Test-FileWanted $Runner $_ })
+        $present = @($wanted | Where-Object { Test-Path -LiteralPath (Join-Path $Runner (Join-Path $_.folder $_.name)) })
         $old = @()
         foreach ($f in $m.files) {
             foreach ($o in @($f.old_names)) {
@@ -279,9 +409,9 @@ function Show-Status([string]$Runner, $Mods) {
         if ($entry) {
             $v = $entry.Value.version
             $state = if ($v -eq $m.version) { "up to date" } else { "update available: $v -> $($m.version)" }
-            Say ("  {0} {1} installed ({2}, {3} of {4} files)" -f $m.name, $v, $state, $present.Count, @($m.files).Count)
+            Say ("  {0} {1} installed ({2}, {3} of {4} files)" -f $m.name, $v, $state, $present.Count, $wanted.Count)
         } elseif ($present.Count -gt 0 -or $old.Count -gt 0) {
-            Say ("  {0}: installed by hand ({1} of {2} files), the installer can take it over" -f $m.name, $present.Count, @($m.files).Count)
+            Say ("  {0}: installed by hand ({1} of {2} files), the installer can take it over" -f $m.name, $present.Count, $wanted.Count)
         } else {
             Say ("  {0}: not installed" -f $m.name)
         }
@@ -333,6 +463,13 @@ function Install-Mods([string]$Runner, $Mods) {
         $files = @()
         $ok = $true
         foreach ($f in $m.files) {
+            if (-not (Test-FileWanted $Runner $f)) {
+                # the setting was changed since the last time
+                $gone = Join-Path $Runner (Join-Path $f.folder $f.name)
+                if (Test-Path -LiteralPath $gone) { [void](Move-ToBackup $Runner $gone); Ok ("removed " + $f.name + " (" + $f.only_if.note_off + ")") }
+                continue
+            }
+            if ($f.PSObject.Properties["only_if"]) { Ok $f.only_if.note_on }
             if ($f.folder -eq "plugins" -and -not $pluginsOk) { Warn ("skipped " + $f.name); $ok = $false; continue }
             $src = Join-Path $Here $f.source
             $dir = Join-Path $Runner $f.folder
@@ -527,6 +664,7 @@ foreach ($r in $targets) {
             "install" {
                 $n = Install-Mods $r $mods
                 Copy-OldSettings $r
+                Repair-Drawing $r $mods
                 if ($n -lt $mods.Count) { $exitCode = 2 }
             }
             "uninstall" { Uninstall-Mods $r $mods }

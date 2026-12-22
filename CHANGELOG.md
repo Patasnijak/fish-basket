@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5.0 – 2026-12-22
+
+- **Fire and smoke in the grill:** embers and small flames flicker under the grate and wander, smoke rises. They stay behind the fish and behind Jason's hands
+- **Turn the fish:** a bit before half time a button shows over the grill. ✕ / A (E) turns the fish over; they come out browned and with grill marks. Optional
+- **New fish buyers:** Peterson Fisheries (easy to reach by boat) and Fish Bits Seafood Processing (at the crates on the quay)
+- **Palmer Fisheries is guarded and pays for it:** 25 % more, or 50 % more if you get there unseen and without violence. The map says so, and a message tells you when you've been noticed
+- **New keyboard keys:** Page Down (basket, was F9), Page Up (eat, was F8), Delete (trunk, was F7). VODKA uses F5 to F11 itself
+- **First catch:** a short hint explains the basket and the cooler, once
+- **Your cooler is on the map**, also when it is in your car (`COOLER_BLIP`)
+- **At the cooler with the rod in hand:** the prompt now shows too, and pressing it tells you to put the rod away first
+- **Drawing is off?** The mod tells you once in the game when VISE can't draw the glowing lure and the fire, and how to fix it
+- Look of the grill in the settings: `GRILL_LOOK`, `TURN_KEYS`, `TURN_BUTTON`; the guarded buyer: `GUARDED`
+- **Installer 1.3.0:** checks `vise.ini` and, after asking, sets what VISE needs to draw (`frame_gen_compat = off`, with a backup). Shows ✕ instead of A when PlayStation prompts are set in VODKA
+- Tested with VISE 0.9.7
+
 ## Installer 1.2.0 – 2026-12-22 (mod unchanged, still 1.4.0)
 
 - AmericasLauncher now runs VODKA from `%LOCALAPPDATA%\vodka`. The installer finds that folder, skips the old build folder and tells you if VISE is still missing there

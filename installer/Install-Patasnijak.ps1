@@ -24,7 +24,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$InstallerVersion = "1.1.0"
+$InstallerVersion = "1.2.0"
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $LogFile = Join-Path $Here "Patasnijak-Install.log"
@@ -114,6 +114,26 @@ function Find-Runners {
             }
         }
     }
+    # VODKA installed as a release (AmericasLauncher since Dec 2026): %LOCALAPPDATA%\vodka,
+    # and any folder AmericasLauncher names in its config.json (VodkaInstallDir, VodkaRoot, ...)
+    if ($env:LOCALAPPDATA) {
+        $candidates.Add((Join-Path $env:LOCALAPPDATA "vodka"))
+        foreach ($d in Get-ChildItem -LiteralPath $env:LOCALAPPDATA -Directory -Filter "CNF-Larp*" -ErrorAction SilentlyContinue) {
+            $candidates.Add((Join-Path $d.FullName "bin"))
+        }
+        $alCfg = Join-Path $env:LOCALAPPDATA "AmericasLauncher/config.json"
+        if (Test-Path -LiteralPath $alCfg) {
+            try {
+                $json = Get-Content -LiteralPath $alCfg -Raw -Encoding UTF8 | ConvertFrom-Json
+                foreach ($s in Get-StringsFromJson $json) {
+                    if ($s -match '^[A-Za-z]:\\' -or $s -match '^\\\\') {
+                        $dir = if (Test-Path -LiteralPath $s -PathType Leaf) { Split-Path -Parent $s } else { $s }
+                        $candidates.Add($dir)
+                    }
+                }
+            } catch { Write-Log ("could not read " + $alCfg) }
+        }
+    }
     # VODKA launcher: folders named in its settings file
     if ($env:APPDATA) {
         $cfg = Join-Path $env:APPDATA "app.skuza.vodka/launcher-config.json"
@@ -144,6 +164,35 @@ function Find-Runners {
         if (Test-Runner $full) { $found += $full.TrimEnd('\', '/') }
     }
     return , $found
+}
+
+# AmericasLauncher no longer starts VODKA from its build folder (sources\vodka\target\release)
+# once VODKA is installed as a release in %LOCALAPPDATA%\vodka.
+function Get-NewVodka {
+    if (-not $env:LOCALAPPDATA) { return $null }
+    $dir = Join-Path $env:LOCALAPPDATA "vodka"
+    if (Test-Path -LiteralPath (Join-Path $dir "vodka.exe") -PathType Leaf) { return [System.IO.Path]::GetFullPath($dir) }
+    return $null
+}
+
+function Test-OldVodka([string]$Dir) {
+    return ($Dir -replace '\\', '/') -match '/AmericasLauncher/sources/vodka/'
+}
+
+# Own fish buyers and grill spots from the old VODKA folder, only if the new one has none yet.
+function Copy-OldSettings([string]$Runner) {
+    $new = Get-NewVodka
+    if (-not $new -or $new.TrimEnd('\', '/') -ne $Runner) { return }
+    $old = Join-Path $env:LOCALAPPDATA "AmericasLauncher/sources/vodka/target/release/scripts/.data"
+    if (-not (Test-Path -LiteralPath $old -PathType Container)) { return }
+    foreach ($f in Get-ChildItem -LiteralPath $old -Filter "Patasnijak_*.json" -File -Force -ErrorAction SilentlyContinue) {
+        $dir = Join-Path $Runner "scripts/.data"
+        $to = Join-Path $dir $f.Name
+        if (Test-Path -LiteralPath $to) { continue }
+        New-Item -ItemType Directory -Force -Path $dir | Out-Null
+        Copy-Item -LiteralPath $f.FullName -Destination $to
+        Ok ("your own spots taken over from the old VODKA folder (" + $f.Name + ")")
+    }
 }
 
 function Get-ViseVersion([string]$Dir) {
@@ -438,6 +487,30 @@ if (-not $Action) {
     }
 }
 
+if ($Action -eq "install" -and $Path.Count -eq 0) {
+    $newVodka = Get-NewVodka
+    if ($newVodka) {
+        $old = @($runners | Where-Object { Test-OldVodka $_ })
+        if ($old.Count -gt 0) {
+            Say ""
+            Warn ("VODKA now runs from " + $newVodka)
+            Warn "the old build folder is skipped, AmericasLauncher no longer starts it."
+            $runners = @($runners | Where-Object { -not (Test-OldVodka $_) })
+        }
+        if (-not (Test-Runner $newVodka)) {
+            Say ""
+            Fail ("VISE is not installed in " + $newVodka + " yet.")
+            Say "  Run Install-VISE.cmd, choose that folder, then start this installer again."
+            if ($runners.Count -eq 0) { exit 1 }
+        }
+        if ($runners.Count -gt 0) {
+            Say ""
+            Say "  Install into:"
+            for ($i = 0; $i -lt $runners.Count; $i++) { Say ("    [{0}] {1}" -f ($i + 1), $runners[$i]) }
+        }
+    }
+}
+
 $targets = $runners
 if ($runners.Count -gt 1 -and -not $All -and $Action -ne "status" -and -not $Yes) {
     $pick = Read-Host ("Which runner? Number, or A for all [1-{0}/A]" -f $runners.Count)
@@ -453,6 +526,7 @@ foreach ($r in $targets) {
             "status" { Show-Status $r $mods }
             "install" {
                 $n = Install-Mods $r $mods
+                Copy-OldSettings $r
                 if ($n -lt $mods.Count) { $exitCode = 2 }
             }
             "uninstall" { Uninstall-Mods $r $mods }

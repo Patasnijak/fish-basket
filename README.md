@@ -110,7 +110,8 @@ The installer is a plain text PowerShell script (`Install-Patasnijak.ps1`) you c
 
 | Runner | Folder |
 |---|---|
-| AmericasLauncher (e.g. VODKA) | `%LOCALAPPDATA%\AmericasLauncher\sources\<runner>\target\release\scripts` |
+| VODKA from AmericasLauncher (since its December 22 update) | `%LOCALAPPDATA%\vodka\scripts` |
+| Other runners built by AmericasLauncher | `%LOCALAPPDATA%\AmericasLauncher\sources\<runner>\target\release\scripts` |
 | VODKA (standalone) | `scripts` next to `vodka.exe` |
 | LarpCity / CNF-Larp | `Larp\bin\scripts` (next to `larp.exe`) |
 | Vesper | `vesper\scripts` |

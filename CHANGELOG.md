@@ -1,5 +1,11 @@
 # Changelog
 
+## Installer 1.2.0 – 2026-12-22 (mod unchanged, still 1.4.0)
+
+- AmericasLauncher now runs VODKA from `%LOCALAPPDATA%\vodka`. The installer finds that folder, skips the old build folder and tells you if VISE is still missing there
+- Your own fish buyers and grill spots are copied over from the old VODKA folder
+- Also finds the CNF-Larp folders
+
 ## 1.4.0 – 2026-12-21
 
 - **Basket first, cooler for a big catch:** every catch goes into your basket (now 6 fish, always with you). Once it's full, the cooler appears behind you (now 20 fish)

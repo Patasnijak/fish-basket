@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.6.0 – 2026-12-23
+
+- **Harpoon fishing:** a fish you hit hangs on a rope. ✕ / A (E) pulls it in, with the spear, into the basket or cooler. ◯ / B (Q) lets it go and gives the spear back. The rope is 12 m long and drags the fish along when you swim away. Under water and from a boat
+- **Harpooned fish weigh what their size suggests**, and about 1 in 15 is a trophy
+- **Find your spears:** focus mode (L3 + R3) shows where spears that missed have landed, with the distance
+- **Cooler on the boat:** out at sea the cooler stands on the deck of your boat and rides along. While you dive it waits until you're out of the water
+- **The cooler looks for firm ground:** on a jetty it no longer lands in the water
+- **Look at your catch as long as you like** (requested by players): it's no longer kept by itself after 3 seconds. A button at the fish says ✕ / A – Keep, ◯ / B throws it back. `RELEASE_SECONDS = 3` brings back the old way
+- Fewer messages: the game already shows name and weight of your catch
+- New settings: `SPEAR`
+- New picture `Patasnijak_FishBasket_circle.png`; the installer copies it
+- Tested with VISE 0.9.8 on VODKA 0.9.1
+
 ## 1.5.0 – 2026-12-22
 
 - **Fire and smoke in the grill:** embers and small flames flicker under the grate and wander, smoke rises. They stay behind the fish and behind Jason's hands

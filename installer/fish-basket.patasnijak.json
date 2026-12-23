@@ -1,7 +1,7 @@
 {
   "id": "fish-basket",
   "name": "Fish Basket",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "files": [
     {
       "source": "Patasnijak_FishBasket.luau",
@@ -30,6 +30,12 @@
       "source": "Patasnijak_FishBasket_cross.png",
       "folder": "scripts",
       "name": "Patasnijak_FishBasket_cross.png",
+      "old_names": []
+    },
+    {
+      "source": "Patasnijak_FishBasket_circle.png",
+      "folder": "scripts",
+      "name": "Patasnijak_FishBasket_circle.png",
       "old_names": []
     },
     {
@@ -102,5 +108,5 @@
   "data": [
     "scripts/.data/Patasnijak_FishBasket.json"
   ],
-  "needs_drawing": "the glowing dot on the lure, and fire and smoke of the grill"
+  "needs_drawing": "the buttons for your catch and the harpoon, the rope, the glowing dot on the lure, and fire and smoke of the grill"
 }

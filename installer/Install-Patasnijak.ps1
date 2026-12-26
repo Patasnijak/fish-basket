@@ -25,7 +25,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$InstallerVersion = "1.3.0"
+$InstallerVersion = "1.3.1"
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $LogFile = Join-Path $Here "Patasnijak-Install.log"
@@ -119,6 +119,11 @@ function Find-Runners {
     # and any folder AmericasLauncher names in its config.json (VodkaInstallDir, VodkaRoot, ...)
     if ($env:LOCALAPPDATA) {
         $candidates.Add((Join-Path $env:LOCALAPPDATA "vodka"))
+        # its successors since VODKA ended (AmericasLauncher 3.5.12)
+        foreach ($n in "vodka-continued", "tequila") {
+            $candidates.Add((Join-Path $env:LOCALAPPDATA $n))
+            $candidates.Add((Join-Path $env:LOCALAPPDATA ($n + "/runner")))
+        }
         foreach ($d in Get-ChildItem -LiteralPath $env:LOCALAPPDATA -Directory -Filter "CNF-Larp*" -ErrorAction SilentlyContinue) {
             $candidates.Add((Join-Path $d.FullName "bin"))
         }
@@ -154,6 +159,10 @@ function Find-Runners {
     # the folder this download sits in, and its parents (unpacked next to the runner)
     $p = $Here
     for ($i = 0; $i -lt 3 -and $p; $i++) { $candidates.Add($p); $p = Split-Path -Parent $p }
+
+    # larp-more-better and CNF-Larp keep the game's .exe and VISE in "bin" below their own folder
+    if ($env:LOCALAPPDATA) { $candidates.Add((Join-Path $env:LOCALAPPDATA "larp-more-better")) }
+    foreach ($c in @($candidates)) { if ($c) { $candidates.Add((Join-Path $c "bin")) } }
 
     $found = @()
     $seen = @{}
@@ -302,6 +311,7 @@ function Test-FrameGenRunner([string]$Dir) {
     foreach ($e in Get-ChildItem -LiteralPath $Dir -Filter "vodka*.exe" -File -ErrorAction SilentlyContinue) {
         if ($e.Name -notin "vodka-launcher.exe", "vodka-setup.exe") { return $true }
     }
+    if (Test-Path -LiteralPath (Join-Path $Dir "tequila.exe") -PathType Leaf) { return $true }
     foreach ($n in "sl.interposer.dll", "sl.dlss_g.dll", "sl.dlssg.dll", "nvngx_dlssg.dll", "amd_fidelityfx_dx12.dll",
         "amd_fidelityfx_framegeneration_dx12.dll", "ffx_framegeneration_dx12.dll", "ffx_frameinterpolation_x64.dll", "libxess_fg.dll") {
         if (Test-Path -LiteralPath (Join-Path $Dir $n)) { return $true }
@@ -581,6 +591,7 @@ Say ("  Mods in this download: " + (($mods | ForEach-Object { $_.name + " " + $_
 $runners = @()
 if ($Path.Count -gt 0) {
     foreach ($p in $Path) {
+        if (-not (Test-Runner $p) -and (Test-Runner (Join-Path $p "bin"))) { $p = Join-Path $p "bin" }
         if (Test-Runner $p) { $runners += ([System.IO.Path]::GetFullPath($p)).TrimEnd('\', '/') }
         else { Fail ($p + " is not a runner folder with VISE (no vise_core.dll / plugins\vise-luau.asi next to an .exe)") }
     }
@@ -594,6 +605,7 @@ if ($runners.Count -eq 0 -and -not $Yes) {
     $p = Read-Host "Paste the folder with your runner's .exe (the one with plugins and scripts), or press Enter to stop"
     if ($p) {
         $p = $p.Trim('"', ' ')
+        if (-not (Test-Runner $p) -and (Test-Runner (Join-Path $p "bin"))) { $p = Join-Path $p "bin" }
         if (Test-Runner $p) { $runners = @(([System.IO.Path]::GetFullPath($p)).TrimEnd('\', '/')) }
         else { Fail ($p + " is not a runner folder with VISE. Install VISE there first (Install-VISE.cmd).") }
     }

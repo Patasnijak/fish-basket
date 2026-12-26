@@ -1,5 +1,5 @@
 --!strict
--- Fish Basket (Fischkorb) 1.6.0 by Patasnijak - a Luau mod for VISE 0.7.1+, GTA VI 1.0.2.1
+-- Fish Basket (Fischkorb) 1.6.1 by Patasnijak - a Luau mod for VISE 0.7.1+, GTA VI 1.0.2.1
 -- Keep the fish you catch, grill and eat them, or sell them at fish buyers.
 --
 -- How it works in game:
@@ -197,8 +197,17 @@ local SCALE_MAX_AGE = 60        -- seconds a weight reading stays valid for keep
 -- Patasnijak_FishScale.asi 1.2.0 or newer; without it nothing changes).
 local LINE_SNAP = "normal"      -- "off", "easy", "normal" or "hard"
 local SNAP_LIMITS = { easy = 0.22, normal = 0.15, hard = 0.10 } -- the game's line tension
+-- The line only snaps after this many seconds above the limit. Never in the first
+-- "start" seconds after the bite, and never before the warning was "warned" seconds old.
+local SNAP_AFTER = { easy = 1.3, normal = 1.5, hard = 1.0, start = 3.0, warned = 1.0,
+	reel = { "SPACE", "X" }, -- the keyboard keys that reel in (the game's "hold to reel")
+	keys = 1.2 } -- times as long without a controller: a key reels in fully or not at all
 local SNAP_RARITY = { 1.0, 0.95, 0.9, 0.85 } -- rarer fish snap the line a bit sooner
 local SNAP_WARN = 0.4           -- warn at 40 % of the limit
+-- A bar shows how close the line is to snapping, as long as the lure is in the water: green = fine, yellow =
+-- careful, red = let go. 0.78 = how far down the screen it stands (0 = top, 1 = bottom);
+-- false = no bar, messages only.
+local LINE_BAR: number | false = 0.78
 -- How the fish gets away when the line snaps: "delete_fish", "line_off", "delete_and_line_off"
 -- or "stop_fishing"
 local SNAP_METHOD = "stop_fishing"
@@ -281,8 +290,8 @@ local SPECIES: { Species } = {
 	{ key = "eel", model = "0xA6DA38950FE0CD06", name = "Amerikanischer Aal", en = "American Eel", min = 0.5, max = 4, rarity = 1 }, -- vise-validate: model-hash
 	{ key = "moray_g", model = "0x3483B991545EB8C3", name = "Grüne Muräne", en = "Green Moray", min = 3, max = 25, rarity = 3 }, -- vise-validate: model-hash
 	{ key = "moray_s", model = "0xE07715A62483A78F", name = "Gefleckte Muräne", en = "Spotted Moray", min = 1, max = 6, rarity = 2 }, -- vise-validate: model-hash
-	{ key = "salt", model = "0x9C2151090FF80B2A", name = "Meeresfisch", en = "Saltwater Fish", min = 0.2, max = 1.5, rarity = 1 }, -- vise-validate: model-hash
-	{ key = "sweet", model = "0x0B135E2D42816BCB", name = "Süsswasserfisch", en = "Freshwater Fish", min = 0.2, max = 1.5, rarity = 1 }, -- vise-validate: model-hash
+	{ key = "salt", model = "0x9C2151090FF80B2A", name = "Salzfisch", en = "Salt Fish", min = 0.2, max = 1.5, rarity = 1 }, -- vise-validate: model-hash
+	{ key = "sweet", model = "0x0B135E2D42816BCB", name = "Candyfisch", en = "Candy Fish", min = 0.2, max = 1.5, rarity = 3 }, -- vise-validate: model-hash
 	{ key = "franken", model = "0x0D8BB09A64DBF5F9", name = "Schlangenkopffisch", en = "Northern Snakehead", min = 1, max = 8, rarity = 3 }, -- vise-validate: model-hash
 	{ key = "gar", model = "0xB6E532E2CA5A44DB", name = "Florida-Knochenhecht", en = "Florida Gar", min = 1, max = 6, rarity = 2 }, -- vise-validate: model-hash
 	{ key = "grouper_b", model = "0x6BF3296CA050F086", name = "Schwarzer Zackenbarsch", en = "Black Grouper", min = 5, max = 50, rarity = 3 }, -- vise-validate: model-hash
@@ -475,6 +484,10 @@ local STRINGS: { [string]: { en: string, de: string } } = {
 	cooler_to_basket = { en = "%d fish from the cooler went into the basket.", de = "%d Fische aus der Kühlbox sind in den Korb gekommen." },
 	cooler_car_catch = { en = "Your cooler is in the car: %s went into the basket.", de = "Deine Kühlbox ist im Auto: %s ist in den Korb gekommen." },
 	line_tight = { en = "Line is tight! Stop reeling until the fish calms down.", de = "Schnur spannt! Hör auf einzuholen, bis sich der Fisch beruhigt." },
+	bar_ok = { en = "Line", de = "Schnur" },
+	bar_careful = { en = "Careful!", de = "Vorsicht!" },
+	bar_stop = { en = "Let go!", de = "Loslassen!" },
+	bar_snapped = { en = "Line snapped! The fish got away.", de = "Schnur gerissen! Der Fisch ist weg." },
 	line_snapped = { en = "Line snapped! The fish got away. Reel in and try again.", de = "Schnur gerissen! Der Fisch ist weg. Schnur einholen und nochmal versuchen." },
 }
 
@@ -504,7 +517,7 @@ local function rarity_name(r: number): string
 	return if current_lang == "de" then entry.name else entry.en
 end
 
-local VERSION = "1.6.0"
+local VERSION = "1.6.1"
 local SAVE_NAME = "Fischkorb"
 local STORAGE_KEY = "fischkorb"
 local STORAGE_SHOPS = "fischkorb_spots"
@@ -1080,11 +1093,10 @@ end
 type Line = {
 	fish: string?, rod: string?, species: Species?, limit: number?,
 	tension: number, top: number, fighting: boolean, warned: boolean, snapped: boolean, at: number,
+	hooked: number, warned_at: number, strain: number, seen: number, -- strain: seconds above the limit
+	high: number, pull: number, load: number, last: number, -- pull: when the tension last went up
 }
 local line: Line? = nil
-local line_off_until: number? = nil
-local line_off_rod: string? = nil
-local line_seen = false
 
 -- Line messages go to the subtitle line: the hint box would block the reel
 -- input while it is shown.
@@ -1106,6 +1118,103 @@ local function clear_line_message()
 	end
 end
 
+-- The tension bar. The tick fills in what to show, the HUD callback draws it. It goes by the
+-- real time: in the pause menu the ticks stop and the bar has to go away.
+local bar: any = { on = -math.huge, drawn = -math.huge, level = 0.0, shown = 0.0, a = 0.0, text = "", snapped = -math.huge, reel = -math.huge, spin = 0.0, mx = 0.0, my = 0.0,
+	look_lr = vise.joaat("INPUT_LOOK_LR"), look_ud = vise.joaat("INPUT_LOOK_UD"), look = 0.0, wet = -math.huge }
+
+-- Is he reeling in right now? A fighting fish pulls on the line too, and so does leading it
+-- with the rod: neither must count. Controller: the right stick, but only while it turns
+-- round and round, or Square / X (the game's "hold to reel"). Keyboard and mouse: Space or
+-- X, or the mouse or I J K L round and round.
+function bar.reeling(dt: number): boolean
+	local i = vise.input
+	local x, y = i.pad_axis("RX"), i.pad_axis("RY")
+	if math.abs(x) + math.abs(y) < 0.35 then
+		x = (if i.is_down(0x4C) then 1 else 0) - (if i.is_down(0x4A) then 1 else 0)
+		y = (if i.is_down(0x49) then 1 else 0) - (if i.is_down(0x4B) then 1 else 0)
+	end
+	if x == 0 and y == 0 then -- the mouse, as the game sees it; smoothed, a hand never draws a clean circle
+		local ok1, lx = call("PAD::GET_CONTROL_NORMAL", "i32,u32->f32", 0, bar.look_lr)
+		local ok2, ly = call("PAD::GET_CONTROL_NORMAL", "i32,u32->f32", 0, bar.look_ud)
+		local k = math.min(dt * 12, 1)
+		bar.mx += ((if ok1 and type(lx) == "number" and lx == lx then lx else 0) - bar.mx) * k
+		bar.my += ((if ok2 and type(ly) == "number" and ly == ly then ly else 0) - bar.my) * k
+		if math.abs(bar.mx) + math.abs(bar.my) > 0.04 then
+			x, y = bar.mx, bar.my
+		end
+	else
+		bar.mx, bar.my = 0, 0
+		if math.abs(x) + math.abs(y) < 0.35 then
+			x, y = 0, 0
+		end
+	end
+	if x == 0 and y == 0 then
+		bar.spin, bar.angle = 0, nil
+	else
+		local angle = math.atan2(y, x)
+		local turned = if bar.angle then math.abs((angle - bar.angle + math.pi) % (math.pi * 2) - math.pi) else 0
+		bar.angle = angle
+		bar.spin = math.min(bar.spin * math.exp(-dt * 4) + turned, 1.2)
+	end
+	if bar.spin > 0.6 or i.pad_is_down("X") then
+		return true
+	end
+	for _, key in SNAP_AFTER.reel do
+		if i.is_down(key) then
+			return true
+		end
+	end
+	return false
+end
+
+function bar.works(): boolean
+	return LINE_BAR ~= false and vise.perf.now_ms() - bar.drawn < 1000
+end
+
+pcall(vise.ui.on_hud, function()
+	local w, h = vise.ui.viewport_size()
+	if LINE_BAR == false or w <= 0 or h <= 0 then
+		return
+	end
+	local now = vise.perf.now_ms()
+	local dt = math.clamp((now - bar.drawn) / 1000, 0, 0.1)
+	bar.drawn = now
+	bar.a = math.clamp(bar.a + (if now - bar.on < 300 then dt else -dt) * 5, 0, 1)
+	if bar.a <= 0 then
+		bar.shown = 0
+		return
+	end
+	bar.shown += (bar.level - bar.shown) * math.min(1, dt * 12)
+	local v, a = bar.shown, bar.a
+	local r, g, b = 0.36, 0.80, 0.42
+	if v >= 0.6 then
+		r, g, b = 0.95, 0.26, 0.21
+		a *= 0.8 + 0.2 * math.sin(now / 60) -- red pulses
+	elseif v >= 0.35 then
+		r, g, b = 1, 0.80, 0.20
+	end
+	local bw, bh = h * 0.30, h * 0.014
+	local x, y, m = (w - bw) / 2, h * LINE_BAR, h * 0.003
+	vise.ui.draw_rect(x - m, y - m, bw + m * 2, bh + m * 2, 0, 0, 0, 0.6 * bar.a, bh / 2 + m)
+	do -- at least a green dot
+		vise.ui.draw_rect(x, y, math.max(bw * math.min(v, 1), bh), bh, r, g, b, a, bh / 2)
+	end
+	for _, at in { 0.35, 0.6 } do -- where yellow and red begin
+		vise.ui.draw_rect(x + bw * at - 1, y, 2, bh, 0, 0, 0, 0.55 * bar.a)
+	end
+	local px = h * 0.022
+	local ty = y - px * 1.45
+	for i = 1, 2 do -- a shadow, then the text
+		local o, c = if i == 1 then 1.5 else 0, if i == 1 then 0 else 1
+		if vise.ui.draw_text_px then
+			vise.ui.draw_text_px(w / 2 + o, ty + o, bar.text, px, c, c, c, bar.a, 1, 1)
+		else -- before VISE 0.9.5: one size only
+			vise.ui.draw_text(x + o, ty + o, bar.text, c, c, c, bar.a)
+		end
+	end
+end)
+
 local function snap_limit(species: Species?): number?
 	local base = SNAP_LIMITS[LINE_SNAP]
 	if base == nil then
@@ -1121,7 +1230,11 @@ local function snap_line(l: Line)
 	log(string.format("line snapped: tension %.3f, limit %.3f, %s, method %s", l.tension, l.limit or 0,
 		if l.species then l.species.en else "unknown fish", SNAP_METHOD))
 	clear_line_message()
-	line_message(tr("line_snapped"), 5000)
+	if bar.works() then -- the subtitle line often belongs to Jason just then
+		bar.snapped = clock
+	else
+		line_message(tr("line_snapped"), 5000)
+	end
 	if SNAP_METHOD == "delete_fish" or SNAP_METHOD == "delete_and_line_off" then
 		if l.fish and exists(l.fish) then
 			delete_entity(l.fish)
@@ -1130,7 +1243,7 @@ local function snap_line(l: Line)
 	if SNAP_METHOD == "line_off" or SNAP_METHOD == "delete_and_line_off" then
 		if l.rod then
 			call("OBJECT::_SET_FISHING_ROD_LINE_DISABLED", "h,b->", l.rod, true)
-			line_off_rod, line_off_until = l.rod, clock + 2
+			bar.off_rod, bar.off_until = l.rod, clock + 2
 		end
 	elseif SNAP_METHOD == "stop_fishing" then
 		local ped = player()
@@ -1144,8 +1257,8 @@ vise.events.on("fish_line:hooked", function(p: any)
 	if type(p) ~= "table" then
 		return
 	end
-	if not line_seen then
-		line_seen = true
+	if not bar.seen then
+		bar.seen = true
 		log("Patasnijak_FishScale.asi reports the line (snapping: " .. LINE_SNAP .. ")")
 	end
 	local fish = handle_from_hex(p.fish)
@@ -1158,6 +1271,8 @@ vise.events.on("fish_line:hooked", function(p: any)
 	line = {
 		fish = fish, rod = nil, species = species, limit = snap_limit(species),
 		tension = 0, top = 0, fighting = true, warned = false, snapped = false, at = clock,
+		hooked = clock, warned_at = math.huge, strain = 0, seen = clock,
+		high = 0, pull = -math.huge, load = 0, last = 0,
 	}
 end)
 
@@ -1177,6 +1292,11 @@ vise.events.on("fish_line:tension", function(p: any)
 		return
 	end
 	local v = p.value
+	if v >= l.high then
+		l.high, l.pull = v, clock
+	elseif v < l.high - 0.012 or clock - l.pull > 0.5 then
+		l.high, l.pull = v, -math.huge
+	end
 	l.tension = v
 	l.top = math.max(l.top, v)
 	l.rod = handle_from_hex(p.rod) or l.rod
@@ -1185,13 +1305,13 @@ vise.events.on("fish_line:tension", function(p: any)
 	if limit == nil then
 		return
 	end
-	if v >= limit then
-		snap_line(l)
-	elseif v >= limit * SNAP_WARN and not l.warned then
-		l.warned = true
-		line_message(tr("line_tight"), 3000)
+	if v >= limit * SNAP_WARN and not l.warned then
+		l.warned, l.warned_at = true, clock
+		if not bar.works() then
+			line_message(tr("line_tight"), 3000)
+		end
 	elseif v < limit * 0.4 and l.warned then
-		l.warned = false
+		l.warned, l.warned_at = false, math.huge
 		clear_line_message()
 	end
 end)
@@ -2513,13 +2633,66 @@ end)
 end
 
 local function update_line()
-	if line_off_until ~= nil and clock >= line_off_until then
-		if line_off_rod then
-			call("OBJECT::_SET_FISHING_ROD_LINE_DISABLED", "h,b->", line_off_rod, false)
+	if bar.off_until ~= nil and clock >= bar.off_until then
+		if bar.off_rod then
+			call("OBJECT::_SET_FISHING_ROD_LINE_DISABLED", "h,b->", bar.off_rod, false)
 		end
-		line_off_until, line_off_rod = nil, nil
+		bar.off_until, bar.off_rod = nil, nil
+	end
+	if LINE_BAR ~= false and SNAP_LIMITS[LINE_SNAP] ~= nil and clock >= bar.look then
+		bar.look = clock + 0.25
+		if catch == nil and lure_state() == "water" then
+			bar.wet = clock
+		end
+	end
+	local wet = catch == nil and clock - bar.wet < 0.8 -- (a wave or a jump doesn't make the bar blink)
+	if wet then -- no fish yet: an empty bar
+		bar.on, bar.level, bar.text = vise.perf.now_ms(), 0, tr("bar_ok")
 	end
 	local l = line
+	if l ~= nil and not l.snapped and l.limit ~= nil then
+		local dt = math.min(clock - l.seen, 0.25)
+		l.seen = clock
+		local hold = (SNAP_AFTER[LINE_SNAP] or 2) * (if vise.input.pad_connected() then 1 else SNAP_AFTER.keys)
+		if bar.reeling(dt) then
+			bar.reel = clock
+		end
+		local reeling = clock - bar.reel < 0.15 -- (long enough for quick taps)
+		if reeling then
+			l.load += math.max(l.tension - l.last, 0)
+		else
+			l.load -= l.limit * dt / 0.8
+		end
+		l.last = l.tension
+		l.load = math.clamp(l.load, 0, l.tension)
+		if reeling and l.load >= l.limit and clock - l.pull <= 0.5 then
+			if clock - l.hooked >= SNAP_AFTER.start - hold then
+				l.strain = math.min(l.strain + dt, hold)
+			end
+			if clock - l.warned_at > 2.5 and l.strain < hold then
+				l.warned_at = clock - 1.5 -- say it again, it counts as warned
+				if not bar.works() then
+					line_message(tr("line_tight"), 3000)
+				end
+			end
+			if l.strain >= hold and clock - l.hooked >= SNAP_AFTER.start
+				and clock - l.warned_at >= SNAP_AFTER.warned then
+				snap_line(l)
+			end
+		else
+			l.strain = math.max(0, l.strain - dt * 2)
+		end
+		local landed = catch ~= nil or (reading ~= nil and reading.at >= l.hooked)
+		if not l.snapped and not landed and (wet or clock - l.at < 1.5) then
+			bar.on = vise.perf.now_ms()
+			local pull = math.min(l.load / l.limit, 1)
+			bar.level = 0.5 * pull + 0.5 * math.min(l.strain / hold, 1)
+			bar.text = tr(if bar.level >= 0.6 then "bar_stop" elseif bar.level >= 0.35 then "bar_careful" else "bar_ok")
+		end
+	end
+	if clock - bar.snapped < 4 then
+		bar.on, bar.level, bar.text = vise.perf.now_ms(), 1, tr("bar_snapped")
+	end
 	if l ~= nil and clock - l.at > 30 then
 		if not l.snapped and l.top > 0 then
 			log(string.format("line: highest tension %.3f (limit %.3f)", l.top, l.limit or 0))

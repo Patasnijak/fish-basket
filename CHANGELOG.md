@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.1 – 2026-12-26
+
+- **The fishing line no longer snaps at once** (reported by players): one short, strong pull was enough. Now it only snaps when you keep reeling for about 1.5 seconds above the limit, never in the first 3 seconds after the bite, and letting go helps right away. Leading the fish with the rod never counts, only reeling does. Works with stick, "hold to reel", keyboard and mouse
+- **Line tension bar:** as long as your lure is in the water, a bar shows how close the line is to snapping. Green = fine, yellow = careful, red = let go. It replaces the subtitle, which often ran into Jason's lines. Setting: `LINE_BAR`
+- **Names:** Salt Fish and Candy Fish are now called that
+- **Installer 1.3.1:** also finds Vodka Continued, Tequila and runners that keep the game in a `bin` folder
+- Tested with VISE 0.9.8 on VODKA 0.9.1
+
 ## 1.6.0 – 2026-12-23
 
 - **Harpoon fishing:** a fish you hit hangs on a rope. ✕ / A (E) pulls it in, with the spear, into the basket or cooler. ◯ / B (Q) lets it go and gives the spear back. The rope is 12 m long and drags the fish along when you swim away. Under water and from a boat

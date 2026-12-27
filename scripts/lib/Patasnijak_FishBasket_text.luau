@@ -6,7 +6,7 @@
 local Text = {}
 
 -- must be the version of the script: a file left over from an older version is noticed
-Text.version = "1.6.3"
+Text.version = "1.7.0"
 
 -- What the game calls its language: the joaat hash of a code (German: joaat("de") = 1691048154,
 -- seen in game) or the small numbers of GTA V. Everything else gets English.
@@ -235,6 +235,195 @@ Text.strings = {
     bar_stop = { en = "Let go!", de = "Loslassen!", es = "¡Afloja!" },
     bar_snapped = { en = "Line snapped! The fish got away.", de = "Schnur gerissen! Der Fisch ist weg.", es = "¡Se rompió el sedal! El pez escapó." },
     line_snapped = { en = "Line snapped! The fish got away. Reel in and try again.", de = "Schnur gerissen! Der Fisch ist weg. Schnur einholen und nochmal versuchen.", es = "¡Se rompió el sedal! El pez escapó. Recoge el sedal e inténtalo de nuevo." },
+    fresh_title = { en = "Freshness", de = "Frische", es = "Frescura" },
+    fresh_left = { en = "%d%% fresh", de = "%d %% frisch", es = "%d %% fresco" },
+    rotten_name = { en = "%s (rotten)", de = "%s (verdorben)", es = "%s (podrido)" },
+    fresh_first = { en = "Fish go off over time. Fresh ones pay more, rotten ones nothing. In the cooler they last %d times as long.", de = "Fische verderben mit der Zeit. Frische bringen mehr Geld, verdorbene gar keins. In der Kühlbox halten sie %d-mal so lange.", es = "El pescado se estropea con el tiempo. Fresco vale más; podrido, nada. En la nevera dura %d veces más." },
+    fresh_warn = { en = "%s is starting to go off. Sell it soon or put it in the cooler.", de = "%s wird langsam alt. Verkauf ihn bald oder leg ihn in die Kühlbox.", es = "%s empieza a estropearse. Véndelo pronto o guárdalo en la nevera." },
+    fresh_gone = { en = "%s has gone rotten.", de = "%s ist verdorben.", es = "%s se ha podrido." },
+    rotten_only = { en = "Your fish is rotten. Throw it away.", de = "Dein Fisch ist verdorben. Wirf ihn weg.", es = "Tu pescado está podrido. Tíralo." },
+    shop_rotten = { en = "Phew, that is rotten! We are not buying it.", de = "Puh, der ist ja verdorben! Den kaufen wir nicht.", es = "¡Uf, eso está podrido! No lo compramos." },
+    chill_label = { en = "Cooler (%d/%d)", de = "Kühlbox (%d/%d)", es = "Nevera (%d/%d)" },
+    row_cooler_put_fish = { en = "Fish into the cooler", de = "Fische in die Kühlbox", es = "Pasar peces a la nevera" },
+    row_cooler_away = { en = "Put the cooler away", de = "Kühlbox wegräumen", es = "Guardar la nevera" },
+    row_cooler_new = { en = "Set up the cooler", de = "Kühlbox aufstellen", es = "Colocar la nevera" },
+    row_cooler_here = { en = "Bring the cooler here", de = "Kühlbox hierher holen", es = "Traer la nevera aquí" },
+    cooler_no_place = { en = "There is no room for the cooler here.", de = "Hier ist kein Platz für die Kühlbox.", es = "Aquí no cabe la nevera." },
+    row_toss = { en = "Throw the rotten fish away", de = "Verdorbene Fische wegwerfen", es = "Tirar el pescado podrido" },
+    tossed = { en = "%d rotten fish thrown away.", de = "%d verdorbene Fische weggeworfen.", es = "Peces podridos tirados: %d." },
+    row_move_all = { en = "All that fit", de = "Alle, die passen", es = "Todos los que quepan" },
+    row_move_more = { en = "More fish", de = "Weitere Fische", es = "Más peces" },
+    row_back = { en = "Back", de = "Zurück", es = "Volver" },
+    move_cooler_full = { en = "The cooler is full (%d fish).", de = "Die Kühlbox ist voll (%d Fische).", es = "La nevera está llena (%d)." },
+    moved_to_cooler = { en = "%d fish went into the cooler.", de = "%d Fische sind in die Kühlbox gekommen.", es = "Pasaste %d peces a la nevera." },
+    food_short = { en = " +%d%% health", de = " +%d %% Leben", es = " +%d %% salud" },
+    basket_food = { en = "Fish Basket %d/%d · grilled, +%d%% health", de = "Fischkorb %d/%d · gebraten, +%d %% Leben", es = "Cesta de pesca %d/%d · asado, +%d %% salud" },
+    cooler_value = { en = "Cooler %d/%d · Value $%d", de = "Kühlbox %d/%d · Wert $%d", es = "Nevera %d/%d · Valor: $%d" },
+    cooler_none = { en = "The cooler is empty.", de = "Die Kühlbox ist leer.", es = "La nevera está vacía." },
+    fresh_range = { en = "%d–%d%% fresh", de = "%d–%d %% frisch", es = "%d–%d %% fresco" },
+    cooler_at_car = { en = "In your car", de = "Im Auto", es = "En tu coche" },
+    cooler_at_boat = { en = "On your boat", de = "Auf dem Boot", es = "En tu barco" },
+    cooler_at_m = { en = "%d m away", de = "%d m entfernt", es = "A %d m" },
+    fresh_warn_grilled = { en = "Your grilled %s is starting to go off. Eat it soon.", de = "Gebraten, aber langsam alt: %s. Iss ihn bald.", es = "Tu %s asado empieza a estropearse. Cómelo pronto." },
 } :: { [string]: { en: string, de: string, es: string } }
+
+-- The fish: model hash, name (German / English), weight min/max in kg, rarity 1..4
+Text.species = {
+    { key = "barracuda", model = "0x7F9C9A53448B095E", name = "Grosser Barrakuda", en = "Great Barracuda", min = 2, max = 25, rarity = 2 }, -- vise-validate: model-hash
+    { key = "bass_lm", model = "0x763AEC56FEF02612", name = "Forellenbarsch", en = "Largemouth Bass", min = 0.5, max = 5, rarity = 1 }, -- vise-validate: model-hash
+    { key = "bass_sr", model = "0x394D5729078711DB", name = "Felsenbarsch", en = "Rock Sea Bass", min = 0.3, max = 2, rarity = 1 }, -- vise-validate: model-hash
+    { key = "bass_st", model = "0x31A72D634EE06CFC", name = "Streifenbarsch", en = "Striped Bass", min = 1, max = 15, rarity = 2 }, -- vise-validate: model-hash
+    { key = "bluegill", model = "0x7EFE132328B8A025", name = "Blauer Sonnenbarsch", en = "Bluegill", min = 0.1, max = 0.6, rarity = 1 }, -- vise-validate: model-hash
+    { key = "koi", model = "0x7EB1764F767D6DB6", name = "Koi", en = "Koi", min = 1, max = 10, rarity = 3 }, -- vise-validate: model-hash
+    { key = "catfish", model = "0x7DB8AF74BA896E37", name = "Getüpfelter Gabelwels", en = "Channel Catfish", min = 1, max = 12, rarity = 1 }, -- vise-validate: model-hash
+    { key = "chubsucker", model = "0xF2ECFE4F3DADC788", name = "Seesauger", en = "Lake Chubsucker", min = 0.2, max = 1, rarity = 1 }, -- vise-validate: model-hash
+    { key = "cobia", model = "0x14DD6EE78894DBED", name = "Offiziersbarsch", en = "Cobia", min = 5, max = 40, rarity = 2 }, -- vise-validate: model-hash
+    { key = "damsel", model = "0xF91F69A1FA7E3482", name = "Gelbschwanz-Riffbarsch", en = "Yellowtail Damselfish", min = 0.05, max = 0.2, rarity = 1 }, -- vise-validate: model-hash
+    { key = "mahi", model = "0x7443A70527844EB4", name = "Goldmakrele", en = "Mahi-Mahi", min = 3, max = 25, rarity = 2 }, -- vise-validate: model-hash
+    { key = "drum", model = "0x590C4FEC573771A1", name = "Schwarzer Trommler", en = "Black Drum", min = 2, max = 30, rarity = 2 }, -- vise-validate: model-hash
+    { key = "eel", model = "0xA6DA38950FE0CD06", name = "Amerikanischer Aal", en = "American Eel", min = 0.5, max = 4, rarity = 1 }, -- vise-validate: model-hash
+    { key = "moray_g", model = "0x3483B991545EB8C3", name = "Grüne Muräne", en = "Green Moray", min = 3, max = 25, rarity = 3 }, -- vise-validate: model-hash
+    { key = "moray_s", model = "0xE07715A62483A78F", name = "Gefleckte Muräne", en = "Spotted Moray", min = 1, max = 6, rarity = 2 }, -- vise-validate: model-hash
+    { key = "salt", model = "0x9C2151090FF80B2A", name = "Salzfisch", en = "Salt Fish", min = 0.2, max = 1.5, rarity = 1 }, -- vise-validate: model-hash
+    { key = "sweet", model = "0x0B135E2D42816BCB", name = "Candyfisch", en = "Candy Fish", min = 0.2, max = 1.5, rarity = 3 }, -- vise-validate: model-hash
+    { key = "franken", model = "0x0D8BB09A64DBF5F9", name = "Schlangenkopffisch", en = "Northern Snakehead", min = 1, max = 8, rarity = 3 }, -- vise-validate: model-hash
+    { key = "gar", model = "0xB6E532E2CA5A44DB", name = "Florida-Knochenhecht", en = "Florida Gar", min = 1, max = 6, rarity = 2 }, -- vise-validate: model-hash
+    { key = "grouper_b", model = "0x6BF3296CA050F086", name = "Schwarzer Zackenbarsch", en = "Black Grouper", min = 5, max = 50, rarity = 3 }, -- vise-validate: model-hash
+    { key = "goliath", model = "0x5BA85D8A8C5DF8FF", name = "Goliath-Zackenbarsch", en = "Atlantic Goliath Grouper", min = 30, max = 300, rarity = 4 }, -- vise-validate: model-hash
+    { key = "grouper_t", model = "0xB6A3DAC55A48CBAF", name = "Tiger-Zackenbarsch", en = "Tiger Grouper", min = 2, max = 10, rarity = 2 }, -- vise-validate: model-hash
+    { key = "grunt", model = "0x20A01E0A3DFB74DF", name = "Blaustreifen-Grunzer", en = "Bluestriped Grunt", min = 0.2, max = 1, rarity = 1 }, -- vise-validate: model-hash
+    { key = "herring", model = "0xD2EB9FFBE65A59E4", name = "Fadenhering", en = "Atlantic Thread Herring", min = 0.05, max = 0.3, rarity = 1 }, -- vise-validate: model-hash
+    { key = "hogfish", model = "0xF9E6D0D00315F95F", name = "Schweinslippfisch", en = "Hogfish", min = 0.5, max = 8, rarity = 2 }, -- vise-validate: model-hash
+    { key = "amberjack", model = "0x5768F373FBEB1D09", name = "Grosse Bernsteinmakrele", en = "Greater Amberjack", min = 5, max = 60, rarity = 3 }, -- vise-validate: model-hash
+    { key = "lionfish", model = "0x43593B465A4CAEE5", name = "Rotfeuerfisch", en = "Red Lionfish", min = 0.2, max = 1.2, rarity = 2 }, -- vise-validate: model-hash
+    { key = "mackerel", model = "0xC70D3751ADB2F360", name = "Spanische Makrele", en = "Spanish Mackerel", min = 0.5, max = 5, rarity = 1 }, -- vise-validate: model-hash
+    { key = "parrot", model = "0x55583DCC6F7F4F4D", name = "Grüner Papageifisch", en = "Stoplight Parrotfish", min = 0.5, max = 2.5, rarity = 2 }, -- vise-validate: model-hash
+    { key = "permit", model = "0x8D8BB9C60CC63D76", name = "Pompano", en = "Permit", min = 2, max = 20, rarity = 3 }, -- vise-validate: model-hash
+    { key = "pickerel", model = "0x04739EA95782A9C9", name = "Rotflossen-Hecht", en = "Redfin Pickerel", min = 0.1, max = 0.5, rarity = 1 }, -- vise-validate: model-hash
+    { key = "porgy", model = "0x4B600D7CC43F914B", name = "Kleinkopf-Meerbrasse", en = "Littlehead Porgy", min = 0.2, max = 1, rarity = 1 }, -- vise-validate: model-hash
+    { key = "eagleray", model = "0x69013EA33CA9D767", name = "Gefleckter Adlerrochen", en = "Spotted Eagle Ray", min = 10, max = 150, rarity = 3 }, -- vise-validate: model-hash
+    { key = "sailfish", model = "0x04018E13211264C8", name = "Atlantischer Fächerfisch", en = "Atlantic Sailfish", min = 20, max = 60, rarity = 4 }, -- vise-validate: model-hash
+    { key = "blacktip", model = "0x3C01CDE11F3550CE", name = "Schwarzspitzenhai", en = "Blacktip Shark", min = 10, max = 60, rarity = 3 }, -- vise-validate: model-hash
+    { key = "bullshark", model = "0x849096680F879F41", name = "Bullenhai", en = "Bull Shark", min = 50, max = 230, rarity = 4 }, -- vise-validate: model-hash
+    { key = "hammer", model = "0x617DEE7EADF9B4E4", name = "Grosser Hammerhai", en = "Great Hammerhead", min = 100, max = 450, rarity = 4 }, -- vise-validate: model-hash
+    { key = "nurse", model = "0x4014084A72F4F532", name = "Ammenhai", en = "Nurse Shark", min = 30, max = 110, rarity = 3 }, -- vise-validate: model-hash
+    { key = "tiger", model = "0xCBA36F16F60127AB", name = "Tigerhai", en = "Tiger Shark", min = 100, max = 600, rarity = 4 }, -- vise-validate: model-hash
+    { key = "snapper_r", model = "0x150551C453EA7AF1", name = "Roter Schnapper", en = "Northern Red Snapper", min = 1, max = 12, rarity = 2 }, -- vise-validate: model-hash
+    { key = "snapper_y", model = "0x16F688DD327AB1AF", name = "Gelbschwanz-Schnapper", en = "Yellowtail Snapper", min = 0.3, max = 2.5, rarity = 1 }, -- vise-validate: model-hash
+    { key = "snook", model = "0x8B19306E7F81E808", name = "Snook", en = "Common Snook", min = 1, max = 20, rarity = 2 }, -- vise-validate: model-hash
+    { key = "spade", model = "0xC141C11066A12B8F", name = "Atlantischer Spatenfisch", en = "Atlantic Spadefish", min = 0.5, max = 6, rarity = 1 }, -- vise-validate: model-hash
+    { key = "stingray", model = "0x16D9C21E0562FBFB", name = "Atlantischer Stechrochen", en = "Atlantic Stingray", min = 0.5, max = 5, rarity = 2 }, -- vise-validate: model-hash
+    { key = "sunfish", model = "0xA7CF530F0F0C474F", name = "Rotbrust-Sonnenbarsch", en = "Redbreast Sunfish", min = 0.1, max = 0.5, rarity = 1 }, -- vise-validate: model-hash
+    { key = "sword", model = "0xA81503572F836490", name = "Schwertfisch", en = "Swordfish", min = 40, max = 300, rarity = 4 }, -- vise-validate: model-hash
+    { key = "tarpon", model = "0x00A7CA802D95CF65", name = "Atlantischer Tarpon", en = "Atlantic Tarpon", min = 10, max = 100, rarity = 3 }, -- vise-validate: model-hash
+    { key = "bluefin", model = "0x60484B4C8192A3B9", name = "Blauflossen-Thun", en = "Bluefin Tuna", min = 50, max = 500, rarity = 4 }, -- vise-validate: model-hash
+    { key = "yellowfin", model = "0xE3B9AC6FEE19E020", name = "Gelbflossen-Thun", en = "Yellowfin Tuna", min = 10, max = 100, rarity = 3 }, -- vise-validate: model-hash
+}
+
+local function picture(ui: any, name: string, ...: number): boolean
+    return ui.draw_image("Patasnijak_FishBasket/" .. name .. ".png", ...)
+end
+
+-- The basket or the cooler as a picture, the fish lying in it, next to a menu. It darkens
+-- nothing (the game's hint box does, the menu too).
+local function draw_one(ui: any, p: any, a: number, tr: any, fresh_on: boolean, x: number, bottom: number, bw: number, h: number, foot: string)
+    local bh = bw / 2
+    local y = bottom - bh
+    local rect = ui.draw_rect
+    local function text(tx: number, ty: number, s: string, px: number, r: number, g: number, b: number, weight: number)
+        ui.draw_text_px(tx + px * 0.07, ty + px * 0.07, s, px, 0, 0, 0, 0.8 * a, weight, 1)
+        ui.draw_text_px(tx, ty, s, px, r, g, b, a, weight, 1)
+    end
+    local function width(s: string, px: number, weight: number): number
+        local n = ui.measure_text_px and ui.measure_text_px(s, px, weight)
+        return if type(n) == "number" and n > 0 then n else #(string.gsub(s, "[\128-\191]", "")) * px * 0.54
+    end
+    local function plate(cy: number, s: string, px: number, weight: number)
+        local pw, ph = width(s, px, weight) + px * 1.6, px * 1.7
+        rect(x + (bw - pw) / 2, cy - ph / 2, pw, ph, 0.07, 0.06, 0.06, 0.88 * a, ph / 2)
+        text(x + bw / 2, cy - px * 0.62, s, px, 1, 1, 1, weight)
+    end
+    if not picture(ui, p.box, x, y, bw, bh, 1, 1, 1, a) then
+        rect(x, y, bw, bh, 0.1, 0.09, 0.09, 0.85 * a, bh * 0.1)
+    end
+    local cells = p.cells
+    local small = p.box == "cooler" and #cells > 6
+    local cols, rows = if small then 4 else 3, if small then 3 else 2
+    local n = if #cells > cols * rows then cols * rows - 1 else #cells
+    local cw, ch = bw * 0.85 / cols, bh * 0.71 / rows
+    local px = h * (if small then 0.0125 else 0.0155)
+    for i = 1, n do
+        local c = cells[i]
+        local cx = x + bw * 0.075 + cw * ((i - 1) % cols + 0.5)
+        local top = y + bh * 0.135 + ch * ((i - 1) // cols)
+        local room = ch - px * 2.55
+        local fw = math.min(cw * 0.96, room * 2.1) * (0.74 + 0.26 * c.size)
+        local fh = fw / 2
+        -- old fish goes dull, rotten fish green, grilled fish brown
+        local k = if c.bad then 0 elseif fresh_on then math.clamp(c.left / 60, 0.25, 1) else 1
+        local r, g, b = 0.42 + 0.58 * k, 0.5 + 0.5 * k, 0.3 + 0.7 * k
+        if c.cooked then
+            r, g, b = 0.72, 0.5, 0.33
+        end
+        local fx, fy = cx - fw / 2, top + (room - fh) / 2 + px * 0.2
+        picture(ui, c.key, fx + fh * 0.05, fy + fh * 0.09, fw, fh, 0, 0, 0, 0.5 * a) -- its shadow
+        picture(ui, c.key, fx, fy, fw, fh, r, g, b, a)
+        local name = c.name
+        local size = math.min(px, px * cw * 0.93 / width(name, px, 1))
+        local ty = top + ch - px * 2.5
+        rect(cx - cw * 0.48, ty - px * 0.1, cw * 0.96, px * 2.5, 0, 0, 0, 0.5 * a, px * 0.5)
+        if c.trophy then
+            text(cx, ty + (px - size) / 2, name, size, 1, 0.82, 0.35, 1)
+        else
+            text(cx, ty + (px - size) / 2, name, size, 1, 1, 1, 1)
+        end
+        if c.bad then
+            r, g, b = 1, 0.42, 0.36
+        elseif not fresh_on or c.left >= 60 then
+            r, g, b = 0.62, 0.95, 0.6
+        elseif c.left >= 30 then
+            r, g, b = 1, 0.85, 0.4
+        else
+            r, g, b = 1, 0.6, 0.35
+        end
+        text(cx, ty + px * 1.12, c.line, px * 0.95, r, g, b, 0)
+    end
+    if n < #cells then
+        text(x + bw * 0.925 - cw / 2, y + bh * 0.865 - ch * 0.62, string.format("+ %d", #cells - n), px * 1.7, 1, 1, 1, 1)
+    end
+    if n == 0 then
+        text(x + bw / 2, y + bh / 2 - h * 0.011, p.empty, h * 0.02, 0.92, 0.92, 0.92, 0)
+    end
+    plate(y + bh * 0.045, p.title, h * 0.021, 1)
+    if foot ~= "" and p.box == "cooler" then
+        -- where the cooler is: easy to miss in grey (his test), so it stands out
+        local fp = h * 0.019
+        local pw, ph, cy = width(foot, fp, 2) + fp * 2, fp * 1.8, y + bh * 0.935
+        rect(x + (bw - pw) / 2 - h * 0.002, cy - ph / 2 - h * 0.002, pw + h * 0.004, ph + h * 0.004, 0, 0, 0, 0.6 * a, ph / 2)
+        rect(x + (bw - pw) / 2, cy - ph / 2, pw, ph, 1, 0.76, 0.2, a, ph / 2)
+        ui.draw_text_px(x + bw / 2, cy - fp * 0.62, foot, fp, 0.1, 0.08, 0.05, a, 2, 1)
+    elseif foot ~= "" then
+        plate(y + bh * 0.945, foot, h * 0.0155, 0)
+    end
+end
+
+-- One box in the middle; with p.left or p.right both, the basket always above
+function Text.draw_box(ui: any, p: any, a: number, tr: any, fresh_on: boolean)
+    local w, h = ui.viewport_size()
+    if w <= 0 or h <= 0 then
+        return
+    end
+    if p.left or p.right then
+        -- on the right: the menu hangs beside Jason in the middle
+        local bw = math.min(h * 0.74, w * 0.42)
+        local x, bottom = math.min(w * 0.545, w * 0.985 - bw), h * 0.94
+        draw_one(ui, p.left or p, a, tr, fresh_on, x, bottom - bw * 0.515, bw, h, "") -- (its line tells about the cooler, that is right below)
+        local c = p.right or p
+        draw_one(ui, c, a, tr, fresh_on, x, bottom, bw, h, c.foot)
+    else
+        local bw = math.min(h * 0.74, w * 0.9)
+        draw_one(ui, p, a, tr, fresh_on, (w - bw) / 2, h * 0.975, bw, h, p.foot)
+    end
+end
 
 return Text

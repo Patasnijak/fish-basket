@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.1 – 2026-12-27
+
+- **Fixed:** in a crowded reef (about 90 fish around you) the mod could miss the fish you had just hit with the harpoon: no rope, no button, and the spear counted as lost
+- **Fixed:** when a big fish took two spears, you got only one of them back
+- **Fixed:** thin fish like the moray could weigh less than their kind ever does when you harpooned them
+- **Real photos of all 49 fish** in the picture of your basket and cooler
+- Two parts of the script moved into the **new file `Patasnijak_FishBasket_parts.luau`**. It belongs into `scripts\lib`; the installer puts it there. If it is missing, the mod tells you in the game
+- Tested with VISE 1.1.0 on Larp More Better 0.8.1
+
 ## 1.7.0 – 2026-12-27
 
 - **Freshness:** a fish just caught pays 20 % more, an old one less, and after 5 hours of play in the basket it is rotten. In the cooler everything takes 8 times as long, and grilled fish keep 4 times as long. Rotten fish can't be sold or eaten; throw them away in the menu. Settings: `FRESH` (`on = false` turns it off)

@@ -1,12 +1,18 @@
 {
   "id": "fish-basket",
   "name": "Fish Basket",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "files": [
     {
       "source": "Patasnijak_FishBasket_text.luau",
       "folder": "scripts/lib",
       "name": "Patasnijak_FishBasket_text.luau",
+      "old_names": []
+    },
+    {
+      "source": "Patasnijak_FishBasket_parts.luau",
+      "folder": "scripts/lib",
+      "name": "Patasnijak_FishBasket_parts.luau",
       "old_names": []
     },
     {

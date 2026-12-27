@@ -17,6 +17,7 @@ In the base game you can only throw your catch back. Fish Basket lets you keep i
 - **Freshness:** A fish just caught pays **20 % more**. After half an hour of play it is down to the normal price, after 2 hours it loses value, and after **5 hours** in the basket it is rotten: nobody buys it and you can't eat it. In the **cooler** all of this takes **8 times as long** (40 hours). **Grilled** fish count as fresh again and keep 4 times as long. Only the time you play counts. The mod tells you when a fish in your basket starts to lose value; rotten fish can be thrown away in the menu. Don't like it? `on = false` in `FRESH`.
 - **Harpoon fishing:** A fish you hit with the harpoon now hangs on a **rope**. Press **✕ / A** (keyboard **E**) and it's pulled in, together with the spear, into your basket or cooler. Press **◯ / B** (**Q**) to let it go and get the spear back. The rope is 12 m long: swim away and the fish is dragged along. It works under water and from a boat.
 - **With or without the rope:** Each time you put on the diving gear, two buttons ask: **✕ / A** (**Y**) = with rope, **◯ / B** (**N**) = without. Without it you swim to the fish and take it yourself; the spear comes back with it.
+- **Big fish take more than one spear:** A swordfish, a sailfish or a goliath grouper needs two hits. The spears come back once you take the fish.
 - **Weight by size:** A harpooned fish weighs what its size suggests, and about 1 in 15 is an extra heavy trophy.
 - **Find your spears:** Missed? Press **L3 + R3** (focus) and a light blue spear with the distance shows where it landed. Without the rope, the fish your spear is stuck in is marked too.
 - **Cooler box for a big catch:** Once the basket is full, a cooler appears on the ground behind you and further catches go into it (20 fish). A second button at your catch (**△ / Y**) puts the fish straight into the cooler; if there is none yet, it is set up behind you. (Not while the cooler is in your car or full.) The cooler stays where it is while you walk around and is saved with your story save. A marker on the map shows where it is.
@@ -128,7 +129,7 @@ The installer is a plain text PowerShell script (`Install-Patasnijak.ps1`) you c
    `Install-VISE.cmd /install "<folder that contains your runner .exe>"`
 2. **Copy `Patasnijak_FishBasket.luau`, `Patasnijak_FishBasket_glow.png`, `Patasnijak_FishBasket_cross.png`, `Patasnijak_FishBasket_circle.png` and `Patasnijak_FishBasket_button.png`** into the **`scripts`** folder next to your runner's .exe. Put them directly in `scripts`, not in `scripts\lib`. With PlayStation button prompts set in your runner, copy `Patasnijak_FishBasket_ps.png` too, then the buttons show ✕ and ◯ instead of A and B.
    **Copy the whole folder `Patasnijak_FishBasket`** (the pictures of the basket, the cooler and the fish) into `scripts` too, so that you have `scripts\Patasnijak_FishBasket\basket.png`.
-   **Copy `Patasnijak_FishBasket_text.luau` into `scripts\lib`.** Without it the mod doesn't run and tells you so in the game. For PlayStation buttons put `Patasnijak_FishBasket_ps.luau` there too.
+   **Copy `Patasnijak_FishBasket_text.luau` and `Patasnijak_FishBasket_parts.luau` into `scripts\lib`.** Without them the mod doesn't run and tells you so in the game. For PlayStation buttons put `Patasnijak_FishBasket_ps.luau` there too.
 3. **VODKA or frame generation:** add `frame_gen_compat = off` under `[vise]` in `vise.ini` next to your runner's .exe, or the buttons, the rope, the glowing lure, the fire and the smoke stay invisible.
 4. **Optional: copy `Patasnijak_FishScale.asi`** into the **`plugins`** folder next to your runner's .exe (the game must be closed for this).
 5. **Start the game** and load your save. Press L1 + D-pad down (or Page Down). You should see the empty basket with "Empty (0/6)". With the plugin, `vise.log` also shows `fish_scale: 1.3.0 ready: weight on, line on, lure on`.
@@ -154,7 +155,9 @@ Tip: In Windows Explorer, turn on *View → File name extensions*. The file must
 
 > **AmericasLauncher and VODKA:** a VODKA update can empty the `scripts` folder, and Fish Basket is then gone. Copy your `scripts` folder before you update VODKA and put everything back afterwards. No copy? Install VISE again, then run `Install-Patasnijak.cmd`. Please don't save your game before the mod is back, or the fish in your basket and cooler are lost.
 
-**From 1.6.3 or older:** run the installer. By hand: replace `Patasnijak_FishBasket.luau`, replace `Patasnijak_FishBasket_text.luau` in `scripts\lib`, and copy the new folder `Patasnijak_FishBasket` with the pictures into `scripts`. Fish you already have count as fresh. The installer keeps your basket and spots, but if you changed settings in the file, set them again.
+**From 1.7.0:** run the installer. By hand: replace `Patasnijak_FishBasket.luau`, copy `Patasnijak_FishBasket_text.luau` **and the new `Patasnijak_FishBasket_parts.luau`** into `scripts\lib`, and replace the folder `Patasnijak_FishBasket` with the new pictures. If you changed settings in the file, set them again.
+
+**From 1.6.3 or older:** run the installer. By hand: also copy the new `Patasnijak_FishBasket_parts.luau` into `scripts\lib`, replace `Patasnijak_FishBasket.luau`, replace `Patasnijak_FishBasket_text.luau` in `scripts\lib`, and copy the new folder `Patasnijak_FishBasket` with the pictures into `scripts`. Fish you already have count as fresh. The installer keeps your basket and spots, but if you changed settings in the file, set them again.
 
 **From 1.6.2 or older:** run the installer. By hand: replace `Patasnijak_FishBasket.luau` **and** copy the new `Patasnijak_FishBasket_text.luau` into `scripts\lib`. From now on always replace both.
 
@@ -168,7 +171,7 @@ Tip: In Windows Explorer, turn on *View → File name extensions*. The file must
 
 **From 1.2 or older:** the files have new names (`fish_basket.luau` → `Patasnijak_FishBasket.luau`, `fish_scale.asi` → `Patasnijak_FishScale.asi`). The installer removes the old files and moves your own spots over by itself. By hand: delete the old files and copy the new ones; to keep your own spots, rename `scripts\.data\fish_basket.json` to `Patasnijak_FishBasket.json`. Your basket is in your save and stays either way.
 
-Run `Install-Patasnijak.cmd` from the new download and choose **1**. It replaces only what changed and keeps your basket and your own spots. Or by hand: replace `Patasnijak_FishBasket_text.luau` in `scripts\lib` and `Patasnijak_FishBasket.luau` in `scripts` with the new versions. You can even do this while the game is running, since VISE reloads the file automatically. Your basket is kept because it lives in your save. To update `Patasnijak_FishScale.asi`, close the game first and replace it in `plugins`.
+Run `Install-Patasnijak.cmd` from the new download and choose **1**. It replaces only what changed and keeps your basket and your own spots. Or by hand: replace `Patasnijak_FishBasket_text.luau` and `Patasnijak_FishBasket_parts.luau` in `scripts\lib` and `Patasnijak_FishBasket.luau` in `scripts` with the new versions. You can even do this while the game is running, since VISE reloads the file automatically. Your basket is kept because it lives in your save. To update `Patasnijak_FishScale.asi`, close the game first and replace it in `plugins`.
 
 ## Uninstalling
 
@@ -226,13 +229,13 @@ Save the file and VISE reloads it.
 
 All lines from this mod in `vise.log` (next to your runner's .exe) start with `fish_basket:`. When you report a bug, please include those lines.
 
-- **No `fish_basket: Fish Basket 1.7.0 ready` line:** The file is in the wrong folder or has the wrong name, or VISE's Luau loader isn't installed.
+- **No `fish_basket: Fish Basket 1.7.1 ready` line:** The file is in the wrong folder or has the wrong name, or VISE's Luau loader isn't installed.
 - **The basket or the fish are missing in the picture (just a dark box with text):** The folder `Patasnijak_FishBasket` with the pictures isn't in `scripts`. Run the installer again.
 - **No cooler appears:** It comes by itself once the basket is full (6 fish), or set it up in the basket menu. `vise.log` says why (`fish_basket: cooler: …`).
 - **Where is my cooler?** After loading a save it stands where it stood when you saved. Look for "Your cooler" on the map.
 - **The cooler doesn't open:** Jason needs free hands, put the fishing rod (or weapon) away. While your line is in the water there is no prompt at the cooler.
 - **"D-pad right" does nothing at the trunk:** The trunk or tailgate must be open and you must stand at its rear edge. A line at the bottom of the screen shows when you're close enough.
-- **"Patasnijak_FishBasket_text.luau is missing" (or "is from another version"):** Run the installer again, or copy that file from the same download into `scripts\lib`.
+- **"Patasnijak_FishBasket_text.luau is missing" or "Patasnijak_FishBasket_parts.luau is missing" (or "is from another version"):** Run the installer again, or copy that file from the same download into `scripts\lib`.
 - **The lure doesn't glow:** `Patasnijak_FishBasket_glow.png` must be in `scripts` next to `Patasnijak_FishBasket.luau`, and `Patasnijak_FishScale.asi` must be 1.3.0 or newer. With frame generation see *Known limitations*. The dot only shows while the lure is in the water and at least 4 m away.
 - **No fire or smoke in the grill, or no button to turn the fish:** VISE may not draw. Run the installer again and say yes to the `vise.ini` question, or see *Known limitations*.
 - **No button at the fish, or no rope:** VISE may not draw. Run the installer again and say yes to the `vise.ini` question, or see *Known limitations*.
@@ -240,7 +243,7 @@ All lines from this mod in `vise.log` (next to your runner's .exe) start with `f
 - **The buttons show A, but I play with a PlayStation controller:** VODKA reports every controller as an Xbox one. Set the button prompts to PlayStation in VODKA and run the installer again, or set `TURN_BUTTON = "X"`.
 - **Weights still say "(estimated)" in the log:** `Patasnijak_FishScale.asi` isn't in `plugins`, or `vise.log` shows `fish_scale: no hook on …` (another plugin hooks the same functions).
 
-The script leaves out most inner comments, because VISE loads files up to 256 KB. A fully commented copy is in [`source`](source).
+The script is in three files with all their comments: `Patasnijak_FishBasket.luau`, and `Patasnijak_FishBasket_parts.luau` (drawing and harpoon) and `Patasnijak_FishBasket_text.luau` (texts and fish) in `lib`.
 
 ## Changelog
 
@@ -250,7 +253,7 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 - **Mod, plugin and installer:** Patasnijak
 - **[BryanCisf](https://github.com/BryanCisf30):** Spanish translation, the menu fix (found and first solved), and the ideas for 1.7: freshness, moving fish between basket and cooler, and showing what's in the cooler. Thank you!
-- **Pictures of the fish:** cut out of photos taken in the game; the others, the basket and the cooler are painted for this mod.
+- **Pictures of the fish:** all 49 are cut out of photos taken in the game. The basket and the cooler are painted for this mod.
 - **[VISE](https://github.com/letilav0/VISE)** by letilav0 and contributors. This mod wouldn't exist without it.
 
 ## License

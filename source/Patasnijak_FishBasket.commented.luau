@@ -1,5 +1,5 @@
 --!strict
--- Fish Basket (Fischkorb) 1.6.2 by Patasnijak - a Luau mod for VISE 0.7.1+, GTA VI 1.0.2.1
+-- Fish Basket (Fischkorb) 1.6.3 by Patasnijak - a Luau mod for VISE 0.7.1+, GTA VI 1.0.2.1
 -- Keep the fish you catch, grill and eat them, or sell them at fish buyers.
 --
 -- How it works in game:
@@ -69,15 +69,40 @@
 --   VISE menu in its controller settings.
 --
 -- Needs scripts/lib/ from the VISE bundle (game_ui.luau, prompt_helpers.luau,
--- list_menu_helpers.luau) next to this script.
+-- list_menu_helpers.luau) and this mod's own Patasnijak_FishBasket_text.luau in there.
 
 local GameUI = require("game_ui")
+local VERSION = "1.6.3"
+
+-- Every text is in its own file (scripts/lib). Without it, or with one from another
+-- version, the mod says so in the game instead of just not working.
+local TEXT: any
+do
+    local found, text = pcall(require, "Patasnijak_FishBasket_text")
+    local why = if not found or type(text) ~= "table" then "is missing"
+        elseif text.version ~= VERSION then "is from another version" else nil
+    if why then
+        vise.log("fish_basket: scripts/lib/Patasnijak_FishBasket_text.luau " .. why .. ", the mod stays off")
+        local shown, waited = 0, 0.0
+        vise.on_tick(function(dt: number)
+            waited += dt
+            if shown < 3 and waited >= 10 then
+                waited = 0
+                local ok = GameUI.hint("Fish Basket " .. VERSION, "Patasnijak_FishBasket_text.luau " .. why
+                    .. ". Run the installer again, or copy the file into scripts/lib.", 8)
+                if type(ok) == "number" then shown += 1 end
+            end
+        end)
+        return
+    end
+    TEXT = text
+end
 
 -- ============================================================================
 -- SETTINGS
 -- ============================================================================
 
-local LANGUAGE = "auto"         -- "auto" = like the game, "en" = English, "de" = Deutsch
+local LANGUAGE = "auto"         -- "auto" = like the game, "en" = English, "de" = Deutsch, "es" = Español
 local KEY_KEEP = "B" -- K is already the camera in vise-mnk
 -- (VODKA uses F5 to F11 itself, so this mod stays away from the F keys)
 local KEY_BASKET = "PAGEDOWN"
@@ -334,181 +359,18 @@ local SPECIES: { Species } = {
 -- ============================================================================
 
 -- In-game texts. The hint box takes no line breaks; keep menu rows short.
-local STRINGS: { [string]: { en: string, de: string } } = {
-    mod_name = { en = "Fish Basket", de = "Fischkorb" },
-    oz = { en = "%d oz", de = "%d Unze(n)" },
-    lb_oz = { en = "%d lb %d oz", de = "%d Pfund %d Unze(n)" },
-    grilled_name = { en = "%s (grilled)", de = "%s (gebraten)" },
-    trophy_tag = { en = " (trophy!)", de = " (Trophäe!)" },
-    trophy_short = { en = " (trophy)", de = " (Trophäe)" },
-    full_title = { en = "Basket full", de = "Fischkorb voll" },
-    full_body = { en = "Only %d fish fit in. Sell some first.", de = "Es passen nur %d Fische hinein. Verkauf zuerst welche." },
-    kept_title = { en = "Fish kept", de = "Fisch behalten" },
-    spear_cooler_full = { en = "Basket and cooler are full. Let the fish go to get your spear back.", de = "Korb und Kühlbox sind voll. Lass den Fisch los, dann kommt der Pfeil zurück." },
-    spear_cooler_away = { en = "The basket is full and your cooler is in the car. Let the fish go to get your spear back.", de = "Der Korb ist voll und deine Kühlbox ist im Auto. Lass den Fisch los, dann kommt der Pfeil zurück." },
-    cooler_in_boat = { en = "Your cooler with %d fish is on the boat.", de = "Deine Kühlbox mit %d Fischen steht im Boot." },
-    spear_cooler_wait = { en = "Your cooler with %d fish comes once you are on land.", de = "Deine Kühlbox mit %d Fischen kommt, sobald du an Land bist." },
-    spear_cooler_new = { en = "Your cooler with %d fish stands next to you.", de = "Deine Kühlbox mit %d Fischen steht bei dir." },
-    in_basket = { en = " · In basket: %d/%d", de = " · Im Korb: %d/%d" },
-    keep_label = { en = "Keep", de = "Behalten" }, -- beside the button over a catch
-    prompt_keep = { en = "KEEP FISH", de = "FISCH BEHALTEN" },
-    how_keep_pad = { en = "Interact or L1 + D-pad down", de = "Interagieren oder L1 + Steuerkreuz unten" },
-    how_keep_key = { en = "Interact or %s", de = "Interagieren oder %s" },
-    catch_body = { en = "%s: %s to keep it.", de = "%s: %s, um ihn zu behalten." },
-    wallet = { en = "Wallet: $%d", de = "Portemonnaie: $%d" },
-    wallet_unknown = { en = "Wallet: ?", de = "Portemonnaie: ?" },
-    own_sell = { en = "Your fish buyer", de = "Eigene Verkaufsstelle" },
-    own_cook = { en = "Your grill spot", de = "Eigener Grillplatz" },
-    shop_title = { en = "Fish buyer", de = "Fischhändler" },
-    nothing_to_sell = { en = "Nothing to sell.", de = "Nichts zu verkaufen." },
-    pay_failed = { en = "Payment failed right now. Try again in a moment.", de = "Bezahlung ging gerade nicht. Versuch es gleich nochmal." },
-    sold_body = { en = "%s: sold %d fish for $%d. Wallet: $%d · Left: %d", de = "%s: %d Fisch(e) für $%d verkauft. Portemonnaie: $%d · Übrig: %d" },
-    more_after = { en = " (%d more after that)", de = " (%d weitere danach)" },
-    which_sell = { en = "Which fish do you want to sell?", de = "Welchen Fisch verkaufen?" },
-    done = { en = "Done", de = "Fertig" },
-    what_single = { en = "Single", de = "Einzeln" },
-    what_all = { en = "All", de = "Alles" },
-    what_common = { en = "Common", de = "Gewöhnliche" },
-    sold_one = { en = "Sold %s for $%d", de = "%s für $%d verkauft" },
-    shop_empty = { en = "You have no fish on you. Come back when you have some.", de = "Du hast keine Fische dabei. Komm wieder, wenn du welche hast." },
-    shop_cooler_away = { en = "Your cooler is not here (%d fish). Bring it here.", de = "Deine Kühlbox steht nicht hier (%d Fische). Bring sie her." },
-    shop_cooler_in_car = { en = "Your cooler is in your car or boat (%d fish). Take it out and bring it here.", de = "Deine Kühlbox ist im Auto oder Boot (%d Fische). Hol sie raus und bring sie her." },
-    shop_no_cooler = { en = "You have no cooler with fish on you.", de = "Du hast keine Kühlbox mit Fischen dabei." },
-    shop_basket_empty = { en = "There are no raw fish in your basket.", de = "Im Korb sind keine rohen Fische." },
-    shop_stealth = { en = "Nobody saw you: pays %d%% more! ", de = "Niemand hat dich gesehen: zahlt %d %% mehr! " },
-    stealth_lost = { en = "You've been noticed: Palmer now pays only +%d%%", de = "Du bist aufgeflogen: Palmer zahlt nur noch +%d %%" },
-    shop_bonus = { en = "Pays %d%% more here. ", de = "Zahlt hier %d %% mehr. " },
-    shop_from_body = { en = "Basket: %d raw fish ($%d). Cooler: %d fish ($%d). %s", de = "Korb: %d rohe Fische ($%d). Kühlbox: %d Fische ($%d). %s" },
-    row_from_basket = { en = "Sell from the basket", de = "Aus dem Korb verkaufen" },
-    row_from_cooler = { en = "Sell from the cooler", de = "Aus der Kühlbox verkaufen" },
-    row_from_both = { en = "Sell all (basket and cooler)", de = "Alles verkaufen (Korb und Kühlbox)" },
-    what_both = { en = "Basket and cooler", de = "Korb und Kühlbox" },
-    shop_only_grilled = { en = "We don't buy grilled fish. That's for eating!", de = "Gebratenen Fisch kaufen wir nicht an. Der ist zum Essen da!" },
-    shop_body = { en = "Raw fish: %d for $%d. Common ones: %d for $%d. %s", de = "Rohe Fische: %d für $%d. Davon gewöhnlich: %d für $%d. %s" },
-    row_pick = { en = "Choose single fish", de = "Einzeln auswählen" },
-    row_sell_all = { en = "Sell all", de = "Alles verkaufen" },
-    row_sell_common = { en = "Sell common only", de = "Nur gewöhnliche verkaufen" },
-    row_cancel = { en = "Cancel", de = "Abbrechen" },
-    x_closes = { en = " (X closes)", de = " (X schliesst)" },
-    no_fish = { en = "You have no fish on you.", de = "Du hast keine Fische dabei." },
-    all_grilled = { en = "Every fish in your basket is already grilled.", de = "Alle Fische im Korb sind schon gebraten." },
-    grill_body = { en = "Raw fish in basket: %d. Smallest: %s. Biggest: %s.", de = "Rohe Fische im Korb: %d. Kleinster: %s. Grösster: %s." },
-    row_grill_small = { en = "Grill the smallest", de = "Kleinsten Fisch grillen" },
-    row_grill_big = { en = "Grill the biggest", de = "Grössten Fisch grillen" },
-    row_grill_all = { en = "Grill all", de = "Alle grillen" },
-    grill_title = { en = "Grilling", de = "Grillen" },
-    cooler_put_down_first = { en = "Put the cooler down first.", de = "Stell zuerst die Kühlbox ab." },
-    cooler_rod_line = { en = "Put the fishing rod away to open the cooler.", de = "Steck die Angelrute weg, um die Kühlbox zu öffnen." },
-    cooler_hands_line = { en = "You need free hands to open the cooler.", de = "Du brauchst freie Hände, um die Kühlbox zu öffnen." },
-    grill_rod_away = { en = "Put the fishing rod away first.", de = "Steck zuerst die Angelrute weg." },
-    grill_started = { en = "%d fish on the grill (%d s).", de = "%d Fisch(e) auf dem Grill (%d s)." },
-    which_grill = { en = "Which fish do you want to grill?", de = "Welchen Fisch grillen?" },
-    grill_done = { en = "Done: %d fish grilled. L1 + D-pad left (or %s) to eat one.", de = "Fertig: %d Fisch(e) gebraten. Mit L1 + Steuerkreuz links (oder %s) isst du einen." },
-    eat_title = { en = "Eating", de = "Essen" },
-    row_basket_eat = { en = "Eat a fish", de = "Fisch essen" },
-    row_basket_drop = { en = "Throw a fish away", de = "Fisch wegwerfen" },
-    row_close = { en = "Close", de = "Schliessen" },
-    which_eat = { en = "Which fish do you want to eat?", de = "Welchen Fisch essen?" },
-    which_drop = { en = "Which fish do you want to throw away?", de = "Welchen Fisch wegwerfen?" },
-    dropped = { en = "%s thrown away.", de = "%s weggeworfen." },
-    on_foot_only = { en = "You can only eat on foot.", de = "Das geht nur zu Fuss." },
-    full_health = { en = "Your health is full. Save the fish for later.", de = "Du bist bei voller Lebensenergie. Heb dir den Fisch auf." },
-    raw_title = { en = "Only raw fish", de = "Nur roher Fisch" },
-    raw_confirm = { en = "Press again to eat %s raw. You'll probably feel sick.", de = "Nochmal drücken, um %s roh zu essen. Dir wird wahrscheinlich übel." },
-    yum_title = { en = "Delicious!", de = "Lecker!" },
-    ate_grilled = { en = "Ate %s: +%d %% health.", de = "%s gegessen: +%d %% Lebensenergie." },
-    ate_raw_title = { en = "Eaten raw", de = "Roh gegessen" },
-    ate_raw = { en = "%s: +%d %% health. Hm, that tasted odd …", de = "%s: +%d %% Lebensenergie. Hm, schmeckt komisch …" },
-    grill_cancelled = { en = "Grilling cancelled", de = "Grillen abgebrochen" },
-    eat_cancelled = { en = "Eating cancelled", de = "Essen abgebrochen" },
-    not_on_foot = { en = "You're no longer on foot.", de = "Du bist nicht mehr zu Fuss." },
-    walked_from_grill = { en = "You walked away from the grill.", de = "Du bist vom Grill weggelaufen." },
-    walked_away = { en = "You walked away.", de = "Du bist weggelaufen." },
-    sick_title = { en = "You feel sick …", de = "Dir ist übel …" },
-    sick_body = { en = "That raw fish was not a good idea.", de = "Der rohe Fisch war keine gute Idee." },
-    better_title = { en = "Feeling better", de = "Geht wieder" },
-    better_body = { en = "The nausea is gone. Grill it next time!", de = "Die Übelkeit ist vorbei. Nächstes Mal lieber grillen!" },
-    prompt_grill = { en = "START GRILL", de = "GRILL STARTEN" },
-    prompt_sell = { en = "SELL FISH", de = "FISCH VERKAUFEN" },
-    blip_grill = { en = "Grill spot", de = "Grillplatz" },
-    blip_cooler = { en = "Your cooler", de = "Deine Kühlbox" },
-    blip_shop = { en = "Fish buyer", de = "Fischhändler" },
-    blip_guarded = { en = "Fish buyer (guarded, pays +%d%%, unseen +%d%%)", de = "Fischhändler (bewacht, zahlt +%d %%, ungesehen +%d %%)" },
-    own_title = { en = "Your own spot", de = "Eigener Ort" },
-    own_body = { en = "What should be here?", de = "Was soll hier sein?" },
-    row_own_sell = { en = "Fish buyer here", de = "Verkaufsstelle hier" },
-    row_own_grill = { en = "Grill spot here", de = "Grillplatz hier" },
-    row_grill_here = { en = "Grill here (just now)", de = "Hier grillen (nur jetzt)" },
-    temp_grill = { en = "Grill", de = "Grill" },
-    own_grill_added = { en = "You can grill fish here now.", de = "Hier kannst du jetzt Fische grillen." },
-    grill_too_close = { en = "The next grill (%s) is only %d m away. A new grill spot needs %d m.", de = "Der nächste Grill (%s) ist nur %d m entfernt. Ein neuer Grillplatz braucht %d m Abstand." },
-    own_sell_added = { en = "You can sell fish here now.", de = "Hier kannst du jetzt Fische verkaufen." },
-    own_here_sell = { en = "Your own fish buyer is here.", de = "Hier ist deine eigene Verkaufsstelle." },
-    own_here_grill = { en = "Your own grill spot is here.", de = "Hier ist dein eigener Grillplatz." },
-    row_own_remove = { en = "Remove this spot", de = "Diesen Ort entfernen" },
-    own_sell_removed = { en = "Your fish buyer here was removed.", de = "Deine Verkaufsstelle hier wurde entfernt." },
-    own_grill_removed = { en = "Your grill spot here was removed.", de = "Dein Grillplatz hier wurde entfernt." },
-    own_removed = { en = "Your own fish buyers and grill spots were removed.", de = "Eigene Verkaufsstellen und Grillplätze gelöscht." },
-    basket_empty = { en = "Empty (0/%d). Earned so far: $%d", de = "Leer (0/%d). Insgesamt verdient: $%d" },
-    basket_title = { en = "Fish Basket %d/%d · Value $%d", de = "Fischkorb %d/%d · Wert $%d" },
-    cooler_prompt = { en = "TAKE COOLER", de = "KÜHLBOX MITNEHMEN" },
-    cooler_put_prompt = { en = "INTO THE COOLER", de = "IN DIE KÜHLBOX" },
-    basket_put_prompt = { en = "INTO THE BASKET", de = "IN DEN KORB" },
-    draw_title = { en = "Fish Basket: drawing is off", de = "Fish Basket: Zeichnen ist aus" },
-    draw_off = { en = "Glowing lure, grill fire and smoke can't be shown. Close the game, run the Fish Basket installer, or add to vise.ini under [vise]: frame_gen_compat = off", de = "Leuchtköder, Grillfeuer und Rauch werden nicht angezeigt. Spiel beenden und den Fish-Basket-Installer starten, oder in vise.ini unter [vise]: frame_gen_compat = off" },
-    draw_no_file = { en = "A picture is missing in the scripts folder: %s. Copy it there or run the installer again.", de = "Im scripts-Ordner fehlt ein Bild: %s. Kopiere es dorthin oder starte den Installer nochmals." },
-    first_catch = { en = "%s is in your basket (%d of %d). Once it's full, a cooler appears behind you.", de = "%s ist im Korb (%d von %d). Ist er voll, erscheint hinter dir eine Kühlbox." },
-    cooler_started = { en = "Basket full (%d). Further catches go into the cooler.", de = "Korb voll (%d). Weitere Fänge kommen in die Kühlbox." },
-    cooler_catch = { en = "%s: Circle to throw it back.", de = "%s: Kreis zum Zurückwerfen." },
-    cooler_title = { en = "Cooler", de = "Kühlbox" },
-    cooler_in = { en = "%s · In the cooler: %d/%d", de = "%s · In der Kühlbox: %d/%d" },
-    cooler_full = { en = "The cooler is full (%d fish). This one won't end up on the grill today, throw it back.", de = "Die Kühlbox ist voll (%d Fische). Dieser landet heute nicht auf dem Grill, wirf ihn zurück." },
-    cooler_taken = { en = "%d fish from the cooler are now in your basket (%d/%d).", de = "%d Fische aus der Kühlbox sind jetzt im Korb (%d/%d)." },
-    cooler_left = { en = "%d fish from the cooler are in your basket; %d did not fit and stay in the box.", de = "%d Fische aus der Kühlbox sind im Korb; %d passten nicht hinein und bleiben in der Box." },
-    cooler_moved = { en = "Your cooler from before: %d fish went into the basket.", de = "Deine Kühlbox von vorhin: %d Fische sind in den Korb gekommen." },
-    cooler_count = { en = " · Cooler: %d", de = " · Kühlbox: %d" },
-    cooler_carry_prompt = { en = "CARRY COOLER", de = "KÜHLBOX TRAGEN" },
-    cooler_prompt_menu = { en = "COOLER", de = "KÜHLBOX" },
-    cooler_menu_body = { en = "In the cooler: %d fish. Basket: %d of %d.", de = "In der Kühlbox: %d Fische. Im Korb: %d von %d." },
-    row_cooler_carry = { en = "Carry the cooler", de = "Kühlbox tragen" },
-    row_cooler_take_fish = { en = "Fish into the basket", de = "Fische in den Korb" },
-    cooler_load_prompt = { en = "LOAD COOLER", de = "KÜHLBOX EINLADEN" },
-    cooler_unload_prompt = { en = "TAKE OUT COOLER", de = "KÜHLBOX HERAUSNEHMEN" },
-    spear_mark = { en = "Spear", de = "Pfeil" }, -- where a lost one lies
-    loose_label = { en = "Let go", de = "Loslassen" }, -- the second button there
-    rope_yes = { en = "With rope", de = "Mit Seil" }, -- the two buttons after putting on the diving gear
-    rope_no = { en = "Without rope", de = "Ohne Seil" },
-    rope_ask = { en = "Harpoon", de = "Harpune" },
-    rope_ask_text = { en = "Cross / A (Y): with rope. Circle / B (N): without rope.", de = "Kreuz / A (Y): mit Seil. Kreis / B (N): ohne Seil." },
-    spear_label = { en = "Take fish", de = "Fisch einholen" }, -- beside the button over a speared fish
-    turn_label = { en = "Turn over", de = "Wenden" }, -- beside the button over the grill
-    turn_line = { en = "Cross (or E): turn the fish over", de = "X (oder E): Fisch wenden" },
-    turn_lines = { en = "Cross (or E): turn the fish over", de = "X (oder E): Fische wenden" },
-    trunk_load_line = { en = "D-pad right (or Delete): load the cooler", de = "Steuerkreuz rechts (oder Entf): Kühlbox einladen" },
-    trunk_unload_line = { en = "D-pad right (or Delete): take out the cooler", de = "Steuerkreuz rechts (oder Entf): Kühlbox herausnehmen" },
-    cooler_no_trunk = { en = "This car has no trunk for the cooler.", de = "Dieses Auto hat keinen Kofferraum für die Kühlbox." },
-    cooler_car_gone = { en = "The car or boat with your cooler is gone. The cooler (%d fish) is now next to you.", de = "Das Auto oder Boot mit deiner Kühlbox ist weg. Die Kühlbox (%d Fische) steht jetzt bei dir." },
-    cooler_to_basket = { en = "%d fish from the cooler went into the basket.", de = "%d Fische aus der Kühlbox sind in den Korb gekommen." },
-    cooler_car_catch = { en = "Your cooler is in the car: %s went into the basket.", de = "Deine Kühlbox ist im Auto: %s ist in den Korb gekommen." },
-    line_tight = { en = "Line is tight! Stop reeling until the fish calms down.", de = "Schnur spannt! Hör auf einzuholen, bis sich der Fisch beruhigt." },
-    bar_ok = { en = "Line", de = "Schnur" },
-    bar_careful = { en = "Careful!", de = "Vorsicht!" },
-    bar_stop = { en = "Let go!", de = "Loslassen!" },
-    bar_snapped = { en = "Line snapped! The fish got away.", de = "Schnur gerissen! Der Fisch ist weg." },
-    line_snapped = { en = "Line snapped! The fish got away. Reel in and try again.", de = "Schnur gerissen! Der Fisch ist weg. Schnur einholen und nochmal versuchen." },
-}
 
 -- What the mod uses right now. With "auto" these follow the game's settings
 -- (read every few seconds, see refresh_game_settings); until then English / lb.
-local current_lang = if LANGUAGE == "de" then "de" else "en"
+local current_lang = if LANGUAGE == "de" or LANGUAGE == "es" then LANGUAGE else "en"
 local current_unit = if WEIGHT_UNIT == "kg" then "kg" else "lb"
 
 local function tr(key: string, ...: any): string
-    local entry = STRINGS[key]
+    local entry = TEXT.strings[key]
     if entry == nil then
         return key
     end
-    local text = if current_lang == "de" then entry.de else entry.en
+    local text = entry[current_lang] or entry.en
     if select("#", ...) == 0 then
         return text
     end
@@ -516,15 +378,14 @@ local function tr(key: string, ...: any): string
 end
 
 local function species_name(s: Species): string
-    return if current_lang == "de" then s.name else s.en
+    return if current_lang == "de" then s.name elseif current_lang == "es" then TEXT.fish_es[s.key] or s.en else s.en
 end
 
 local function rarity_name(r: number): string
     local entry = RARITY[r]
-    return if current_lang == "de" then entry.name else entry.en
+    return if current_lang == "de" then entry.name elseif current_lang == "es" then TEXT.rarity_es[r] else entry.en
 end
 
-local VERSION = "1.6.2"
 local SAVE_NAME = "Fischkorb"
 local STORAGE_KEY = "fischkorb"
 local STORAGE_SHOPS = "fischkorb_spots"
@@ -610,7 +471,103 @@ type AskOpts = { title: string?, body: string?, options: { any }, on_select: (nu
 local ask: (AskOpts) -> (boolean, string?)
 local update_pending_menu: (number) -> ()
 local menu_waiting: () -> boolean
+local close_menu: () -> ()
+local update_menu: (number) -> ()
 do
+-- The game doesn't tell which row is highlighted, so the presses are counted. VISE's own list
+-- only asked the game's controls: when it missed a quick press, "Sell all" was highlighted and
+-- the row above it ran. This one also reads the controller and the keyboard themselves, and
+-- keeps putting the game's highlight on the counted row, so what you see is what you get.
+-- (Found and first solved by BryanCisf.)
+local List = require("list_menu_helpers")
+local MENU_CONTROLS, MENU_PAD, MENU_KEYS = {}, { "DPAD_UP", "DPAD_DOWN", "A", "B" }, { "UP", "DOWN", "RETURN", "BACK" }
+for i, name in { "UP", "DOWN", "ACCEPT", "CANCEL" } do
+    MENU_CONTROLS[i] = vise.joaat("INPUT_GAME_MENU_" .. name)
+end
+local open_list: AskOpts? = nil
+local list_row = 1
+local list_quiet = 0 -- ticks until the highlight is set again
+local list_down: { boolean } = {}
+local list_raw = { 0, 0, 0, 0 }
+local list_t = 0.0
+
+local function read_menu_buttons(): { boolean }
+    local input = vise.input
+    local stick = input.pad_axis("LY") or 0
+    local down = {}
+    for i, control in MENU_CONTROLS do
+        local ok, held = pcall(vise.native.call, "PAD::IS_CONTROL_PRESSED", "i32,u32->b", 0, control)
+        local raw = input.pad_is_down(MENU_PAD[i]) or input.is_down(MENU_KEYS[i])
+            or (i == 1 and stick > 0.6) or (i == 2 and stick < -0.6)
+        if raw then
+            list_raw[i] = list_t + 0.12 -- the game's control comes a little later: still the same press
+        end
+        down[i] = raw or (ok and held == true and list_t >= list_raw[i])
+    end
+    return down
+end
+
+local function open_own_list(opts: AskOpts): (boolean, string?)
+    local ok, err = List.open(opts.options)
+    if not ok then
+        return false, err
+    end
+    open_list, list_row, list_quiet, list_down = opts, 1, 5, read_menu_buttons()
+    return true, nil
+end
+
+close_menu = function()
+    open_list = nil
+    GameUI.close_menu()
+end
+
+update_menu = function(dt: number)
+    list_t += dt
+    local opts = open_list
+    if opts == nil or not List.is_open() then
+        open_list = nil
+        GameUI.update()
+        return
+    end
+    local before, down = list_down, read_menu_buttons()
+    list_down = down
+    local function pressed(i: number): boolean
+        return down[i] and not before[i]
+    end
+    local step = (if pressed(2) then 1 else 0) - (if pressed(1) then 1 else 0)
+    if step ~= 0 then
+        list_row = (list_row - 1 + step) % #opts.options + 1 -- the game wraps too
+        list_quiet = 15
+    end
+    if pressed(4) or (pressed(3) and List.is_enabled(list_row)) then
+        close_menu()
+        local ok, why = true, nil :: any
+        if pressed(4) then
+            if opts.on_cancel then
+                ok, why = pcall(opts.on_cancel)
+            end
+        else
+            local row = opts.options[list_row]
+            log("menu: row " .. list_row .. " of " .. #opts.options)
+            ok, why = pcall(opts.on_select, list_row, if type(row) == "table" then row.text else row)
+        end
+        if not ok then
+            log("menu error: " .. tostring(why))
+        end
+        return
+    end
+    -- never while a direction is held: the game would move it twice
+    if down[1] or down[2] then
+        list_quiet = math.max(list_quiet, 5)
+        return
+    end
+    list_quiet -= 1
+    if list_quiet <= 0 then
+        list_quiet = 15
+        pcall(vise.native.call, "HUD::_SET_ENTITY_LIST_MENU_HIGHLIGHT", "i32->", list_row - 1)
+    end
+end
+
 local menu_t = 0.0
 local menu_event_t = -10.0
 local pending_menu: AskOpts? = nil
@@ -634,7 +591,7 @@ local function open_menu_now(opts: AskOpts): (boolean, string?)
     if MENU_INFO_BOX then
         return GameUI.ask(wrapped :: any)
     end
-    return GameUI.menu(wrapped.options, { on_select = wrapped.on_select, on_cancel = wrapped.on_cancel })
+    return open_own_list(wrapped)
 end
 
 ask = function(opts: AskOpts): (boolean, string?)
@@ -715,7 +672,7 @@ local function kg(grams: number): string
         then string.format("%.0f", grams / 1000)
         elseif grams >= 1000 then string.format("%.1f", grams / 1000)
         else string.format("%.2f", grams / 1000)
-    if current_lang == "de" then
+    if current_lang ~= "en" then
         text = (string.gsub(text, "%.", ","))
     end
     return text .. " kg"
@@ -1373,8 +1330,8 @@ local draw_wanted = 0.0 -- seconds
 local draw_wanted_at = -1.0
 local draw_told = false
 local hint_cleared = false
-local pic_drawn: { [string]: boolean } = {}
-local pic_failed: { [string]: number } = {}
+local GLOW_RINGS = { { 0.92, 0.004, 0.16, 0.12 }, { 0.84, 0.021, 0.16, 0.12 }, { 0.76, 0.043, 0.16, 0.12 }, { 0.68, 0.081, 0.16, 0.12 }, { 0.6, 0.131, 0.16, 0.12 }, { 0.53, 0.187, 0.16, 0.12 }, { 0.46, 0.251, 0.16, 0.12 }, { 0.4, 0.308, 0.16, 0.12 }, { 0.34, 0.375, 0.16, 0.12 }, { 0.29, 0.476, 0.17, 0.13 }, { 0.25, 0.721, 0.24, 0.2 }, { 0.21, 0.917, 0.33, 0.28 }, { 0.17, 1, 0.42, 0.37 }, { 0.13, 1, 0.56, 0.5 }, { 0.09, 1, 0.73, 0.66 }, { 0.05, 1, 0.85, 0.77 } } -- the picture of the glow as circles: size, strength, green, blue
+local pic_failed: { [string]: boolean } = {}
 
 local function want_drawing()
     if not hud_alive and draw_wanted_at ~= clock then
@@ -1383,12 +1340,20 @@ local function want_drawing()
     draw_wanted_at = clock
 end
 
-local function draw_pic(pic: string, x: number, y: number, w: number, h: number, r: number, g: number, b: number, a: number)
+-- a filled circle, d pixels wide
+local function disc(x: number, y: number, d: number, r: number, g: number, b: number, a: number)
+    vise.ui.draw_rect(x - d / 2, y - d / 2, d, d, r, g, b, a, d / 2)
+end
+
+local function draw_pic(pic: string, x: number, y: number, w: number, h: number, r: number, g: number, b: number, a: number): boolean
     if vise.ui.draw_image(pic, x, y, w, h, r, g, b, a) then
-        pic_drawn[pic] = true
-    elseif not pic_drawn[pic] then
-        pic_failed[pic] = (pic_failed[pic] or 0) + 1
+        return true
     end
+    if not pic_failed[pic] then
+        pic_failed[pic] = true
+        log("drawn without its picture: " .. pic) -- the file is missing, or VISE draws next to frame generation
+    end
+    return false
 end
 
 check_drawing = function()
@@ -1401,14 +1366,6 @@ check_drawing = function()
             hint_cleared = true
             if vise.storage.get("draw_hint") ~= nil then
                 vise.storage.set("draw_hint", nil)
-            end
-        end
-        for pic, n in pic_failed do
-            if n > 300 and not pic_drawn[pic] then
-                draw_told = true
-                log("WARNING: picture can't be drawn: " .. pic .. " (missing in the scripts folder?)")
-                notify(tr("draw_title"), tr("draw_no_file", pic), 4)
-                return
             end
         end
     elseif draw_wanted >= DRAW_WAIT then
@@ -1725,7 +1682,15 @@ pcall(vise.ui.on_hud, function()
         return
     end
     local size = glow_px * 2 -- core plus halo
-    draw_pic(GLOW_IMAGE, x * w - size / 2, glow_y * h - size / 2, size, size, 1, 1, 1, glow_a)
+    local gx, gy = x * w, glow_y * h
+    if not draw_pic(GLOW_IMAGE, gx - size / 2, gy - size / 2, size, size, 1, 1, 1, glow_a) then
+        local before = 0 -- each circle adds just what is missing to the strength at its edge
+        for _, c in GLOW_RINGS do
+            local all = c[2] * glow_a
+            disc(gx, gy, size * c[1], 1, c[3], c[4], if c[2] >= 1 then glow_a ^ 3 else 1 - (1 - all) / (1 - before))
+            before = math.min(all, 0.99)
+        end
+    end
 end)
 
 -- Fire on the grate, drawn like the lure's dot (no prop of the game brings its own flames,
@@ -1735,7 +1700,7 @@ end)
 -- The soft dot and the smoke are kept on the graphics card (a "canvas"), not drawn from
 -- files: VISE looks a file up on the disk each time it is drawn, and with hundreds of dots
 -- the game fell to 8 frames a second (Test 23).
-type Pic = { id: number?, pixels: buffer, size: number, failed: number }
+type Pic = { id: number?, pixels: buffer, size: number, failed: number, lobes: { { number } }? }
 local function new_pic(size: number, alpha: (number, number) -> number): Pic
     local px = buffer.create(size * size * 4)
     for y = 0, size - 1 do
@@ -1762,13 +1727,31 @@ local function ready_pic(p: Pic)
     end
 end
 
+local DOT_EDGE = { 245, 233, 221, 208, 196, 184, 173, 161, 150, 139, 129, 119, 109, 100, 91, 82, 74, 66, 58, 51, 44, 38, 32, 26, 21, 16, 12, 9, 5, 3, 1, 0, 0 } -- strength from the middle outwards
+local ONE_LOBE = { { 0.5, 0.5, 1, 1 } }
 local function paint(p: Pic, x: number, y: number, w: number, h: number, r: number, g: number, b: number, a: number)
     if p.id then
         p.failed = if vise.ui.canvas_draw(p.id, x, y, w, h, r, g, b, a) then 0 else p.failed + 1
+    else -- soft edges from a few see-through circles
+        for _, l in p.lobes or ONE_LOBE do
+            local lw, lh, la = l[3] * w, l[3] * h, math.min(l[4] * a, 1)
+            local cx, cy = x + l[1] * w, y + l[2] * h
+            local n = if p.lobes then 12 else math.clamp(lw // 3.2, 5, 20)
+            local before = 0
+            for i = 1, n do
+                local k = 1 - (i - 0.65) / n
+                local e = math.max(k - 0.5 / n, 0) * 32
+                local at = e // 1
+                local all = la * (DOT_EDGE[at + 1] + (DOT_EDGE[at + 2] - DOT_EDGE[at + 1]) * (e - at)) / 255
+                if all > before then
+                    vise.ui.draw_rect(cx - lw * k / 2, cy - lh * k / 2, lw * k, lh * k, r, g, b, 1 - (1 - all) / (1 - before), math.min(lw, lh) * k / 2)
+                    before = math.min(all, 0.99)
+                end
+            end
+        end
     end
 end
 
-local DOT_EDGE = { 245, 233, 221, 208, 196, 184, 173, 161, 150, 139, 129, 119, 109, 100, 91, 82, 74, 66, 58, 51, 44, 38, 32, 26, 21, 16, 12, 9, 5, 3, 1, 0, 0 } -- strength from the middle outwards
 local dot = new_pic(64, function(x, y)
     local r = math.sqrt((x - 31.5) ^ 2 + (y - 31.5) ^ 2)
     local i = math.floor(r)
@@ -2178,6 +2161,9 @@ local SMOKE_PICS = {
         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
     }),
 }
+-- without pictures: the same two clouds from eight soft spots each (x, y, size, strength)
+SMOKE_PICS[1].lobes = { { 0.53, 0.41, 0.78, 0.99 }, { 0.7, 0.64, 0.56, 0.18 }, { 0.19, 0.59, 0.56, 0.18 }, { 0.77, 0.38, 0.47, 0.19 }, { 0.47, 0.34, 0.34, 0.28 }, { 0.62, 0.2, 0.47, 0.15 }, { 0.83, 0.58, 0.38, 0.21 }, { 0.45, 0.66, 0.78, 0.2 } }
+SMOKE_PICS[2].lobes = { { 0.44, 0.52, 0.94, 0.44 }, { 0.61, 0.31, 0.53, 0.95 }, { 0.36, 0.55, 0.72, 0.44 }, { 0.62, 0.56, 0.69, 0.32 }, { 0.27, 0.48, 0.56, 0.39 }, { 0.48, 0.25, 0.41, 0.34 }, { 0.73, 0.36, 0.53, 0.45 }, { 0.5, 0.66, 0.91, 0.29 } }
 local SMOKE_PUFFS = 26
 local SMOKE_TIME = 4.5 -- seconds a wisp lasts
 local SMOKE_RISE = 0.95 -- metres it rises
@@ -2360,7 +2346,7 @@ local BUTTON_CROSS = "Patasnijak_FishBasket_cross.png"
 local BUTTON_EMPTY = "Patasnijak_FishBasket_button.png" -- for a letter
 local BUTTON_AT = { 0, 0, 1.17 } -- seen from the grill
 local PS_MARK = "Patasnijak_FishBasket_ps.png" -- there = PlayStation prompts are set
-local ps_mark = false
+local ps_mark = pcall(require, "Patasnijak_FishBasket_ps") -- (put into scripts/lib by the installer)
 local ps_looks = 0
 local button_at = -9.0 -- when it was last asked for
 local button_since = 0.0
@@ -2403,6 +2389,30 @@ local function text_px(x: number, y: number, text: string, px: number, r: number
     end
 end
 
+-- one button: Cross, Circle or a letter
+local function draw_knob(pic: string, letter: string?, x: number, y: number, size: number, a: number, px: number)
+    if not draw_pic(if letter then BUTTON_EMPTY else pic, x - size / 2, y - size / 2, size, size, 1, 1, 1, a) then
+        disc(x, y, size * 0.97, 0.04, 0.04, 0.04, a)
+        disc(x, y, size * 0.89, 0.96, 0.96, 0.96, a)
+        if letter then
+            -- (the letter follows below)
+        elseif pic == BUTTON_CROSS then
+            local d = size * 0.21
+            vise.ui.draw_line(x - d, y - d, x + d, y + d, 0.04, 0.04, 0.04, a, size * 0.11)
+            vise.ui.draw_line(x - d, y + d, x + d, y - d, 0.04, 0.04, 0.04, a, size * 0.11)
+            for i = 0, 3 do -- round ends
+                disc(x + (if i < 2 then d else -d), y + (if i % 2 == 0 then d else -d), size * 0.11, 0.04, 0.04, 0.04, a)
+            end
+        else
+            disc(x, y, size * 0.58, 0.04, 0.04, 0.04, a)
+            disc(x, y, size * 0.38, 0.96, 0.96, 0.96, a)
+        end
+    end
+    if letter then
+        text_px(x, y - px * 0.6, letter, px, 0.04, 0.04, 0.04, a, 2, 1)
+    end
+end
+
 local function draw_button(w: number, h: number)
     -- a few looks for the mark while the grill burns (nothing to see: almost clear, 1 pixel)
     if not ps_mark and ps_looks < 5 then
@@ -2424,11 +2434,8 @@ local function draw_button(w: number, h: number)
     local letter = if not pad then (if keys then keys.yes else TURN_KEYS.key)
         elseif TURN_BUTTON == "A" or (TURN_BUTTON ~= "X" and not ps_mark and vise.input.pad_type() == "xbox") then "A"
         else nil
-    draw_pic(if letter then BUTTON_EMPTY else BUTTON_CROSS, x - size / 2, y - size / 2, size, size, 1, 1, 1, a)
     local px = h * 0.024
-    if letter then
-        text_px(x, y - px * 0.6, letter, px, 0.04, 0.04, 0.04, a, 2, 1)
-    end
+    draw_knob(BUTTON_CROSS, letter, x, y, size, a, px)
     local label = button_label or tr("turn_label")
     local tx, ty = x + size * 0.68, y - px * 0.6
     text_px(tx + 1.5, ty + 1.5, label, px, 0, 0, 0, a * 0.8, 1, 0)
@@ -2436,10 +2443,7 @@ local function draw_button(w: number, h: number)
     if two and two.at == clock then
         local y2 = y + h * 0.055
         local mark = if not pad then (if keys then keys.no else SPEAR.loose.key) elseif letter == "A" then "B" else nil
-        draw_pic(if mark then BUTTON_EMPTY else "Patasnijak_FishBasket_circle.png", x - size / 2, y2 - size / 2, size, size, 1, 1, 1, a)
-        if mark then
-            text_px(x, y2 - px * 0.6, mark, px, 0.04, 0.04, 0.04, a, 2, 1)
-        end
+        draw_knob("Patasnijak_FishBasket_circle.png", mark, x, y2, size, a, px)
         text_px(tx + 1.5, y2 - px * 0.6 + 1.5, two.label, px, 0, 0, 0, a * 0.8, 1, 0)
         text_px(tx, y2 - px * 0.6, two.label, px, 1, 1, 1, a, 1, 0)
     end
@@ -2921,7 +2925,7 @@ cooler_leave_world = function()
     c.box, c.asked, c.wait = nil, false, 0
 end
 
-local cut_throw_at: number? = nil
+local cut = { at = nil :: number?, since = 0, ticks = 0, fish = nil :: string? } -- at = at the latest then
 
 -- Ends the catch screen the way "throw back" does: rod flag 32. The game then
 -- lets go of the fish, and update_cooler lays it into the box.
@@ -2930,7 +2934,7 @@ local function release_catch(ped: string)
     if ok and is_entity(rod) then
         call("OBJECT::_SET_FISHING_ROD_STATE_FLAGS", "h,i32,b->", rod, 32, true)
         if THROW_ANIM == "cut" then
-            cut_throw_at = clock + 0.15
+            cut.at, cut.since, cut.ticks = clock + 0.15, vise.perf.now_ms(), 0
         end
     else
         log("cooler: no rod found to end the catch screen")
@@ -3146,6 +3150,7 @@ local function into_cooler(ped: string)
     end_catch()
     -- the fish itself goes onto the ice; the oldest one leaves when too many lie there
     in_cooler[c.entity] = true
+    cut.fish = c.entity
     local hide = true -- the cooler is closed: every fish goes in out of sight
     local sh: Shown = { e = c.entity, slot = if hide then 1 else cb.next_slot % COOLER_SHOW, lay_at = nil,
         born = clock, dead = false, fails = 0, hide = hide }
@@ -3619,6 +3624,7 @@ update_carry = function(c: CoolerBox, ped: string, dt: number)
             call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", e, true, true)
             c.held = e
             c.mode = "carried"
+            car_saved_at = nil
             if c.take_from == "car" then
                 c.car, c.spot = nil, nil
                 save()
@@ -3665,6 +3671,12 @@ update_carry = function(c: CoolerBox, ped: string, dt: number)
         local x, y, z = coords(ped)
         if x then
             c.x, c.y, c.z = x, y, z
+            local last = car_saved_at
+            if last == nil or (x - last.x) ^ 2 + (y - last.y) ^ 2 > 5 * 5 then
+                -- loaded again now, it stands here (before: inside the car it came out of)
+                car_saved_at = { x = x, y = y }
+                save()
+            end
         end
         local at_car = near_car
         if at_car and trunk_key() and clock >= carry_quiet.until_t and not GameUI.is_menu_open() then
@@ -3902,6 +3914,28 @@ type Marker = { id: number, x: number, y: number, z: number, car: string? }
 local marker: Marker? = nil
 local marker_check = 0.0
 local marker_failed = false
+-- Loading a save can take the map markers away: true = set it again. x, y = where it must be
+-- (its number may belong to another marker by now). Gives up if that keeps happening.
+local markers_lost = 0
+SPEAR.marker_lost = function(id: number, x: number?, y: number?): boolean
+    if markers_lost >= 40 then
+        return false
+    end
+    local ok, bx, by, bz = call("MAP::GET_BLIP_COORDS", "i32->v3", id)
+    if not ok or type(bx) ~= "number" then
+        return false
+    end
+    local none = bx == 0 and by == 0 and bz == 0
+    if none then
+        GameUI.remove_blip(id) -- (only so that the library forgets it)
+    elseif x == nil or y == nil or (bx - x) ^ 2 + (by - y) ^ 2 < 10 * 10 then
+        return false
+    end
+    markers_lost += 1
+    log("map marker gone, set again")
+    return true
+end
+
 cooler_marker = function(ped: string?, dt: number)
     marker_check -= dt
     if ped ~= nil and marker_check > 0 then
@@ -3930,6 +3964,9 @@ cooler_marker = function(ped: string?, dt: number)
         GameUI.remove_blip(m.id)
         marker, m = nil, nil
     end
+    if m and SPEAR.marker_lost(m.id, if m.car then nil else m.x, if m.car then nil else m.y) then
+        marker, m = nil, nil
+    end
     if want and c and m == nil and not marker_failed then
         local id, err = GameUI.blip(if car
             then { entity = car, text = tr("blip_cooler") }
@@ -3944,10 +3981,16 @@ cooler_marker = function(ped: string?, dt: number)
 end
 
 local function update_cooler(ped: string, dt: number)
-    if cut_throw_at ~= nil and clock >= cut_throw_at then
-        cut_throw_at = nil
-        call("TASK::CLEAR_PED_TASKS_IMMEDIATELY", "h,b,b->", ped, false, false)
-        log("cooler: throw-back animation cut")
+    if cut.at ~= nil then
+        -- as soon as the game has let go of the fish, his hand can come down
+        cut.ticks += 1
+        local ok, held = call("ENTITY::_GET_ENTITY_ATTACHED_TO_PED_RIGHT_HAND", "h->h", ped)
+        local free = ok and held ~= cut.fish -- (his rod may stay in it)
+        if clock >= (cut.at :: number) or (cut.ticks >= 2 and free) then
+            cut.at = nil
+            call("TASK::CLEAR_PED_TASKS_IMMEDIATELY", "h,b,b->", ped, false, false)
+            log(string.format("cooler: throw-back animation cut after %d ms, hand %s", vise.perf.now_ms() - cut.since, if free then "free" else "not free"))
+        end
     end
     local c = cooler
     if c == nil then
@@ -5170,7 +5213,7 @@ type Shop = {
     prompt: any, blip: number?, blip_failed: boolean?, own: boolean?,
     temp: boolean?, -- "Grill here": for now only, not saved
     -- a grill spot's covered grill and coal bag (1.4)
-    lid: string?, lid_t: number?, lid_failed: boolean?,
+    lid: string?, lid_t: number?, lid_failed: number?,
     tx: number?, ty: number?, -- the grill's front looks at this point (where you stood)
     lh: number?, -- the heading orient() gave the covered grill
     coal: string?, coal_t: number?, coal_at: { x: number, y: number, z: number }?,
@@ -5707,7 +5750,7 @@ do
 local GRILL_OPEN = "0xB60B26AE0328AAEC"  -- prop_am_bbq_08a (lid open) -- vise-validate: model-hash
 local GRILL_SHUT = "0xB966D8C6DBBAA916"  -- prop_am_bbq_08b (covered) -- vise-validate: model-hash
 local COAL_BAG = "0x7771A82575EA2ED3"    -- prop_am_charcoal_bbq_fireking_01a -- vise-validate: model-hash
-local FADE = 0.6                         -- seconds for the cover to come off / go back on
+local FADE = 0.06 -- the new grill stands at once, the old one goes this much later (a slow fade flickers with upscaling)
 -- Which way is front (the knobs) on both grill models: +1 = their +Y. Headings are not
 -- worked out by formula any more (Tests 15-22 turned round and round): orient() tries
 -- the possible headings and keeps the one whose front really points at the target.
@@ -5836,10 +5879,16 @@ spot_grills_update = function(ped: string)
         if sp.kind == "cook" then
             local d2 = (sp.x - px) ^ 2 + (sp.y - py) ^ 2
             if d2 < GRILL_LOAD * GRILL_LOAD then
+                local gone = (sp.lid and not exists(sp.lid :: string)) or (sp.coal and not exists(sp.coal :: string))
+                if gone and show == nil and closing == nil then
+                    -- loading a save takes them out of the world: set up again
+                    log("grill: gone at " .. sp.name .. ", set up again")
+                    spot_grill_remove(sp)
+                end
                 if sp.tx == nil then
                     sp.tx, sp.ty = px, py -- a fixed spot: it looks at where you come from
                 end
-                if sp.lid == nil and sp.lid_t == nil and not sp.lid_failed then
+                if sp.lid == nil and sp.lid_t == nil and clock >= (sp.lid_failed or 0) then
                     clear_leftovers(sp.x, sp.y, sp.z)
                     call("VISE::_CREATE_OBJECT", "u64,v3,b->i32", GRILL_SHUT, sp.x, sp.y, sp.z, false)
                     sp.lid_t = clock
@@ -5859,7 +5908,7 @@ spot_grills_update = function(ped: string)
                             sp.coal_at = { x = cx, y = cy, z = cz }
                         end
                     elseif clock - sp.lid_t > 6 then
-                        sp.lid_t, sp.lid_failed = nil, true
+                        sp.lid_t, sp.lid_failed = nil, clock + 20 -- tried again then
                         log("grill: no covered grill at " .. sp.name)
                     end
                 end
@@ -6241,8 +6290,7 @@ grill_show_update = function()
     local cl = closing
     if cl then
         local k = math.min(1, (clock - cl.t) / FADE)
-        alpha(cl.grill, 255 * (1 - k))
-        alpha(cl.lid, 255 * k)
+        alpha(cl.lid, 255)
         if k >= 1 then
             remove(cl.grill)
             local lid = cl.lid
@@ -6260,8 +6308,7 @@ grill_show_update = function()
     local ft = sh.fade_t
     if ft then
         local k = math.min(1, (clock - ft) / FADE)
-        alpha(sh.grill, 255 * k)
-        alpha(sh.lid, 255 * (1 - k))
+        alpha(sh.grill, 255)
         if k >= 1 then
             sh.fade_t = nil
             local g = sh.grill
@@ -6826,6 +6873,9 @@ local function update_shops(ped: string)
         local want = BLIP_MODE == "always"
             or (BLIP_MODE == "near" and has_raw and dx * dx + dy * dy < BLIP_RANGE * BLIP_RANGE)
         local blip = shop.blip
+        if blip and SPEAR.marker_lost(blip, shop.x, shop.y) then
+            shop.blip, blip = nil, nil
+        end
         if want and blip == nil and not shop.blip_failed then
             local label = if shop.kind == "cook"
                 then tr("blip_grill")
@@ -7043,10 +7093,6 @@ end
 -- Following the game's settings (language, weight unit)
 -- ---------------------------------------------------------------------------
 
--- GTA VI reports the language as the joaat hash of its code (German:
--- joaat("de") = 1691048154, seen in game). GTA V used small numbers (German = 2),
--- so both are accepted. Only German is translated; every other language uses English.
-local GAME_LANG_GERMAN = { [vise.joaat("de")] = true, [2] = true }
 local last_lang_id: number? = nil
 local last_metric: boolean? = nil
 
@@ -7076,7 +7122,7 @@ local function refresh_game_settings()
                 last_lang_id = id
                 log(string.format("game language id %d", id))
             end
-            local lang = if GAME_LANG_GERMAN[id] then "de" else "en"
+            local lang = TEXT.languages[bit32.band(id, 0xFFFFFFFF)] or "en"
             if lang ~= current_lang then
                 current_lang = lang
                 relabel_spots()
@@ -7108,7 +7154,7 @@ local function toggle_basket()
     if open ~= nil and clock < basket_hint_until then
         close_hint(open)
         basket_hint = nil
-        GameUI.close_menu()
+        close_menu()
         return
     end
     show_basket()
@@ -7118,7 +7164,7 @@ end
 vise.on_tick(function(dt: number)
     clock += dt
     SPEAR.tick_ms = vise.perf.now_ms()
-    GameUI.update()
+    update_menu(dt)
     update_pending_menu(dt)
     sync_save()
 
@@ -7219,6 +7265,12 @@ vise.on_unload(function()
         local ped = player()
         if ped then
             allow_gestures(ped, true)
+            local c, here = cooler, new_cooler(ped)
+            if c and here then
+                -- the script is reloaded: the cooler stands behind him afterwards
+                c.x, c.y, c.z, c.h, c.mode = here.x, here.y, here.z, here.h, "ground"
+                pcall(save)
+            end
         end
     end
     cooler_leave_world()

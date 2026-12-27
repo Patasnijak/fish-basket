@@ -25,7 +25,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$InstallerVersion = "1.3.1"
+$InstallerVersion = "1.3.2"
+$SearchSeconds = 25 # how long it looks through the drives for VISE, at most
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $LogFile = Join-Path $Here "Patasnijak-Install.log"
@@ -174,6 +175,90 @@ function Find-Runners {
         if (Test-Runner $full) { $found += $full.TrimEnd('\', '/') }
     }
     return , $found
+}
+
+# A safety copy of a runner: nothing may be changed in there
+function Test-BackupPath([string]$Dir) {
+    return $Dir -match '(?i)backup|sicherung|\.bak\b|(^|[^a-z])(copy|kopie|copie|copia|copias)([^a-z]|$)'
+}
+
+# Any runner that can load the mods has vise_core.dll next to its .exe, whatever it is called and
+# wherever it was unpacked: look for that, from the top folders down, and stop after a while.
+function Find-ViseOnDrives([string[]]$Known) {
+    $roots = New-Object System.Collections.Generic.List[string]
+    if ($env:PATASNIJAK_SEARCH) { $roots.Add($env:PATASNIJAK_SEARCH) } # (for tests)
+    else {
+        foreach ($n in "Desktop", "Downloads", "Documents", "AppData/Local", "AppData/Local/Programs") {
+            if ($env:USERPROFILE) { $roots.Add((Join-Path $env:USERPROFILE $n)) }
+        }
+        foreach ($d in [System.IO.DriveInfo]::GetDrives()) {
+            try { if ($d.IsReady -and "$($d.DriveType)" -eq "Fixed") { $roots.Add($d.RootDirectory.FullName) } } catch { }
+        }
+    }
+    $skip = @{}
+    foreach ($n in "windows", "`$recycle.bin", "system volume information", "programdata", "appdata", "recovery", "msocache",
+        "node_modules", ".git", "winsxs", "patasnijak-backup", "perflogs", "steamapps", "temp", "packages") { $skip[$n] = $true }
+    $seen = @{}
+    $hits = @()
+    foreach ($k in $Known) { $seen[$k.TrimEnd('\', '/').ToLower()] = $true }
+    $queue = New-Object System.Collections.Generic.Queue[object]
+    foreach ($r in $roots) { if (Test-Path -LiteralPath $r -PathType Container) { $queue.Enqueue(@($r, 0)) } }
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    while ($queue.Count -gt 0) {
+        if ($clock.Elapsed.TotalSeconds -gt $SearchSeconds) { Write-Log "search stopped: time is up"; break }
+        $item = $queue.Dequeue()
+        $dir = [string]$item[0]
+        $depth = [int]$item[1]
+        $key = $dir.TrimEnd('\', '/').ToLower()
+        if ($depth -gt 0 -or -not $seen.ContainsKey($key)) {
+            if ([System.IO.File]::Exists([System.IO.Path]::Combine($dir, "vise_core.dll"))) {
+                if (-not $seen.ContainsKey($key) -and (Test-Runner $dir)) { $hits += $dir.TrimEnd('\', '/') }
+                $seen[$key] = $true
+                continue
+            }
+        }
+        if ($depth -gt 0 -and $seen.ContainsKey($key)) { continue }
+        $seen[$key] = $true
+        if ($depth -ge 6) { continue }
+        try {
+            foreach ($sub in [System.IO.Directory]::EnumerateDirectories($dir)) {
+                $name = [System.IO.Path]::GetFileName($sub).ToLower()
+                if ($skip.ContainsKey($name) -or (Test-BackupPath $name)) { continue }
+                try { if (([System.IO.File]::GetAttributes($sub) -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { continue } } catch { continue }
+                $queue.Enqueue(@($sub, ($depth + 1)))
+            }
+        } catch { }
+    }
+    Write-Log ("searched {0} folders in {1:0.0} s, {2} more found" -f $seen.Count, $clock.Elapsed.TotalSeconds, $hits.Count)
+    return , $hits
+}
+
+# A name the player knows: the launcher or the game's .exe in that folder
+function Get-RunnerName([string]$Dir) {
+    $up = Split-Path -Parent $Dir
+    if ($up -and (Test-Path -LiteralPath (Join-Path $up "lmb.toml"))) { return "Larp More Better" }
+    $names = @{ "vodka-continued" = "Vodka Continued"; "vodka" = "VODKA"; "larp" = "Larp"; "larpcity" = "LarpCity"; "vesper" = "Vesper"; "revictory" = "ReVIctory"; "victory" = "VIctory"; "tequila" = "Tequila" }
+    foreach ($e in Get-ChildItem -LiteralPath $Dir -Filter "*.exe" -File -ErrorAction SilentlyContinue) {
+        $b = $e.BaseName.ToLower()
+        if ($names.ContainsKey($b)) { return $names[$b] }
+    }
+    $e = Get-ChildItem -LiteralPath $Dir -Filter "*.exe" -File -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -notmatch 'launcher|setup|install|unins|crash' } | Select-Object -First 1
+    if ($e) { return $e.BaseName }
+    return (Split-Path -Leaf $Dir)
+}
+
+# Another folder, typed or pasted: the runner folder with VISE in it, or nothing
+function Read-RunnerFolder {
+    while ($true) {
+        $p = Read-Host "  Paste the folder with your runner's .exe, or press Enter to stop"
+        if ([string]::IsNullOrWhiteSpace($p)) { return $null }
+        $p = $p.Trim().Trim('"').Trim()
+        if (Test-Path -LiteralPath $p -PathType Leaf) { $p = Split-Path -Parent $p }
+        if (-not (Test-Runner $p) -and (Test-Runner (Join-Path $p "bin"))) { $p = Join-Path $p "bin" }
+        if (Test-Runner $p) { return ([System.IO.Path]::GetFullPath($p)).TrimEnd('\', '/') }
+        if (-not (Test-Path -LiteralPath $p -PathType Container)) { Fail ("there is no folder " + $p) }
+        else { Fail ("VISE is not installed in " + $p + "."); Say "  Install VISE there first (Install-VISE.cmd, or your launcher's Mods page), then start this installer again." }
+    }
 }
 
 # AmericasLauncher no longer starts VODKA from its build folder (sources\vodka\target\release)
@@ -333,17 +418,29 @@ function Read-ViseIni([string]$Runner) {
 # A file can depend on a setting of the runner: "only_if": { "file", "key", "value" }
 function Test-FileWanted([string]$Runner, $File) {
     if (-not $File.PSObject.Properties["only_if"]) { return $true }
-    $ini = Join-Path $Runner $File.only_if.file
-    if (-not (Test-Path -LiteralPath $ini -PathType Leaf)) { return $false }
-    $value = ""
-    foreach ($l in Get-Content -LiteralPath $ini) {
-        $t = ($l -replace '[#;].*$', '').Trim()
-        if ($t -match '^([^=]+)=(.*)$' -and $Matches[1].Trim() -eq $File.only_if.key) { $value = $Matches[2].Trim() }
+    $rules = @($File.only_if)
+    if ($File.only_if.PSObject.Properties["also"]) { $rules += @($File.only_if.also) }
+    foreach ($r in $rules) {
+        $ini = Join-Path $Runner $r.file
+        if (-not (Test-Path -LiteralPath $ini -PathType Leaf)) { continue }
+        $value = ""
+        foreach ($l in Get-Content -LiteralPath $ini) {
+            $t = ($l -replace '[#;].*$', '').Trim()
+            if ($t -match '^([^=]+)=(.*)$' -and $Matches[1].Trim() -eq $r.key) { $value = $Matches[2].Trim().Trim('"') }
+        }
+        if ($value -eq $r.value) { return $true }
     }
-    return ($value -eq $File.only_if.value)
+    return $false
 }
 
 # What keeps VISE from drawing here: list of "key", "value" pairs to set
+# VISE 1.0.1 and newer draw next to frame generation, with their menu plugin (vise-menu.asi)
+function Test-DrawsWithFrameGen([string]$Runner) {
+    if ((Get-ViseVersion $Runner) -notmatch '^v?(\d+)\.(\d+)\.(\d+)') { return $false }
+    $v = [int]$Matches[1] * 1000000 + [int]$Matches[2] * 1000 + [int]$Matches[3]
+    return ($v -ge 1000001) -and (Test-Path -LiteralPath (Join-Path $Runner "plugins/vise-menu.asi") -PathType Leaf)
+}
+
 function Get-DrawingFixes([string]$Runner) {
     $lines = @((Read-ViseIni $Runner) -split "`r?`n")
     $fixes = @()
@@ -353,7 +450,7 @@ function Get-DrawingFixes([string]$Runner) {
         }
     }
     $fg = Get-ViseIniValue $lines "frame_gen_compat"
-    if ($fg -ne "off" -and ($fg -eq "safe" -or (Test-FrameGenRunner $Runner))) {
+    if ($fg -ne "off" -and -not (Test-DrawsWithFrameGen $Runner) -and ($fg -eq "safe" -or (Test-FrameGenRunner $Runner))) {
         $fixes += [pscustomobject]@{ key = "frame_gen_compat"; value = "off"; safe = ($fg -eq "safe") }
     }
     return , $fixes
@@ -597,24 +694,30 @@ if ($Path.Count -gt 0) {
     }
 } else {
     $runners = Find-Runners
+    if ($env:PATASNIJAK_SEARCH -or [System.Environment]::OSVersion.Platform -eq "Win32NT") {
+        Say ("  Looking for runners with VISE on your drives (up to " + $SearchSeconds + " seconds) ...")
+        $more = Find-ViseOnDrives $runners
+        $runners = @($runners) + @($more)
+    }
+    # a folder the player types in (another folder) is not checked for this: that is on purpose
+    foreach ($c in @($runners | Where-Object { Test-BackupPath $_ })) { Warn ("left alone, it looks like a backup: " + $c) }
+    $runners = @($runners | Where-Object { -not (Test-BackupPath $_) })
 }
 
 if ($Path.Count -gt 0 -and $runners.Count -eq 0) { exit 1 }
 if ($runners.Count -eq 0 -and -not $Yes) {
     Warn "no runner folder with VISE found automatically."
-    $p = Read-Host "Paste the folder with your runner's .exe (the one with plugins and scripts), or press Enter to stop"
-    if ($p) {
-        $p = $p.Trim('"', ' ')
-        if (-not (Test-Runner $p) -and (Test-Runner (Join-Path $p "bin"))) { $p = Join-Path $p "bin" }
-        if (Test-Runner $p) { $runners = @(([System.IO.Path]::GetFullPath($p)).TrimEnd('\', '/')) }
-        else { Fail ($p + " is not a runner folder with VISE. Install VISE there first (Install-VISE.cmd).") }
-    }
+    $p = Read-RunnerFolder
+    if ($p) { $runners = @($p) }
 }
 if ($runners.Count -eq 0) { Fail "nothing to do."; exit 1 }
 
 Say ""
 Say "  Runner folders with VISE:"
-for ($i = 0; $i -lt $runners.Count; $i++) { Say ("    [{0}] {1}  (VISE {2})" -f ($i + 1), $runners[$i], (Get-ViseVersion $runners[$i])) }
+foreach ($r in $runners) { # (no numbers: they are asked for further down)
+    $note = if ((Get-NewVodka) -and (Test-OldVodka $r)) { ", old build, no longer used" } else { "" }
+    Say ("    - {0}: {1}  (VISE {2}{3})" -f (Get-RunnerName $r), $r, (Get-ViseVersion $r), $note)
+}
 
 if (-not $Action) {
     Write-Host ""
@@ -652,20 +755,26 @@ if ($Action -eq "install" -and $Path.Count -eq 0) {
             Say "  Run Install-VISE.cmd, choose that folder, then start this installer again."
             if ($runners.Count -eq 0) { exit 1 }
         }
-        if ($runners.Count -gt 0) {
-            Say ""
-            Say "  Install into:"
-            for ($i = 0; $i -lt $runners.Count; $i++) { Say ("    [{0}] {1}" -f ($i + 1), $runners[$i]) }
-        }
     }
 }
 
 $targets = $runners
-if ($runners.Count -gt 1 -and -not $All -and $Action -ne "status" -and -not $Yes) {
-    $pick = Read-Host ("Which runner? Number, or A for all [1-{0}/A]" -f $runners.Count)
-    if ($pick -match '^[Aa]') { $targets = $runners }
-    elseif ($pick -match '^\d+$' -and [int]$pick -ge 1 -and [int]$pick -le $runners.Count) { $targets = @($runners[[int]$pick - 1]) }
-    else { Fail "no runner chosen"; exit 1 }
+if ($Path.Count -eq 0 -and -not $All -and $Action -ne "status" -and -not $Yes) {
+    # always ask, also with only one: it may not be the runner the player starts
+    Say ""
+    Say $(if ($Action -eq "install") { "  Install into which runner? Choose the one you play with:" } else { "  Remove from which runner?" }) "White"
+    for ($i = 0; $i -lt $runners.Count; $i++) { Say ("    [{0}] {1}: {2}" -f ($i + 1), (Get-RunnerName $runners[$i]), $runners[$i]) }
+    if ($runners.Count -gt 1) { Say "    [A] all of them" }
+    Say "    [O] another folder"
+    $targets = @()
+    while ($targets.Count -eq 0) {
+        $pick = (Read-Host $(if ($runners.Count -eq 1) { "  Number or letter (Enter = 1)" } else { "  Number or letter" })).Trim()
+        if ($pick -eq "" -and $runners.Count -eq 1) { $pick = "1" }
+        if ($pick -eq "" -or $pick -eq "0") { Say "  Nothing changed."; exit 0 }
+        if ($pick -match '^[Aa]$') { $targets = @($runners) }
+        elseif ($pick -match '^[Oo]$') { $p = Read-RunnerFolder; if ($p) { $targets = @($p) } else { Say "  Nothing changed."; exit 0 } }
+        elseif ($pick -match '^\d{1,3}$' -and [int]$pick -ge 1 -and [int]$pick -le $runners.Count) { $targets = @($runners[[int]$pick - 1]) }
+    }
 }
 
 $exitCode = 0
@@ -688,7 +797,9 @@ foreach ($r in $targets) {
 }
 Say ""
 if ($Action -eq "install" -and $exitCode -eq 0) {
-    Say "Done. Start the game and load your save. vise.log shows each mod's ready line." "Green"
+    Say "Done. Installed for:" "Green"
+    foreach ($r in $targets) { Say ("  " + (Get-RunnerName $r) + "  (" + $r + ")") "Green" }
+    Say "Start the game with that runner and load your save. The mod does nothing in any other one." "Green"
 } elseif ($Action -ne "status") {
     Say "Done. Details: Patasnijak-Install.log" "Green"
 }

@@ -1,8 +1,14 @@
 {
   "id": "fish-basket",
   "name": "Fish Basket",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "files": [
+    {
+      "source": "Patasnijak_FishBasket_text.luau",
+      "folder": "scripts/lib",
+      "name": "Patasnijak_FishBasket_text.luau",
+      "old_names": []
+    },
     {
       "source": "Patasnijak_FishBasket.luau",
       "folder": "scripts",
@@ -47,7 +53,34 @@
         "file": "bindings.ini",
         "key": "Prompts",
         "value": "playstation",
-        "note_on": "PlayStation prompts are set in VODKA: the mod shows X instead of A",
+        "also": [
+          {
+            "file": "../lmb.toml",
+            "key": "prompts",
+            "value": "playstation"
+          }
+        ],
+        "note_on": "PlayStation prompts are set in your runner: the mod shows X instead of A",
+        "note_off": "no PlayStation prompts set"
+      }
+    },
+    {
+      "source": "Patasnijak_FishBasket_ps.luau",
+      "folder": "scripts/lib",
+      "name": "Patasnijak_FishBasket_ps.luau",
+      "old_names": [],
+      "only_if": {
+        "file": "bindings.ini",
+        "key": "Prompts",
+        "value": "playstation",
+        "also": [
+          {
+            "file": "../lmb.toml",
+            "key": "prompts",
+            "value": "playstation"
+          }
+        ],
+        "note_on": "... also next to frame generation",
         "note_off": "no PlayStation prompts set"
       }
     },

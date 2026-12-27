@@ -25,7 +25,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$InstallerVersion = "1.3.2"
+$InstallerVersion = "1.3.3"
 $SearchSeconds = 25 # how long it looks through the drives for VISE, at most
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Stamp = Get-Date -Format "yyyyMMdd-HHmmss"
@@ -568,6 +568,7 @@ function Install-Mods([string]$Runner, $Mods) {
             }
         }
         $files = @()
+        $quiet = 0 # pictures: counted, not listed one by one
         $ok = $true
         foreach ($f in $m.files) {
             if (-not (Test-FileWanted $Runner $f)) {
@@ -592,7 +593,7 @@ function Install-Mods([string]$Runner, $Mods) {
             }
             if (Test-Path -LiteralPath $dest) {
                 if ((Get-FileHashText $dest) -eq (Get-FileHashText $src)) {
-                    Ok ($f.folder + "\" + $f.name + " is already this version")
+                    if ($f.quiet) { $quiet += 1 } else { Ok ($f.folder + "\" + $f.name + " is already this version") }
                     $files += (Join-Path $f.folder $f.name)
                     continue
                 }
@@ -601,13 +602,14 @@ function Install-Mods([string]$Runner, $Mods) {
             try {
                 Copy-Item -LiteralPath $src -Destination $dest -Force
                 if ((Get-FileHashText $dest) -ne (Get-FileHashText $src)) { throw "copy does not match" }
-                Ok ($f.folder + "\" + $f.name)
+                if ($f.quiet) { $quiet += 1 } else { Ok ($f.folder + "\" + $f.name) }
                 $files += (Join-Path $f.folder $f.name)
             } catch {
                 Fail ($f.folder + "\" + $f.name + ": " + $_.Exception.Message)
                 $ok = $false
             }
         }
+        if ($quiet -gt 0) { Ok ("" + $quiet + " pictures") }
         $entry = [pscustomobject]@{ version = $m.version; files = $files; installed = (Get-Date -Format "yyyy-MM-dd HH:mm"); complete = $ok }
         if ($rec.mods.PSObject.Properties[$m.id]) { $rec.mods.($m.id) = $entry } else { $rec.mods | Add-Member -NotePropertyName $m.id -NotePropertyValue $entry }
         if ($ok) { $done++ } else { Warn ($m.name + " is not complete: run the installer again with the game closed") }
@@ -626,16 +628,24 @@ function Uninstall-Mods([string]$Runner, $Mods) {
         Say ("  " + $m.name)
         $names = @()
         foreach ($f in $m.files) {
-            $names += [pscustomobject]@{ folder = $f.folder; name = $f.name }
-            foreach ($o in @($f.old_names)) { if ($o) { $names += [pscustomobject]@{ folder = $f.folder; name = $o } } }
+            $names += [pscustomobject]@{ folder = $f.folder; name = $f.name; quiet = [bool]$f.quiet }
+            foreach ($o in @($f.old_names)) { if ($o) { $names += [pscustomobject]@{ folder = $f.folder; name = $o; quiet = $false } } }
         }
         $left = $false
+        $quiet = 0
+        $dirs = @()
         foreach ($n in $names) {
             $file = Join-Path $Runner (Join-Path $n.folder $n.name)
             if (-not (Test-Path -LiteralPath $file)) { continue }
             if ($running -and $n.folder -eq "plugins") { Warn ("the game is running: " + $n.name + " stays until you close it and run this again"); $left = $true; continue }
             $b = Move-ToBackup $Runner $file
-            Ok ("removed " + $n.folder + "\" + $n.name)
+            if ($n.quiet) { $quiet += 1; $dirs += (Join-Path $Runner $n.folder) } else { Ok ("removed " + $n.folder + "\" + $n.name) }
+        }
+        if ($quiet -gt 0) {
+            Ok ("removed " + $quiet + " pictures")
+            foreach ($d in @($dirs | Select-Object -Unique)) { # the picture folder, if nothing else is in it
+                if ((Test-Path -LiteralPath $d) -and @(Get-ChildItem -LiteralPath $d -Force).Count -eq 0) { Remove-Item -LiteralPath $d }
+            }
         }
         $data = @($m.data | Where-Object { $_ -and (Test-Path -LiteralPath (Join-Path $Runner $_)) })
         if ($data.Count -gt 0) {

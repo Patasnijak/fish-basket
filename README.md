@@ -42,7 +42,7 @@ In the base game you can only throw your catch back. Fish Basket lets you keep i
 - **Real weight (with Fish Scale):** With the included plugin `Patasnijak_FishScale.asi`, every fish goes into the basket with the exact weight from the catch screen.
 - **Glowing lure (with Fish Scale):** While your lure is in the water, a small red dot pulses on it, and at night it casts a faint red light on the water. Spot the fish school in focus mode (L3 + R3), then steer your lure right into it. The dot hides behind your character, people, cars and walls.
 - **The line can snap (with Fish Scale):** While your lure is in the water, a bar shows the tension of your line: **green** = fine, **yellow** = careful, **red** = let go. Keep reeling in the red and the line snaps – the fish is gone. Stop reeling while the fish thrashes, reel in while it rests, and you land it. Leading the fish with the rod is safe. Difficulty: easy, normal, hard or off.
-- **Follows your game settings:** Text appears in English or German depending on your game language, and weights show in pounds/ounces or kilograms depending on your unit setting. Both can be fixed in the settings.
+- **Follows your game settings:** Text appears in English, German or Spanish depending on your game language, and weights show in pounds/ounces or kilograms depending on your unit setting. Both can be fixed in the settings.
 
 ### Locations
 
@@ -90,10 +90,10 @@ L1 + D-pad left is free unless you set exactly that combo to open the VISE menu.
 
 ## Requirements
 
-- **GTA VI 1.0.2.1** on a PC runner such as LarpCity, Vesper, Vodka Continued or VODKA. AmericasLauncher works too.
+- **GTA VI 1.0.2.1** on a PC runner such as Larp More Better, Vodka Continued, LarpCity, Vesper or VODKA. AmericasLauncher works too.
 - **VISE 0.7.1 or newer** with the Luau script loader (`vise-luau.asi`) and the `scripts\lib` folder. Both come with the regular VISE runner bundle: <https://github.com/letilav0/VISE/releases>
 
-Older VISE versions lack features this mod needs, such as paying money into the wallet. Tested with VISE 0.9.8 on VODKA 0.9.1.
+Older VISE versions lack features this mod needs, such as paying money into the wallet. Tested with VISE 1.1.0 and 1.0.1 on Larp More Better 0.8.1.
 
 ## Fish Scale plugin (optional)
 
@@ -111,8 +111,8 @@ Without it, Fish Basket works as before: weights are rolled, the line never snap
 
 1. **Install VISE** if you haven't yet (step 1 below).
 2. **Unpack the whole download** (`FishBasket-….zip`) into a folder of your choice.
-3. **Double-click `Install-Patasnijak.cmd`** and choose **1 – Install or update**. It finds your runner folders with VISE by itself (AmericasLauncher, the VODKA launcher, or a runner next to the download), copies the files into `scripts` and `plugins`, and moves every file it replaces into a backup folder (`patasnijak-backup` in your runner folder).
-4. **It checks `vise.ini`:** the buttons, the rope, the glowing lure, the fire and the smoke only show if VISE may draw on the screen. On VODKA (and next to frame generation files) VISE turns that off by itself. The installer tells you and asks before it adds `frame_gen_compat = off`; this turns frame generation (DLSS / FSR) off. Say no and everything else still works.
+3. **Double-click `Install-Patasnijak.cmd`** and choose **1 – Install or update**. It searches your drives for runners with VISE (up to 25 seconds) and asks which one to use. Then it copies the files into `scripts`, `scripts\lib` and `plugins`, and moves every file it replaces into a backup folder (`patasnijak-backup` in your runner folder).
+4. **It checks `vise.ini`:** the buttons, the rope, the glowing lure, the fire and the smoke only show if VISE may draw on the screen. On VODKA (and next to frame generation files) older VISE versions turn that off by themselves. The installer tells you and asks before it adds `frame_gen_compat = off`; this turns frame generation (DLSS / FSR) off. Say no and everything else still works.
 5. If it finds no runner, paste the folder that holds your runner's .exe when it asks.
 
 The installer is a plain text PowerShell script (`Install-Patasnijak.ps1`) you can read. Windows may warn about a downloaded script: click *More info → Run anyway*. Close the game before installing so it can also update `Patasnijak_FishScale.asi`; with the game running it updates the scripts only and tells you. Everything it does is written to `Patasnijak-Install.log` next to it.
@@ -121,7 +121,8 @@ The installer is a plain text PowerShell script (`Install-Patasnijak.ps1`) you c
 
 1. **Install VISE** if you haven't yet: download `VISE-Runner-Bundle-…-windows-x64.zip`, extract it completely and run `Install-VISE.cmd`. If you have more than one runner, point it at the right one:
    `Install-VISE.cmd /install "<folder that contains your runner .exe>"`
-2. **Copy `Patasnijak_FishBasket.luau`, `Patasnijak_FishBasket_glow.png`, `Patasnijak_FishBasket_cross.png`, `Patasnijak_FishBasket_circle.png` and `Patasnijak_FishBasket_button.png`** into the **`scripts`** folder next to your runner's .exe. Put them directly in `scripts`, not in `scripts\lib`. With PlayStation button prompts set in VODKA, copy `Patasnijak_FishBasket_ps.png` too, then the buttons show ✕ and ◯ instead of A and B.
+2. **Copy `Patasnijak_FishBasket.luau`, `Patasnijak_FishBasket_glow.png`, `Patasnijak_FishBasket_cross.png`, `Patasnijak_FishBasket_circle.png` and `Patasnijak_FishBasket_button.png`** into the **`scripts`** folder next to your runner's .exe. Put them directly in `scripts`, not in `scripts\lib`. With PlayStation button prompts set in your runner, copy `Patasnijak_FishBasket_ps.png` too, then the buttons show ✕ and ◯ instead of A and B.
+   **Copy `Patasnijak_FishBasket_text.luau` into `scripts\lib`.** Without it the mod doesn't run and tells you so in the game. For PlayStation buttons put `Patasnijak_FishBasket_ps.luau` there too.
 3. **VODKA or frame generation:** add `frame_gen_compat = off` under `[vise]` in `vise.ini` next to your runner's .exe, or the buttons, the rope, the glowing lure, the fire and the smoke stay invisible.
 4. **Optional: copy `Patasnijak_FishScale.asi`** into the **`plugins`** folder next to your runner's .exe (the game must be closed for this).
 5. **Start the game** and load your save. Press L1 + D-pad down (or Page Down). You should see the hint "Fish Basket – Empty (0/6)". With the plugin, `vise.log` also shows `fish_scale: 1.3.0 ready: weight on, line on, lure on`.
@@ -133,6 +134,8 @@ The installer is a plain text PowerShell script (`Install-Patasnijak.ps1`) you c
 | VODKA from AmericasLauncher (since its December 22 update) | `%LOCALAPPDATA%\vodka\scripts` |
 | Other runners built by AmericasLauncher | `%LOCALAPPDATA%\AmericasLauncher\sources\<runner>\target\release\scripts` |
 | VODKA (standalone) | `scripts` next to `vodka.exe` |
+| Vodka Continued | `scripts` next to `vodka-continued.exe` |
+| Larp More Better | `bin\scripts` (next to `larp.exe`) |
 | Runners with a `bin` folder | `bin\scripts` (next to the game's .exe, not next to the launcher) |
 | LarpCity / CNF-Larp | `Larp\bin\scripts` (next to `larp.exe`) |
 | Vesper | `vesper\scripts` |
@@ -145,9 +148,9 @@ Tip: In Windows Explorer, turn on *View → File name extensions*. The file must
 
 > **AmericasLauncher and VODKA:** a VODKA update can empty the `scripts` folder, and Fish Basket is then gone. Copy your `scripts` folder before you update VODKA and put everything back afterwards. No copy? Install VISE again, then run `Install-Patasnijak.cmd`. Please don't save your game before the mod is back, or the fish in your basket and cooler are lost.
 
-**From 1.6.1:** run the installer, or replace `Patasnijak_FishBasket.luau`.
+**From 1.6.2 or older:** run the installer. By hand: replace `Patasnijak_FishBasket.luau` **and** copy the new `Patasnijak_FishBasket_text.luau` into `scripts\lib`. From now on always replace both.
 
-**From 1.6.0:** run the installer, or replace `Patasnijak_FishBasket.luau`. If you set `LINE_SNAP = "off"` because the line kept snapping, you can now go back to `"normal"`.
+**From 1.6.0:** if you set `LINE_SNAP = "off"` because the line kept snapping, you can now go back to `"normal"`.
 
 **From 1.5:** run the installer (one new picture). A catch is no longer kept by itself after 3 seconds: press ✕ / A. If you liked the old way, set `RELEASE_SECONDS = 3`.
 
@@ -157,12 +160,12 @@ Tip: In Windows Explorer, turn on *View → File name extensions*. The file must
 
 **From 1.2 or older:** the files have new names (`fish_basket.luau` → `Patasnijak_FishBasket.luau`, `fish_scale.asi` → `Patasnijak_FishScale.asi`). The installer removes the old files and moves your own spots over by itself. By hand: delete the old files and copy the new ones; to keep your own spots, rename `scripts\.data\fish_basket.json` to `Patasnijak_FishBasket.json`. Your basket is in your save and stays either way.
 
-Run `Install-Patasnijak.cmd` from the new download and choose **1**. It replaces only what changed and keeps your basket and your own spots. Or by hand: replace `Patasnijak_FishBasket.luau` in your `scripts` folder with the new version. You can even do this while the game is running, since VISE reloads the file automatically. Your basket is kept because it lives in your save. To update `Patasnijak_FishScale.asi`, close the game first and replace it in `plugins`.
+Run `Install-Patasnijak.cmd` from the new download and choose **1**. It replaces only what changed and keeps your basket and your own spots. Or by hand: replace `Patasnijak_FishBasket_text.luau` in `scripts\lib` and `Patasnijak_FishBasket.luau` in `scripts` with the new versions. You can even do this while the game is running, since VISE reloads the file automatically. Your basket is kept because it lives in your save. To update `Patasnijak_FishScale.asi`, close the game first and replace it in `plugins`.
 
 ## Uninstalling
 
 - **With the installer:** run `Install-Patasnijak.cmd` and choose **2 – Uninstall**. It asks whether to keep your own spots, and moves everything it removes into `patasnijak-backup`.
-- **Remove the mod by hand:** Delete `Patasnijak_FishBasket.luau` and the `Patasnijak_FishBasket_….png` files from your `scripts` folder and, if you installed it, `Patasnijak_FishScale.asi` from `plugins`.
+- **Remove the mod by hand:** Delete `Patasnijak_FishBasket.luau` and the `Patasnijak_FishBasket_….png` files from your `scripts` folder, `Patasnijak_FishBasket_….luau` from `scripts\lib` and, if you installed it, `Patasnijak_FishScale.asi` from `plugins`.
 - **Or turn it off for a while:** Use **VISE Menu → Luau Scripts**. The file moves to `scripts\.disabled`.
 - **Clean up (optional):** Delete `scripts\.data\Patasnijak_FishBasket.json`, which holds your own spots. The basket entry in your save is tiny and does nothing without the mod.
 
@@ -172,7 +175,7 @@ VISE itself is not touched.
 
 Open `Patasnijak_FishBasket.luau` in any text editor. The `SETTINGS` section at the top lets you change:
 
-- **Language:** `LANGUAGE = "auto"` (follows the game), `"en"` or `"de"`
+- **Language:** `LANGUAGE = "auto"` (follows the game), `"en"`, `"de"` or `"es"`. The texts are in `scripts\lib\Patasnijak_FishBasket_text.luau`
 - **Keys:** `KEY_…` for the keyboard, `PAD_…` for the controller
 - **Basket size:** `BASKET_SIZE` (default 6)
 - **Cooler:** `COOLER = true/false`, `COOLER_CARRY = true/false` (false: the cooler's fish go into the basket like in 1.3), `RELEASE_SECONDS` (0 = wait for your button, 3 = keep the catch by itself after 3 seconds like before), `COOLER_SIZE` (default 20), `COOLER_BEHIND` (how far behind you it appears)
@@ -206,7 +209,7 @@ Save the file and VISE reloads it.
 - **Your car or boat after loading a save:** The mod looks for the car or boat your cooler was in (by its model). The game may not bring it back. If the mod can't find it within 15 seconds, the cooler stands next to you with all its fish; inside a house it waits until you're outside.
 - **Harpoon and rope:** The rope is drawn by the mod, the game's harpoon has none. The spear marks are calculated from your line of fire and can be a few metres off. You can't carry more than ten spears, so nothing is marked while you have all of them.
 - **Small boats:** On a kayak or a jet ski there is no room for the cooler: it comes once you're on land.
-- **Frame generation:** VISE can't draw on the screen while frame generation is allowed, so there are no buttons, rope, tension bar, glowing dot, fire or smoke then (keeping a fish then uses the game's own prompt, and the line warns you with a subtitle). The installer offers to change it (`frame_gen_compat = off` in `vise.ini`), and the mod tells you once in the game if drawing is off.
+- **Frame generation:** With VISE 1.0.1 or newer everything shows, but simpler (drawn without pictures) and a bit delayed; for the best look turn frame generation off. Older VISE versions can't draw on the screen while frame generation is allowed, so there are no buttons, rope, tension bar, glowing dot, fire or smoke then (keeping a fish then uses the game's own prompt, and the line warns you with a subtitle). The installer offers to change it (`frame_gen_compat = off` in `vise.ini`), and the mod tells you once in the game if drawing is off.
 - **Turning the fish:** Jason has no animation for it in the game, he keeps cooking while the fish turn over.
 - **Fire and smoke** are drawn on the picture: thin things in front of them, like the bars of the warming rack, don't hide them.
 
@@ -214,11 +217,12 @@ Save the file and VISE reloads it.
 
 All lines from this mod in `vise.log` (next to your runner's .exe) start with `fish_basket:`. When you report a bug, please include those lines.
 
-- **No `fish_basket: Fish Basket 1.6.2 ready` line:** The file is in the wrong folder or has the wrong name, or VISE's Luau loader isn't installed.
+- **No `fish_basket: Fish Basket 1.6.3 ready` line:** The file is in the wrong folder or has the wrong name, or VISE's Luau loader isn't installed.
 - **No cooler appears:** It only comes once the basket is full (6 fish). `vise.log` says why (`fish_basket: cooler: …`).
 - **Where is my cooler?** After loading a save it stands where it stood when you saved. Look for "Your cooler" on the map.
 - **The cooler doesn't open:** Jason needs free hands, put the fishing rod (or weapon) away. While your line is in the water there is no prompt at the cooler.
 - **"D-pad right" does nothing at the trunk:** The trunk or tailgate must be open and you must stand at its rear edge. A line at the bottom of the screen shows when you're close enough.
+- **"Patasnijak_FishBasket_text.luau is missing" (or "is from another version"):** Run the installer again, or copy that file from the same download into `scripts\lib`.
 - **The lure doesn't glow:** `Patasnijak_FishBasket_glow.png` must be in `scripts` next to `Patasnijak_FishBasket.luau`, and `Patasnijak_FishScale.asi` must be 1.3.0 or newer. With frame generation see *Known limitations*. The dot only shows while the lure is in the water and at least 4 m away.
 - **No fire or smoke in the grill, or no button to turn the fish:** VISE may not draw. Run the installer again and say yes to the `vise.ini` question, or see *Known limitations*.
 - **No button at the fish, or no rope:** VISE may not draw. Run the installer again and say yes to the `vise.ini` question, or see *Known limitations*.
@@ -235,6 +239,7 @@ See [CHANGELOG.md](CHANGELOG.md).
 ## Credits
 
 - **Mod, plugin and installer:** Patasnijak
+- **Spanish translation and the menu fix (idea and first version):** [BryanCisf](https://github.com/BryanCisf30)
 - **[VISE](https://github.com/letilav0/VISE)** by letilav0 and contributors. This mod wouldn't exist without it.
 
 ## License

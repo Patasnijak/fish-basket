@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.6.3 – 2026-12-27
+
+- **Spanish:** all texts and fish names, translated by [BryanCisf](https://github.com/BryanCisf30). The mod follows the language of your game; `LANGUAGE = "es"` sets it for good
+- **Menus:** "Sell all" could open the list of single fish instead, when the mod missed a quick press of the D-pad. The mod now also reads the controller and the keyboard directly and keeps the highlight in line (found and first solved by BryanCisf)
+- **Runs on Larp More Better.** With frame generation the buttons, the lure's glow, the fire and the smoke are now drawn without pictures (needs VISE 1.0.1 or newer)
+- **The grill cover** comes off and goes back on without flickering
+- **Jason's hand comes down sooner** after a fish goes into the cooler
+- **Fixed:** when the script was reloaded or the game loaded while Jason carried the cooler, it could end up inside the car it came from
+- **Fixed:** the covered grill at a grill spot was gone after loading a save, until you went away and came back. Map markers now come back after loading too
+- **New file `Patasnijak_FishBasket_text.luau`** with all texts. It belongs into `scripts\lib`; the installer puts it there. If it is missing, the mod tells you in the game
+- **Installer 1.3.2:** searches your drives for runners with VISE, shows them by name, always asks which one to use, and leaves backup folders alone
+- Tested with VISE 1.1.0 and 1.0.1 on Larp More Better 0.8.1
+
 ## 1.6.2 – 2026-12-27
 
 - **Harpoon with or without the rope:** each time you put on the diving gear, two buttons ask. ✕ / A (keyboard Y) = with rope, ◯ / B (N) = without: swim to the fish and take it yourself, the spear comes back with it. Settings: `ask` and `ask_keys` in `SPEAR`

@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.7.0 – 2026-12-27
+
+- **Freshness:** a fish just caught pays 20 % more, an old one less, and after 5 hours of play in the basket it is rotten. In the cooler everything takes 8 times as long, and grilled fish keep 4 times as long. Rotten fish can't be sold or eaten; throw them away in the menu. Settings: `FRESH` (`on = false` turns it off)
+- **Look into your basket and your cooler:** a picture shows your fish with name, weight, price and freshness, and it changes while you move them. With fish in both, you see the basket above and the cooler below, and how far away the cooler is. The picture replaces the message that darkened the whole screen
+- **Move fish between basket and cooler,** one by one or all that fit
+- **Set up the cooler whenever you like** in the basket menu, or bring it to you from far away. An empty cooler stays until you put it away
+- **A second button at your catch** (△ / Y) puts the fish straight into the cooler, and sets it up if there is none
+- **Fish buyers** only offer what can be sold, and tell you why something can't
+- **Fewer messages:** no more window that darkens the screen after you keep, move or throw away a fish. What you may not expect (basket or cooler full, a fish going off) is a short line at the bottom
+- **Fixed:** a cooler you put down on a boat hung in the air, and you couldn't take it again once the boat had moved. It now stands on the deck and has its menu there too (△ / interact)
+- **Harpoon:** a big fish may live through a hit. That no longer counts as a missed spear, and once you take the fish, all the spears that hit it come back
+- **Fixed:** the cooler had no button while a rod you put away or lost still had its lure in the water
+- **Fixed:** the cooler's lid was open in the trunk after loading a save
+- **New folder `Patasnijak_FishBasket`** with the pictures. It belongs into `scripts`; the installer (1.3.3) puts it there
+- Freshness, moving fish between basket and cooler, and showing what's in the cooler are based on ideas by [BryanCisf](https://github.com/BryanCisf30). Thank you!
+- Tested with VISE 1.1.0 on Larp More Better 0.8.1
+
 ## 1.6.3 – 2026-12-27
 
 - **Spanish:** all texts and fish names, translated by [BryanCisf](https://github.com/BryanCisf30). The mod follows the language of your game; `LANGUAGE = "es"` sets it for good

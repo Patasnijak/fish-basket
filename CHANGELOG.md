@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.8.0 – 2026-12-29
+
+**New**
+
+- **Fish orders:** a new app on Jason's phone. 28 restaurants, bars and shops pin notes to a board: plain orders, fresh fish, big ones, harpoon only, or caught at night. Up to 3 at a time, with a time limit, a stamp on the receipt when you deliver, and stars from regular customers (+5 % pay each)
+- **Accepted orders on the screen:** a small note for each, with what is missing, the time and what else the buyer asks for. The time of a night order only starts at 22:00
+- **Fish Book:** all 49 species with photo, place, time and your record; the missing ones as a shadow with a hint where to look
+- **Order book, map and help** in the same app. The map has all buyers, navigation, and where you last caught each fish
+- **Pink markers** for buyers whose order you have complete, wherever you are
+- **Pocket watch** with the game's time in the app, and on the screen while a night order is open (△ on the app's first page: night orders, always or off). □ / M shows the real time
+- **30 fish buyers** instead of 7: restaurants pay 10 % more, stands and shops the normal price, bars 10 % less
+- **Sell to the staff:** hold L2 at somebody who works in a restaurant, a shop or a bar, and "Greet" becomes "Sell fish" or "Deliver order"
+
+**Better**
+
+- **Bring the cooler here** also works when it is in a far away car or boat. It stands right beside you, and on a boat straight on the deck. The menu shows how far away it is
+- **Put the cooler away with its fish** and set it up again anywhere
+- **Throw several fish away** one after another; the least fresh is on top
+- **Selling one by one** tells you after every fish what you got
+- **Buttons:** the mod shows those of what you used last, controller or keyboard
+- **The picture of basket and cooler** is always on the left, on wide screens too. `PICTURE_SIDE` and `PICTURE_SCALE` change that
+- **Jason walks off** right after putting the cooler down; before, he stood still for about 3 seconds
+
+**Fixed**
+
+- Cartons could stay behind after carrying the cooler, for example in the water beside the boat
+- With the cooler in a moving car, coolers could fall onto the road
+- On a boat, the cooler could land in the sea first when something lay on the deck
+- The cooler's marker could be missing on the map
+
+**Changed**
+
+- Chuck's Tackle & Shot no longer buys fish
+- **Two new files, `Patasnijak_FishBasket_book.luau` and `Patasnijak_FishBasket_orders.luau`.** They belong into `scripts\lib`; the installer puts them there. The folder `Patasnijak_FishBasket` has many new pictures
+- Needs VISE 1.1.0 or newer. Tested with VISE 1.1.0 and 1.2.1 on Larp More Better 0.8.1, on 16:9 and 21:9 screens
+
 ## 1.7.1 – 2026-12-27
 
 - **Fixed:** in a crowded reef (about 90 fish around you) the mod could miss the fish you had just hit with the harpoon: no rope, no button, and the spear counted as lost

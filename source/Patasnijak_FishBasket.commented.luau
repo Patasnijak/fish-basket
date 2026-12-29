@@ -1,5 +1,6 @@
--- Since Fish Basket 1.7.1 the comments are in the script itself, so there is no separate
--- commented copy any more. Please read:
+-- The comments are in the script itself, there is no separate commented copy. Please read:
 --   scripts/Patasnijak_FishBasket.luau
---   scripts/lib/Patasnijak_FishBasket_parts.luau (drawing and harpoon)
+--   scripts/lib/Patasnijak_FishBasket_parts.luau (drawing, harpoon and staff)
 --   scripts/lib/Patasnijak_FishBasket_text.luau (texts and fish)
+--   scripts/lib/Patasnijak_FishBasket_book.luau (the app and the Fish Book)
+--   scripts/lib/Patasnijak_FishBasket_orders.luau (the fish orders)

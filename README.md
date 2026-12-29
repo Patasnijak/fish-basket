@@ -12,6 +12,12 @@ In the base game you can only throw your catch back. Fish Basket lets you keep i
 
 ## Features
 
+- **Fish orders on Jason's phone (new in 1.8):** A new app, **Fish Basket**, with a cork board full of notes. 28 restaurants, bars and shops order what they need. Accept up to 3 at a time, catch the fish and deliver them: it pays more than just selling, and a long way pays extra. Some want them fresh from the water, some want big ones, some only from the harpoon, and some only fish caught at night. After 3, 8 and 15 orders a customer gives you a star, and each star pays 5 % more.
+- **Your orders on the screen:** Every order you accept hangs at the left edge as a small note: what is missing, how much time is left and what else the buyer asks for. Its marker on the map turns pink once you have everything, and your navigation shows the way.
+- **Order book and map:** Everything you delivered with its receipt, your customers and their stars, and a map of Leonida with all buyers and the places where you last caught each fish.
+- **Pocket watch:** It shows the game's time in the app, and on the screen while you have a night order. **□ / X** (**M**) shows the real time instead.
+- **Fish Book:** All 49 species with a photo, where and when you caught them, how often, and your record. The ones you still miss are only a shadow, with a hint where to look.
+- **Sell to the staff:** Hold **L2** (right mouse button) at somebody who works in a restaurant, a shop or a bar. "Greet" becomes **"Sell fish"**, or **"Deliver order"**.
 - **Your basket (6 fish):** Every fish you land goes into your basket, which Jason always has on him. Look at your catch as long as you like: a button at the fish says **✕ / A – Keep**, and **◯ / B** throws it back. Press **L1 + D-pad down** to keep it at once.
 - **See what you have:** Open the basket and you look into it: your fish lie there with name, weight, price and freshness. The cooler shows its fish on ice, right below the basket, with how far away it stands. Old fish look dull, rotten ones green, grilled ones brown, and trophies have a golden name.
 - **Freshness:** A fish just caught pays **20 % more**. After half an hour of play it is down to the normal price, after 2 hours it loses value, and after **5 hours** in the basket it is rotten: nobody buys it and you can't eat it. In the **cooler** all of this takes **8 times as long** (40 hours). **Grilled** fish count as fresh again and keep 4 times as long. Only the time you play counts. The mod tells you when a fish in your basket starts to lose value; rotten fish can be thrown away in the menu. Don't like it? `on = false` in `FRESH`.
@@ -22,12 +28,12 @@ In the base game you can only throw your catch back. Fish Basket lets you keep i
 - **Find your spears:** Missed? Press **L3 + R3** (focus) and a light blue spear with the distance shows where it landed. Without the rope, the fish your spear is stuck in is marked too.
 - **Cooler box for a big catch:** Once the basket is full, a cooler appears on the ground behind you and further catches go into it (20 fish). A second button at your catch (**△ / Y**) puts the fish straight into the cooler; if there is none yet, it is set up behind you. (Not while the cooler is in your car or full.) The cooler stays where it is while you walk around and is saved with your story save. A marker on the map shows where it is.
 - **Cooler on the boat:** Out at sea the cooler stands on the deck of the boat you're on and rides along. While you dive it waits until you're out of the water. At a jetty it goes onto the jetty, not into the water.
-- **Set it up yourself:** With the basket menu (**L1 + D-pad down** / **Page Down**) you can set up the cooler at any time, or bring it to you when it stands far away.
+- **Set it up yourself:** With the basket menu (**L1 + D-pad down** / **Page Down**) you can set up the cooler at any time, or bring it to you when it is far away, even out of a car or boat. It then stands right beside you, or on the deck of your boat. An empty or full cooler can be put away with its fish and set up again anywhere.
 - **Move your fish:** **Fish into the cooler** in the basket menu, **Fish into the basket** in the cooler menu: one by one (the oldest first) or all that fit.
 - **Carry the cooler:** At the cooler, press **Triangle / interact** and choose **Carry the cooler**: Jason picks it up with both hands, the game's own way. Put it down with **□ / X** (the game's "Put down") or **L1 + D-pad down**. Or choose **Fish into the basket** to move as many as fit.
 - **Load it into any car:** Open the trunk or tailgate, walk up with the cooler and press **D-pad right** (keyboard **Delete**) to load it. At the open trunk, D-pad right takes it out again. After loading a save the cooler is in your car again; if the car is gone, it stands behind you with all its fish.
 - **Basket = eating and grilling, cooler = for selling:** You eat and grill only from the basket, and not while carrying the cooler. The cooler's fish are your stock to sell.
-- **Sell it:** Fish buyers show a "SELL FISH" prompt at the door. First choose where the fish come from: **the basket**, **the cooler** (carried, or standing within 15 m) or **both**. Then you can:
+- **Sell it:** Fish buyers show a "SELL FISH" prompt (**△ / Y**), restaurants and bars at the till, or you ask the staff. First choose where the fish come from: **the basket**, **the cooler** (carried, or standing within 15 m) or **both**. Then you can:
   - pick single fish,
   - sell everything,
   - or sell only the common ones.
@@ -37,11 +43,11 @@ In the base game you can only throw your catch back. Fish Basket lets you keep i
 - **Fire, smoke and turning the fish:** Embers and small flames flicker under the grate and smoke rises. A bit before half time a button appears over the grill: press **✕ / A** (keyboard **E**) and the fish turn over, browned and with grill marks. You don't have to, they get done either way.
 - **A buyer for the daring:** Palmer Fisheries is guarded, and they shoot. So it pays **25 % more**, and **50 % more** if you get there unseen and without violence. Peterson Fisheries across the water is the peaceful choice.
 - **Grill anywhere:** Hold **L1 + D-pad up for 2 seconds** and choose **Grill here (just now)**: a grill appears in front of you and goes away when you leave. Or choose **Grill spot here** to keep one; your own grill spots must be at least 1 km apart.
-- **Eat it:** Press **L1 + D-pad left** to eat a fish and get health back. Bigger fish heal more, old fish less. Or open the basket menu (**L1 + D-pad down** / **Page Down**) to eat a fish of your choice, even at full health, or throw one away.
+- **Eat it:** Press **L1 + D-pad left** to eat a fish and get health back. Bigger fish heal more, old fish less. Or open the basket menu (**L1 + D-pad down** / **Page Down**) to eat a fish of your choice, even at full health, or throw some away.
 - **…or eat it raw:** Press twice to confirm. Raw fish heals less and usually makes you sick: the camera sways, your character throws up, and you lose a little health.
 - **Easy menus:** **◯ / B** goes one menu back. Messages are short and close with **✕ / A**.
 - **Saved with your game:** The basket and the cooler are stored in your story save.
-- **Clean map:** Fish buyers and grill spots only show on the map when they're nearby (600 m) and you're carrying raw fish.
+- **Clean map:** Fish buyers and grill spots only show on the map when they're nearby (1 km) and you're carrying raw fish.
 - **49 species:** From bluegill to bluefin tuna, in four rarities.
 - **Your own spots:** Add your own fish buyer or grill spot anywhere, for example at your favorite pier, and remove it again the same way.
 - **Real weight (with Fish Scale):** With the included plugin `Patasnijak_FishScale.asi`, every fish goes into the basket with the exact weight from the catch screen.
@@ -51,17 +57,21 @@ In the base game you can only throw your catch back. Fish Basket lets you keep i
 
 ### Locations
 
-| Fish buyers | Grill spots |
-|---|---|
-| Palmer Fisheries (guarded, pays 25–50 % more) | Paradise RV Park |
-| Peterson Fisheries (easy by boat) | Flea Market BBQ Stand |
-| Fish Bits Seafood Processing (at the crates on the quay) | Bareback Bronc BBQ |
-| Paul Fisher & Sons | |
-| Kingfishers Dock | |
-| Chuck's Tackle & Shot (Key Lento) | |
-| Shrimp & Save (Key Lento) | |
+**30 fish buyers** all over Leonida. The app has them all on its map, with navigation.
 
-Hold **L1 + D-pad up for 2 seconds** (keyboard: **Shift + Page Down**) to add your own fish buyer or grill spot where you stand, or to grill right here. Do the same at one of your own spots to remove it. (Jason's House is no longer a grill spot: its spot lay inside the house. Put one on your dock instead.)
+| Where | Pays | Buyers |
+|---|---|---|
+| Fish buyers by the water | normal | Peterson Fisheries, Paul Fisher & Sons, Fish Bits Seafood Processing, Kingfishers Dock |
+| Guarded, they shoot | +25 %, unseen +50 % | Palmer Fisheries |
+| Restaurants | +10 % | Shrimp & Save, Calypso's Crab House, Craw Mama!, Chang Thai & Sushi, Valentín's Cuban Cuisine, Mariana's Caféteria, Grassrivers Cafe & Deli, Tasty Temaki (Tequesta, Ocean Beach, Waning Sands) |
+| Stands, trucks and shops | normal | Cash's Crawfish, Chumbox Seafood, LaDonna's Soul Food, Claws N' All, Sugar Hook'd, Ramon's Groceries, Jim's Mini Mart, Poppers Convenience Store |
+| Bars | −10 % | The Rusty Anchor, La Medusa, The Cheeky Mutineer, Tiki Touchdown, Skeeter's, Nate's Bar, Paradise RV Park Bar |
+
+**Grill spots:** Paradise RV Park, Flea Market BBQ Stand, Bareback Bronc BBQ.
+
+Many more shops, bars and restaurants buy your fish too: talk to the staff (see *Sell to the staff*). Chuck's Tackle & Shot no longer buys fish. Palmer Fisheries and Kingfishers Dock are gang hideouts: they buy, but they don't give orders.
+
+Hold **L1 + D-pad up for 2 seconds** (keyboard: **Shift + Page Down**) to add your own fish buyer or grill spot where you stand, or to grill right here. Do the same at one of your own spots to remove it.
 
 ### Controls
 
@@ -81,12 +91,18 @@ Hold **L1 + D-pad up for 2 seconds** (keyboard: **Shift + Page Down**) to add yo
 | Basket menu (look, eat, throw away, fish into the cooler, set up the cooler) | L1 + D-pad down (no fish in hand) | Page Down |
 | Eat a fish (raw: press twice) | L1 + D-pad left | Page Up |
 | One menu back | ◯ / B | The game's back key |
+| Sell to the staff, deliver an order | Hold L2 at them, then the game's button for "Greet" | Right mouse button, then the game's key |
+| Fish Basket app | Jason's phone, then D-pad and ✕ / A | Phone, arrow keys and Enter |
+| … pages of the app | L1 / R1 | Q / E |
+| … new notes, give an order back, navigation | △ / Y | X |
+| … real time on the watch | □ / X | M |
+| … back, close | ◯ / B | Backspace |
 | Add your own spot, or grill here | Hold L1 + D-pad up for 2 s | Shift + Page Down |
 | Remove one of your own spots | Same, while standing at it | Same, while standing at it |
 | Remove all your own spots | – | Ctrl + Shift + Page Down |
 | Sell / grill | Interact at the spot, then D-pad and ✕ / A | Interact, arrow keys, Enter |
 
-On a PlayStation controller the buttons show as ✕ and ◯, otherwise as A and B.
+On a PlayStation controller the buttons show as ✕ and ◯, otherwise as A and B. The mod shows the buttons of what you used last, controller or keyboard.
 
 **The harpoon** comes with the diving gear. The game only lets you hold it under water, or on a boat that is a bit away from the dock. That is the game's rule, not a bug of the mod.
 
@@ -97,9 +113,9 @@ L1 + D-pad left is free unless you set exactly that combo to open the VISE menu.
 ## Requirements
 
 - **GTA VI 1.0.2.1** on a PC runner such as Larp More Better, Vodka Continued, LarpCity, Vesper or VODKA. AmericasLauncher works too.
-- **VISE 0.7.1 or newer** with the Luau script loader (`vise-luau.asi`) and the `scripts\lib` folder. Both come with the regular VISE runner bundle: <https://github.com/letilav0/VISE/releases>
+- **VISE 1.1.0 or newer** with the Luau script loader (`vise-luau.asi`) and the `scripts\lib` folder. Both come with the regular VISE runner bundle: <https://github.com/letilav0/VISE/releases>
 
-Older VISE versions lack features this mod needs, such as paying money into the wallet. Tested with VISE 1.1.0 on Larp More Better 0.8.1.
+Older VISE versions lack what the app on the phone and the staff's menu need. Tested with VISE 1.1.0 and 1.2.1 on Larp More Better 0.8.1, on 16:9 and 21:9 screens.
 
 ## Fish Scale plugin (optional)
 
@@ -128,8 +144,8 @@ The installer is a plain text PowerShell script (`Install-Patasnijak.ps1`) you c
 1. **Install VISE** if you haven't yet: download `VISE-Runner-Bundle-…-windows-x64.zip`, extract it completely and run `Install-VISE.cmd`. If you have more than one runner, point it at the right one:
    `Install-VISE.cmd /install "<folder that contains your runner .exe>"`
 2. **Copy `Patasnijak_FishBasket.luau`, `Patasnijak_FishBasket_glow.png`, `Patasnijak_FishBasket_cross.png`, `Patasnijak_FishBasket_circle.png` and `Patasnijak_FishBasket_button.png`** into the **`scripts`** folder next to your runner's .exe. Put them directly in `scripts`, not in `scripts\lib`. With PlayStation button prompts set in your runner, copy `Patasnijak_FishBasket_ps.png` too, then the buttons show ✕ and ◯ instead of A and B.
-   **Copy the whole folder `Patasnijak_FishBasket`** (the pictures of the basket, the cooler and the fish) into `scripts` too, so that you have `scripts\Patasnijak_FishBasket\basket.png`.
-   **Copy `Patasnijak_FishBasket_text.luau` and `Patasnijak_FishBasket_parts.luau` into `scripts\lib`.** Without them the mod doesn't run and tells you so in the game. For PlayStation buttons put `Patasnijak_FishBasket_ps.luau` there too.
+   **Copy the whole folder `Patasnijak_FishBasket`** (pictures, fonts and a sound) into `scripts` too, so that you have `scripts\Patasnijak_FishBasket\basket.png`.
+   **Copy `Patasnijak_FishBasket_text.luau`, `Patasnijak_FishBasket_parts.luau`, `Patasnijak_FishBasket_book.luau` and `Patasnijak_FishBasket_orders.luau` into `scripts\lib`.** Without them the mod doesn't run and tells you so in the game. For PlayStation buttons put `Patasnijak_FishBasket_ps.luau` there too.
 3. **VODKA or frame generation:** add `frame_gen_compat = off` under `[vise]` in `vise.ini` next to your runner's .exe, or the buttons, the rope, the glowing lure, the fire and the smoke stay invisible.
 4. **Optional: copy `Patasnijak_FishScale.asi`** into the **`plugins`** folder next to your runner's .exe (the game must be closed for this).
 5. **Start the game** and load your save. Press L1 + D-pad down (or Page Down). You should see the empty basket with "Empty (0/6)". With the plugin, `vise.log` also shows `fish_scale: 1.3.0 ready: weight on, line on, lure on`.
@@ -142,7 +158,7 @@ The installer is a plain text PowerShell script (`Install-Patasnijak.ps1`) you c
 | Other runners built by AmericasLauncher | `%LOCALAPPDATA%\AmericasLauncher\sources\<runner>\target\release\scripts` |
 | VODKA (standalone) | `scripts` next to `vodka.exe` |
 | Vodka Continued | `scripts` next to `vodka-continued.exe` |
-| Larp More Better | `bin\scripts` (next to `larp.exe`) |
+| Larp More Better | `bin\scripts` (next to `larp.exe`). 0.9 changed its folders: there too, `scripts` belongs next to the game's .exe, where VISE is installed |
 | Runners with a `bin` folder | `bin\scripts` (next to the game's .exe, not next to the launcher) |
 | LarpCity / CNF-Larp | `Larp\bin\scripts` (next to `larp.exe`) |
 | Vesper | `vesper\scripts` |
@@ -155,7 +171,9 @@ Tip: In Windows Explorer, turn on *View → File name extensions*. The file must
 
 > **AmericasLauncher and VODKA:** a VODKA update can empty the `scripts` folder, and Fish Basket is then gone. Copy your `scripts` folder before you update VODKA and put everything back afterwards. No copy? Install VISE again, then run `Install-Patasnijak.cmd`. Please don't save your game before the mod is back, or the fish in your basket and cooler are lost.
 
-**From 1.7.0:** run the installer. By hand: replace `Patasnijak_FishBasket.luau`, copy `Patasnijak_FishBasket_text.luau` **and the new `Patasnijak_FishBasket_parts.luau`** into `scripts\lib`, and replace the folder `Patasnijak_FishBasket` with the new pictures. If you changed settings in the file, set them again.
+**From 1.7.1:** run the installer. By hand: replace `Patasnijak_FishBasket.luau`, replace `Patasnijak_FishBasket_text.luau` and `Patasnijak_FishBasket_parts.luau` in `scripts\lib`, copy the new `Patasnijak_FishBasket_book.luau` and `Patasnijak_FishBasket_orders.luau` there too, and replace the folder `Patasnijak_FishBasket`. All five files must come from the same download. Your fish, your cooler and your own spots are kept. If you changed settings in the file, set them again.
+
+**From 1.7.0:** run the installer. By hand, all of the above, or in short: replace `Patasnijak_FishBasket.luau`, copy `Patasnijak_FishBasket_text.luau` **and the new `Patasnijak_FishBasket_parts.luau`** into `scripts\lib`, and replace the folder `Patasnijak_FishBasket` with the new pictures. If you changed settings in the file, set them again.
 
 **From 1.6.3 or older:** run the installer. By hand: also copy the new `Patasnijak_FishBasket_parts.luau` into `scripts\lib`, replace `Patasnijak_FishBasket.luau`, replace `Patasnijak_FishBasket_text.luau` in `scripts\lib`, and copy the new folder `Patasnijak_FishBasket` with the pictures into `scripts`. Fish you already have count as fresh. The installer keeps your basket and spots, but if you changed settings in the file, set them again.
 
@@ -171,7 +189,7 @@ Tip: In Windows Explorer, turn on *View → File name extensions*. The file must
 
 **From 1.2 or older:** the files have new names (`fish_basket.luau` → `Patasnijak_FishBasket.luau`, `fish_scale.asi` → `Patasnijak_FishScale.asi`). The installer removes the old files and moves your own spots over by itself. By hand: delete the old files and copy the new ones; to keep your own spots, rename `scripts\.data\fish_basket.json` to `Patasnijak_FishBasket.json`. Your basket is in your save and stays either way.
 
-Run `Install-Patasnijak.cmd` from the new download and choose **1**. It replaces only what changed and keeps your basket and your own spots. Or by hand: replace `Patasnijak_FishBasket_text.luau` and `Patasnijak_FishBasket_parts.luau` in `scripts\lib` and `Patasnijak_FishBasket.luau` in `scripts` with the new versions. You can even do this while the game is running, since VISE reloads the file automatically. Your basket is kept because it lives in your save. To update `Patasnijak_FishScale.asi`, close the game first and replace it in `plugins`.
+Run `Install-Patasnijak.cmd` from the new download and choose **1**. It replaces only what changed and keeps your basket and your own spots. Or by hand: replace all `Patasnijak_FishBasket_….luau` files in `scripts\lib`, the folder `Patasnijak_FishBasket` and `Patasnijak_FishBasket.luau` in `scripts` with the new versions. You can even do this while the game is running, since VISE reloads the file automatically. Your basket is kept because it lives in your save. To update `Patasnijak_FishScale.asi`, close the game first and replace it in `plugins`.
 
 ## Uninstalling
 
@@ -206,6 +224,10 @@ Open `Patasnijak_FishBasket.luau` in any text editor. The `SETTINGS` section at 
 - **Tension bar:** `LINE_BAR = 0.78` is its height on the screen (0 = top, 1 = bottom), `false` = no bar, messages only
 - **Reeling keys:** `reel` in `SNAP_AFTER` (default Space and X): add your key if you reel in with another one. With an unknown key the line just never snaps
 - **Glowing lure:** `LURE_GLOW = true` or `false`, plus `GLOW_SIZE`, `GLOW_PULSE`, `GLOW_DARK` and `GLOW_LIGHT`
+- **Picture of basket and cooler:** `PICTURE_SIDE = "left"`, `"right"` or `"off"`, and `PICTURE_SCALE` (1 = normal, 0.7 = smaller), if it covers the menu on your screen
+- **Apps on the phone:** `PHONE` with `book`, `orders` and `navi` (`false` = off)
+- **Staff:** `STAFF` with `on` (`false` = off) and what `restaurant`, `market` and `bar` pay
+- **Orders:** in `scripts\lib\Patasnijak_FishBasket_orders.luau`, `SET` at the top: `notes = "all"` shows every accepted order on the screen, `"ready"` mainly the complete ones; `knock` is how loud the stamp is (0 = silent)
 - **Locations:** `SHOPS` and `COOK_SPOTS`
 
 Save the file and VISE reloads it.
@@ -215,11 +237,13 @@ Save the file and VISE reloads it.
 - **Weight without the plugin:** Without `Patasnijak_FishScale.asi`, the weight in your basket is rolled by the mod (small fish are more common) and doesn't match the catch screen.
 - **After the line snaps:** Your character stops fishing; just cast again. The game has no animation for reeling in an empty line.
 - **Animations:** Eating and throwing up use the game's own pedestrian scenarios, so a food prop may not appear. On the grill the same fish (a yellowtail snapper) always lies on the grate, whatever you caught, so it fits.
-- **Picking up the cooler:** Jason doesn't bend down; the cooler comes straight into his hands. Putting it down uses the game's own animation.
+- **Picking up the cooler:** Jason doesn't bend down; the cooler comes straight into his hands. Putting it down uses the game's own animation; it ends as soon as you walk.
 - **D-pad:** The game also sees your D-pad presses.
 - **Fish in the cooler:** The box in the game stays closed. You see the fish in the picture when you open its menu.
 - **Your car or boat after loading a save:** The mod looks for the car or boat your cooler was in (by its model). The game may not bring it back. If the mod can't find it within 15 seconds, the cooler stands next to you with all its fish; inside a house it waits until you're outside.
 - **Harpoon and rope:** The rope is drawn by the mod, the game's harpoon has none. The spear marks are calculated from your line of fire and can be a few metres off. You can't carry more than ten spears, so nothing is marked while you have all of them.
+- **The app and frame generation:** The app is made of pictures, and VISE can't show those next to frame generation (DLSS / FSR). The app then tells you so. Selling, the staff and everything else still work.
+- **The app while driving:** Stop first, then it opens.
 - **Small boats:** On a kayak or a jet ski there is no room for the cooler: it comes once you're on land.
 - **Frame generation:** With VISE 1.0.1 or newer everything shows, but simpler (drawn without pictures) and a bit delayed; for the best look turn frame generation off. Older VISE versions can't draw on the screen while frame generation is allowed, so there are no pictures of basket and cooler (a line of text instead), buttons, rope, tension bar, glowing dot, fire or smoke then (keeping a fish then uses the game's own prompt, and the line warns you with a subtitle). The installer offers to change it (`frame_gen_compat = off` in `vise.ini`), and the mod tells you once in the game if drawing is off.
 - **Turning the fish:** Jason has no animation for it in the game, he keeps cooking while the fish turn over.
@@ -229,13 +253,16 @@ Save the file and VISE reloads it.
 
 All lines from this mod in `vise.log` (next to your runner's .exe) start with `fish_basket:`. When you report a bug, please include those lines.
 
-- **No `fish_basket: Fish Basket 1.7.1 ready` line:** The file is in the wrong folder or has the wrong name, or VISE's Luau loader isn't installed.
+- **No `fish_basket: Fish Basket 1.8.0 ready` line:** The file is in the wrong folder or has the wrong name, or VISE's Luau loader isn't installed.
 - **The basket or the fish are missing in the picture (just a dark box with text):** The folder `Patasnijak_FishBasket` with the pictures isn't in `scripts`. Run the installer again.
 - **No cooler appears:** It comes by itself once the basket is full (6 fish), or set it up in the basket menu. `vise.log` says why (`fish_basket: cooler: …`).
 - **Where is my cooler?** After loading a save it stands where it stood when you saved. Look for "Your cooler" on the map.
 - **The cooler doesn't open:** Jason needs free hands, put the fishing rod (or weapon) away. While your line is in the water there is no prompt at the cooler.
 - **"D-pad right" does nothing at the trunk:** The trunk or tailgate must be open and you must stand at its rear edge. A line at the bottom of the screen shows when you're close enough.
-- **"Patasnijak_FishBasket_text.luau is missing" or "Patasnijak_FishBasket_parts.luau is missing" (or "is from another version"):** Run the installer again, or copy that file from the same download into `scripts\lib`.
+- **"Patasnijak_FishBasket_….luau is missing" (or "is from another version"):** Run the installer again, or copy that file from the same download into `scripts\lib`.
+- **No Fish Basket app on the phone:** It needs VISE 1.1.0 or newer.
+- **No "Sell fish" at the staff:** You need raw fish in the basket, or in a cooler you carry or that stands close by. If somebody at a till never offers it, please send me the lines with `staff:` from `vise.log`.
+- **"Bring the cooler here" is missing:** It shows when the cooler is more than 30 m away and you stand outside. Sitting in a car or at the wheel of a boat, get up first.
 - **The lure doesn't glow:** `Patasnijak_FishBasket_glow.png` must be in `scripts` next to `Patasnijak_FishBasket.luau`, and `Patasnijak_FishScale.asi` must be 1.3.0 or newer. With frame generation see *Known limitations*. The dot only shows while the lure is in the water and at least 4 m away.
 - **No fire or smoke in the grill, or no button to turn the fish:** VISE may not draw. Run the installer again and say yes to the `vise.ini` question, or see *Known limitations*.
 - **No button at the fish, or no rope:** VISE may not draw. Run the installer again and say yes to the `vise.ini` question, or see *Known limitations*.
@@ -243,7 +270,7 @@ All lines from this mod in `vise.log` (next to your runner's .exe) start with `f
 - **The buttons show A, but I play with a PlayStation controller:** VODKA reports every controller as an Xbox one. Set the button prompts to PlayStation in VODKA and run the installer again, or set `TURN_BUTTON = "X"`.
 - **Weights still say "(estimated)" in the log:** `Patasnijak_FishScale.asi` isn't in `plugins`, or `vise.log` shows `fish_scale: no hook on …` (another plugin hooks the same functions).
 
-The script is in three files with all their comments: `Patasnijak_FishBasket.luau`, and `Patasnijak_FishBasket_parts.luau` (drawing and harpoon) and `Patasnijak_FishBasket_text.luau` (texts and fish) in `lib`.
+The script is in five files with all their comments: `Patasnijak_FishBasket.luau`, and in `lib` `Patasnijak_FishBasket_parts.luau` (drawing, harpoon and staff), `…_text.luau` (texts and fish), `…_book.luau` (the app and the Fish Book) and `…_orders.luau` (the orders).
 
 ## Changelog
 
@@ -253,7 +280,8 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 - **Mod, plugin and installer:** Patasnijak
 - **[BryanCisf](https://github.com/BryanCisf30):** Spanish translation, the menu fix (found and first solved), and the ideas for 1.7: freshness, moving fish between basket and cooler, and showing what's in the cooler. Thank you!
-- **Pictures of the fish:** all 49 are cut out of photos taken in the game. The basket and the cooler are painted for this mod.
+- **Pictures of the fish:** all 49 are cut out of photos taken in the game. The basket, the cooler, the book, the board, the map and the watch are made for this mod.
+- **Fonts:** Caveat and Kalam (SIL Open Font License), Special Elite (Apache License 2.0). The licences are in `Patasnijak_FishBasket\book_font-license.txt`.
 - **[VISE](https://github.com/letilav0/VISE)** by letilav0 and contributors. This mod wouldn't exist without it.
 
 ## License

@@ -1,5 +1,5 @@
 --!strict
--- Fish Basket (Fischkorb) 1.7.1 by Patasnijak - a Luau mod for VISE 0.7.1+, GTA VI 1.0.2.1
+-- Fish Basket (Fischkorb) 1.8.0 by Patasnijak - a Luau mod for VISE 0.7.1+, GTA VI 1.0.2.1
 -- Keep the fish you catch, grill and eat them, or sell them at fish buyers.
 --
 -- How it all works: see README.md.
@@ -27,15 +27,16 @@
 --   VISE menu in its controller settings.
 --
 -- Needs scripts/lib/ from the VISE bundle (game_ui.luau, prompt_helpers.luau,
--- list_menu_helpers.luau) and this mod's own Patasnijak_FishBasket_text.luau and
--- Patasnijak_FishBasket_parts.luau in there.
+-- list_menu_helpers.luau) and this mod's own Patasnijak_FishBasket_text.luau,
+-- Patasnijak_FishBasket_parts.luau, Patasnijak_FishBasket_book.luau and
+-- Patasnijak_FishBasket_orders.luau in there.
 
 local GameUI = require("game_ui")
-local VERSION = "1.7.1"
+local VERSION = "1.8.0"
 
--- Every text, and two big parts of the script, are in their own files (scripts/lib). Without
+-- Every text, two big parts of the script, the fish book and the orders are in their own files (scripts/lib). Without
 -- them, or with one from another version, the mod says so in the game instead of just not working.
-local TEXT: any, PARTS: any
+local TEXT: any, PARTS: any, BOOK_FILE: any, ORDERS_FILE: any
 do
     local why: string? = nil
     local function load_file(name: string): any
@@ -52,6 +53,8 @@ do
     end
     TEXT = load_file("Patasnijak_FishBasket_text")
     PARTS = load_file("Patasnijak_FishBasket_parts")
+    BOOK_FILE = load_file("Patasnijak_FishBasket_book")
+    ORDERS_FILE = load_file("Patasnijak_FishBasket_orders")
     if why then
         vise.log("fish_basket: scripts/lib/" .. why .. ", the mod stays off")
         local shown, waited = 0, 0.0
@@ -121,7 +124,7 @@ local SPEAR = {
     gun = 0x9C7767FE, -- Arras Bullhead
     -- (no settings from here on: the mod fills these in)
     lines = {} :: { any }, lines_at = -1.0, second = nil :: any, to_screen = nil :: any, hidden = nil :: any, on_boat = nil :: any, below = nil :: any,
-    no_rope = false, gear = nil :: any, asked = nil :: number?, ask_end = -9.0, gear_at = 0.0, choose = nil :: any,
+    no_rope = false, gear = nil :: any, asked = nil :: number?, ask_for = 8, ask_left = 0.0, ask_end = -9.0, gear_at = 0.0, choose = nil :: any,
     deck_told = nil :: any, hit_point = nil :: any, found_one = nil :: any, not_lost = nil :: any, shot_line = nil :: any, hit_entity = nil :: any, marks = {} :: { any }, marks_at = -1.0, tick_ms = 0.0, stopped = nil :: any, drawn = false, is_boat = nil :: any, indoors = nil :: any, boat_of = nil :: any, deck = nil :: any, into_boat = nil :: any, decks = {} :: { [string]: any }, -- (set by the mod)
 }
 local BASKET_SIZE = 6           -- how many fish fit in the basket (Jason has it on him; first stop for every catch)
@@ -161,6 +164,14 @@ local THROW_ANIM = "cut"
 -- How a fish lies on the ice: height above the box's base and turn (x, y, z)
 local FISH_HEIGHT = 0.50
 local FISH_TURN = { -90, 0, 0 }
+-- Where the picture of the basket and the cooler is while a menu is open:
+--   "left"  = left of the menu
+--   "right" = at the right edge (on 16:9 screens it covers long rows of the menu there)
+--   "off"   = no picture, only a line of text
+local PICTURE_SIDE = "left"
+-- How big it is: 1 = normal, 0.7 = smaller (if it still covers the menu)
+local PICTURE_SCALE = 1.0
+
 -- Show an info box (title and details) together with the menus. The game can
 -- hold back menu input for a few seconds while that box fades in, so it is off.
 local MENU_INFO_BOX = false
@@ -173,7 +184,7 @@ local GRILL_SPACING = 1000.0    -- a new grill spot of your own only this far (m
 --   "off"    = never show them
 local BLIP_MODE = "near"
 local COOLER_BLIP = true         -- show on the map where your cooler stands (or the car it is in)
-local BLIP_RANGE = 600.0        -- meters
+local BLIP_RANGE = 1000.0       -- meters
 local WEIGHT_UNIT = "auto"      -- "auto" = like the game, "lb" = pounds/ounces, "kg" = kilograms
 
 -- Grilling and eating
@@ -241,6 +252,10 @@ local GLOW_HIDE_BEHIND = true   -- hide the dot while Jason, a car or a wall is 
 local GLOW_HIDE_FLAGS = 1 + 2 + 8
 
 -- The guarded buyer (Palmer Fisheries), where they shoot at you
+-- The apps on Jason's phone: the fish book, and the orders of the fish buyers
+local PHONE = { book = true, orders = true,
+    navi = true } -- with an accepted order the car's navigation shows the way (it never replaces a destination of your own)
+
 local GUARDED = {
     bonus = 1.25,       -- pays this much more: 1.25 = 25 % extra, 1 = off
     unseen = 1.5,       -- ... if you get there unseen and without violence: no shots, no
@@ -248,6 +263,11 @@ local GUARDED = {
     range = 200.0,      -- metres around the buyer in which violence counts
     reset = 300,        -- seconds without violence until it counts as unseen again
 }
+
+-- Staff: hold L2 (right mouse button) at somebody who works in a restaurant, a market or a bar, and
+-- "Greet" in the game's own menu becomes "Sell fish" or "Deliver order" while you have raw fish.
+-- The numbers are what they pay: 1.1 = 10 % more than a fish buyer, 0.9 = 10 % less.
+local STAFF = { on = true, restaurant = 1.1, market = 1.0, bar = 0.9 }
 
 -- Fish buyers (coordinates from the vise-menu POI catalog).
 local SHOPS = {
@@ -257,12 +277,37 @@ local SHOPS = {
     { name = "Peterson Fisheries", x = -5293.9, y = -3069.4, z = 3.65 },
     -- at the crates with nets and ropes on the quay (1.5, a player's wish)
     { name = "Fish Bits Seafood Processing", x = -5332.8, y = -2939.6, z = 3.0 },
-    { name = "Paul Fisher & Sons", x = -5157.0, y = -3166.4, z = 5.0 },
+    { name = "Paul Fisher & Sons", x = -5207.86, y = -3179.40, z = 3.48 }, -- by the water, not at the door (1.8)
     { name = "Kingfishers Dock", x = -3474.0, y = -4553.0, z = 3.0 },
     -- Key Lento
-    { name = "Chuck's Tackle & Shot", x = -2143.3, y = -5533.0, z = 5.9 },
-    { name = "Shrimp & Save", x = -2812.4, y = -6320.6, z = 4.7 },
-}
+    { name = "Shrimp & Save", x = -2818.27, y = -6313.60, z = 4.65, pays = "restaurant" }, -- at the till (1.8)
+    -- Seafood all over Leonida (1.8). door = the point lies at the door: the button moves to the
+    -- till once you have spoken to the staff there.
+    { name = "Cash's Crawfish", x = -5195.10, y = -3238.47, z = 3.94, pays = "restaurant", crew = true }, -- a stand
+    { name = "Chumbox Seafood", x = -2270.97, y = -3476.14, z = 8.62, pays = "restaurant", crew = true }, -- a food truck
+    { name = "Ramon's Groceries", x = -2587.51, y = -3286.80, z = 9.89, pays = "market" }, -- a bodega in Hamlet
+    { name = "Valentín's Cuban Cuisine", x = -2541.95, y = -3441.40, z = 9.90, pays = "restaurant" },
+    { name = "Grassrivers Cafe & Deli", x = -2658.89, y = -4726.37, z = 3.09, pays = "restaurant" },
+    { name = "Mariana's Caféteria", x = -2596.63, y = -3179.78, z = 9.49, pays = "restaurant" }, -- Hamlet
+    { name = "La Medusa", x = -3316.77, y = -6594.13, z = 3.25, pays = "bar", reach = 18 }, -- Key Lento
+    { name = "The Rusty Anchor", x = -2269.12, y = -5271.72, z = 4.44, pays = "bar", reach = 18 }, -- till on the terrace
+    { name = "The Cheeky Mutineer", x = -2531.05, y = -5714.67, z = 3.39, pays = "bar", reach = 18 }, -- Key Lento
+    { name = "Tiki Touchdown", x = -2485.12, y = -5656.27, z = 3.43, pays = "bar", reach = 18 },
+    { name = "Skeeter's", x = -2590.87, y = -3886.60, z = 3.18, pays = "bar", reach = 18 }, -- south of Hamlet
+    { name = "LaDonna's Soul Food", x = -2942.20, y = -3257.68, z = 9.58, pays = "restaurant", crew = true }, -- a stand in Hamlet
+    { name = "Paradise RV Park Bar", x = -4092.64, y = -3088.34, z = 5.97, pays = "bar", reach = 18, quiet = true }, -- (its grill has the button)
+    { name = "Nate's Bar", x = -4987.40, y = -3598.94, z = 3.45, pays = "bar", reach = 18 },
+    { name = "Jim's Mini Mart", x = -5145.32, y = -3191.82, z = 3.36, pays = "market" }, -- over the tray in front of the glass
+    { name = "Poppers Convenience Store", x = -4931.54, y = -3431.37, z = 3.38, pays = "market" },
+    { name = "Chang Thai & Sushi", x = -6701.05, y = -115.81, z = 8.03, pays = "restaurant", reach = 18 },
+    { name = "Calypso's Crab House", x = -1049.80, y = 1596.98, z = 4.96, pays = "restaurant", reach = 18 },
+    { name = "Craw Mama!", x = 1700.11, y = 1254.50, z = 5.08, pays = "restaurant", reach = 18 },
+    { name = "Claws N' All", x = -341.47, y = 27.61, z = 3.60, pays = "restaurant", crew = true, out = { -0.98, 0.20 } }, -- a stand at the marina
+    { name = "Sugar Hook'd", x = -243.12, y = 1840.75, z = 3.89, crew = true, out = { -0.98, 0.20 } }, -- a stand
+    { name = "Tasty Temaki Tequesta", x = -911.73, y = -1069.11, z = 3.05, pays = "restaurant", reach = 18 },
+    { name = "Tasty Temaki Ocean Beach", x = 1637.90, y = 305.77, z = 3.42, pays = "restaurant", reach = 18 },
+    { name = "Tasty Temaki Waning Sands", x = -209.53, y = 3997.62, z = 7.00, pays = "restaurant", reach = 18 },
+} :: { { name: string, x: number, y: number, z: number, door: boolean?, pays: string?, crew: boolean?, reach: number?, quiet: boolean?, out: { number }? } }
 
 -- Grill spots (coordinates from the vise-menu POI catalog). Add your own with
 -- L1 + D-pad up.
@@ -332,7 +377,7 @@ for _, s in SPECIES do
     by_key[s.key] = s
 end
 
-type Fish = { key: string, grams: number, cooked: boolean?, age: number? } -- age = seconds in the basket
+type Fish = { key: string, grams: number, cooked: boolean?, age: number?, how: string?, night: boolean? } -- age = seconds in the basket
 local basket: { Fish } = {}
 local earned = 0
 
@@ -697,7 +742,7 @@ end
 type Shown = { e: string, slot: number, lay_at: number?, born: number, dead: boolean, fails: number, hide: boolean }
 type CoolerBox = {
     x: number, y: number, z: number, h: number, fish: { Fish },
-    box: string?, asked: boolean, wait: number, prompt: any, shown: { Shown }, next_slot: number,
+    box: string?, made: { number }?, asked: boolean, wait: number, prompt: any, shown: { Shown }, next_slot: number,
     release: boolean, -- end the catch screen as soon as the box is there
     grounded: number, -- tries left to set the box on the ground
     mode: string, -- "ground", "taking", "carried" or "car"
@@ -718,6 +763,73 @@ local cooler_leave_world: () -> () = function() end
 
 local save_gen: number? = nil -- nil = story save storage not available
 local save_checked = false
+
+-- The fish book: how often each fish was caught, the heaviest, and the last one (where, when, how).
+-- What it looks like is in scripts/lib/Patasnijak_FishBasket_book.luau.
+local BOOK = { notes = {} :: { [string]: any }, app = nil :: any, late = nil :: any, look = nil :: number?, look_key = nil :: string?,
+    buyers = nil :: any, caught = nil :: any, deliver = nil :: any,
+    staff = nil :: any, navi = nil :: any, navi_id = nil :: string?, navi_at = nil :: any, navi_wait = 0.0, riding = false, way = nil :: any, way_map = nil :: any, navi_own = nil :: string?, places = {} :: { [string]: any } }
+
+BOOK.add = function(f: Fish, how: string?, x: number?, y: number?, hour: number?)
+    local n = BOOK.notes[f.key]
+    if n == nil then
+        n = { n = 0, best = 0, trophy = false }
+        BOOK.notes[f.key] = n
+    end
+    n.n += 1
+    BOOK.late = { fish = f, note = n, best = n.best, trophy = n.trophy }
+    BOOK.weigh(f)
+    if how then
+        n.how, n.x, n.y, n.hour = how, x, y, hour
+        n.spear = n.spear or how == "h" or nil
+        if BOOK.app then
+            BOOK.app.caught(f.key)
+        end
+    end
+end
+
+-- (the scale may report the real weight a moment after the fish was kept)
+BOOK.weigh = function(f: Fish)
+    local l, s = BOOK.late, by_key[f.key]
+    if l and l.fish == f then
+        l.note.best = math.max(l.best, f.grams)
+        l.note.trophy = l.trophy or (s ~= nil and size_of(s, f.grams) >= 0.9)
+    end
+end
+
+BOOK.encode = function(parts: { string })
+    for _, s in SPECIES do
+        local n = BOOK.notes[s.key]
+        if n then
+            table.insert(parts, string.format("%%%s,%d,%d,%s,%s,%s,%s", s.key, n.n, n.best, (if n.trophy then "t" else "") .. (if n.spear then "s" else "") .. (n.how or ""),
+                if n.hour then tostring(n.hour) else "", if n.x then string.format("%.0f", n.x) else "", if n.y then string.format("%.0f", n.y) else ""))
+        end
+    end
+end
+
+BOOK.decode = function(field: string): boolean
+    local key, count, best, flags, hour, x, y = string.match(field, "^%%([%w_]+),(%d+),(%d+),(%a*),(%d*),(%-?%d*),(%-?%d*)$")
+    if key == nil then
+        return false
+    end
+    if by_key[key] then
+        BOOK.notes[key] = { n = tonumber(count), best = tonumber(best), trophy = string.sub(flags, 1, 1) == "t",
+            spear = string.find(flags, "[sh]") ~= nil or nil, how = string.match(flags, "[rh]$"), hour = tonumber(hour), x = tonumber(x), y = tonumber(y) }
+    end
+    return true
+end
+
+-- The first time with the book: the fish he has right now are its first entries
+BOOK.first = function(lists: { { Fish } })
+    if next(BOOK.notes) == nil then
+        for _, list in lists do
+            for _, f in list do
+                BOOK.add(f)
+            end
+        end
+    end
+    BOOK.late = nil
+end
 
 local function encode(): string
     local parts = { "1", tostring(earned) }
@@ -752,10 +864,31 @@ local function encode(): string
         end
         table.insert(parts, "&age," .. table.concat(ages[1], ",") .. "|" .. table.concat(ages[2], ","))
     end
+    if #basket > 0 or (c and #c.fish > 0) then
+        local hows, any = { {}, {} }, false
+        for i, list in { basket, if c then c.fish else {} } do
+            for _, f in list do
+                local how = (if f.how == "h" then "h" else "") .. (if f.night then "n" else "")
+                any = any or how ~= ""
+                table.insert(hows[i], how)
+            end
+        end
+        if any then
+            table.insert(parts, "&how," .. table.concat(hows[1], ",") .. "|" .. table.concat(hows[2], ","))
+        end
+    end
+    BOOK.encode(parts) -- (older versions skip these)
+    if BOOK.app and BOOK.app.orders then
+        BOOK.app.orders.encode(parts)
+    end
     return table.concat(parts, ";")
 end
 
 local function decode(text: string?)
+    BOOK.notes, BOOK.late, BOOK.navi_id = {}, nil, nil
+    if BOOK.app and BOOK.app.orders then
+        BOOK.app.orders.reset()
+    end
     cooler_leave_world()
     cooler = nil
     basket = {}
@@ -772,6 +905,22 @@ local function decode(text: string?)
     -- every fish as it comes (false = not taken over), for the ages behind them
     local all: { { any } } = { {}, {} }
     for i = 3, #fields do
+        if BOOK.decode(fields[i]) or (BOOK.app and BOOK.app.orders and BOOK.app.orders.decode(fields[i])) then
+            continue
+        end
+        local how1, how2 = string.match(fields[i], "^&how,([hn,]*)|([hn,]*)$")
+        if how1 then
+            for n, text in { how1, how2 :: string } do
+                for k, how in string.split(text, ",") do
+                    local f = all[n][k]
+                    if f then
+                        f.how = if string.find(how, "h") then "h" else nil
+                        f.night = string.find(how, "n") ~= nil or nil
+                    end
+                end
+            end
+            continue
+        end
         local old1, old2 = string.match(fields[i], "^&age,([%d,]*)|([%d,]*)$")
         if old1 then
             for n, text in { old1, old2 :: string } do
@@ -835,6 +984,7 @@ local function decode(text: string?)
             table.insert(all[1], f or false)
         end
     end
+    BOOK.first({ basket, if cooler then cooler.fish else {} })
 end
 
 local function save()
@@ -1001,7 +1151,42 @@ local clock = 0
 local scan = 0
 
 local function pad_combo(button: string): boolean
+    if BOOK.app and BOOK.app.is_open() then
+        return false -- the same buttons turn its pages
+    end
     return vise.input.pad_is_down(PAD_HOLD) and vise.input.pad_just_pressed(button)
+end
+
+-- Who sends orders: every buyer but the guarded one
+BOOK.buyers = function(): { string }
+    local names = {}
+    for _, s in SHOPS do
+        if s.name ~= "Palmer Fisheries" and s.name ~= "Kingfishers Dock" then -- (two gang hideouts)
+            table.insert(names, s.name)
+            BOOK.places[s.name] = { x = s.x, y = s.y }
+        end
+    end
+    return names
+end
+
+BOOK.caught = function(f: Fish, how: string)
+    local ped = player()
+    local x, y
+    if ped then
+        x, y = coords(ped)
+    end
+    local ok, hour = call("CLOCK::GET_CLOCK_HOURS", "->i32")
+    local h = if ok and type(hour) == "number" and hour >= 0 and hour < 24 then hour else nil
+    f.how, f.night = if how == "h" then "h" else nil, (h ~= nil and (h >= 22 or h < 5)) or nil
+    BOOK.add(f, how, x, y, h)
+    if BOOK.app and BOOK.app.orders then
+        BOOK.look, BOOK.look_key = clock + 1, f.key -- the weight and the place are known then
+        if vise.storage.get("phone_hint") == nil and vise.storage.get("first_catch_hint") and FRESH.say == nil then
+            vise.storage.set("phone_hint", "1") -- once ever, after the first fish has explained the basket
+            FRESH.say = { tr("phone_first"), clock + 4 }
+            log("phone: map and help explained")
+        end
+    end
 end
 
 local function end_catch()
@@ -1055,6 +1240,7 @@ local function on_scale(payload: any)
     local late = last_rolled
     if late ~= nil and catch == nil and clock - last_rolled_at < 10 then
         late.grams = math.max(grams, 1)
+        BOOK.weigh(late)
         last_rolled = nil
         save()
         log("weight corrected: " .. describe(late))
@@ -1363,6 +1549,7 @@ local Draw = PARTS.draw(setmetatable({
     GRILL_LOOK = GRILL_LOOK,
     LURE_GLOW = LURE_GLOW,
     SPEAR = SPEAR,
+    TEXT = TEXT,
     TURN_BUTTON = TURN_BUTTON,
     TURN_KEYS = TURN_KEYS,
     call = call,
@@ -1378,13 +1565,6 @@ local Draw = PARTS.draw(setmetatable({
     tr = tr,
     vise = vise,
 } :: any, LIVE))
-local update_glow = Draw.update_glow
-local lure_state = Draw.lure_state
-local update_flames = Draw.update_flames
-local fire_cost = Draw.fire_cost
-local show_button = Draw.show_button
-local fish_len = Draw.fish_len
-local check_drawing = Draw.check_drawing
 
 local function update_line()
     if bar.off_until ~= nil and clock >= bar.off_until then
@@ -1395,7 +1575,7 @@ local function update_line()
     end
     if LINE_BAR ~= false and SNAP_LIMITS[LINE_SNAP] ~= nil and clock >= bar.look then
         bar.look = clock + 0.25
-        if catch == nil and lure_state() == "water" then
+        if catch == nil and Draw.lure_state() == "water" then
             bar.wet = clock
         end
     end
@@ -1408,7 +1588,7 @@ local function update_line()
         -- one short pull is no reason to lose the fish: the line has to stay too tight for a while
         local dt = math.min(clock - l.seen, 0.25)
         l.seen = clock
-        local hold = (SNAP_AFTER[LINE_SNAP] or 2) * (if vise.input.pad_connected() then 1 else SNAP_AFTER.keys)
+        local hold = (SNAP_AFTER[LINE_SNAP] or 2) * (if TEXT.pad(vise.input) then 1 else SNAP_AFTER.keys)
         if bar.reeling(dt) then
             bar.reel = clock
         end
@@ -1500,6 +1680,7 @@ local function keep_fish()
     end
     local fish, weighed = make_fish(c.species)
     table.insert(basket, fish)
+    BOOK.caught(fish, "r")
     save()
     end_catch()
     if DELETE_KEPT_FISH then
@@ -1534,6 +1715,40 @@ end
 local function delete_object(h: string)
     call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", h, true, true)
     call("OBJECT::DELETE_OBJECT", "buf->", buffer.fromstring(h))
+end
+
+-- The carton he carries the cooler on: the game doesn't always let it be deleted at once (it fell off a boat and swam there)
+FRESH.trash = {} :: { { e: string, at: number, n: number, x: number?, y: number, z: number, model: string? } }
+function FRESH.throw_away(h: string)
+    local x, y, z = coords(h)
+    table.insert(FRESH.trash, { e = h, at = clock + 0.3, n = 0, x = x, y = y, z = z, model = model_of(h) })
+    call("ENTITY::SET_ENTITY_VISIBLE", "h,b->", h, false)
+    call("ENTITY::SET_ENTITY_COLLISION", "h,b,b->", h, false, false)
+    delete_object(h)
+end
+function FRESH.sweep()
+    for i = #FRESH.trash, 1, -1 do
+        local t = FRESH.trash[i]
+        if clock >= t.at then
+            t.at, t.n = clock + 0.5, t.n + 1
+            local there = exists(t.e)
+            if there and t.n <= 20 then
+                delete_object(t.e)
+                delete_entity(t.e)
+            else
+                table.remove(FRESH.trash, i)
+                if t.n > 1 then
+                    log(string.format("cooler: carton %s after %d tries", if there then "hidden, not deleted" else "gone", t.n))
+                end
+                if t.x and t.model then -- (is there another one? only told)
+                    local ok, h = call("OBJECT::GET_CLOSEST_OBJECT_OF_TYPE", "v3,f32,u64,u64,b->h", t.x, t.y, t.z, 4.0, t.model, 0, false)
+                    if ok and is_entity(h) and h ~= t.e and exists(h) then
+                        log("cooler: one more carton lies there, model " .. t.model)
+                    end
+                end
+            end
+        end
+    end
 end
 
 -- Lays a fish on the ice at its slot (3 per row, two rows).
@@ -1575,7 +1790,7 @@ cooler_leave_world = function()
     local held = c.held
     if held and exists(held) then
         call("ENTITY::DETACH_ENTITY", "h,b,b->", held, false, false)
-        delete_object(held)
+        FRESH.throw_away(held)
     end
     c.held = nil
     if c.mode == "taking" or c.mode == "carried" then
@@ -1615,6 +1830,7 @@ local function ask_for_box(c: CoolerBox)
     end
     local ok, queued = call("VISE::_CREATE_OBJECT", "u64,v3,b->i32", COOLER_HASH, c.x, c.y, c.z, false)
     c.asked, c.wait = true, 0
+    c.made = { c.x, c.y, c.z }
     if not ok or queued == 0 then
         log("cooler: the box could not be placed (" .. tostring(queued) .. ")")
     end
@@ -1628,9 +1844,10 @@ local function find_box(c: CoolerBox, dt: number)
         return
     end
     c.wait += dt
+    local at = if c.mode == "car" and c.made then c.made else { c.x, c.y, c.z } -- (the car may have driven on)
     for _, mission in { true, false } do
         local ok, h = call("OBJECT::GET_CLOSEST_OBJECT_OF_TYPE", "v3,f32,u64,u64,b->h",
-            c.x, c.y, c.z, 0.8, COOLER_HASH, 0, mission)
+            at[1], at[2], at[3], if c.mode == "car" then 2.5 else 0.8, COOLER_HASH, 0, mission)
         if ok and is_entity(h) and model_of(h) == "0x" .. string.upper(string.sub(COOLER_HASH, 3)) then
             c.box = h
             call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", h, true, true)
@@ -1661,19 +1878,33 @@ local function find_box(c: CoolerBox, dt: number)
     end
 end
 
-local function new_cooler(ped: string): CoolerBox?
+local function new_cooler(ped: string, beside: boolean?): CoolerBox?
     -- behind him if there is ground, else beside or in front of him (on a jetty with the
     -- water behind him it fell into the sea)
     local firm = false
     local x, y, z: number?, number, number = nil, 0, 0
     local fx, fy, fz: number?, number, number = nil, 0, 0
-    for i, at in { { 0.3, -COOLER_BEHIND }, { 0.3, -1.4 }, { -1.5, -0.3 }, { 1.5, -0.3 }, { 0.3, 1.7 }, { 0, 0.9 } } do
+    local places = { { 0.3, -COOLER_BEHIND }, { 0.3, -1.4 }, { -1.5, -0.3 }, { 1.5, -0.3 }, { 0.3, 1.7 }, { 0, 0.9 } }
+    if beside then -- called from the menu: right next to him
+        table.insert(places, 1, { -0.95, 0.35 })
+        table.insert(places, 1, { 0.95, 0.35 })
+    end
+    local px, py, pz = coords(ped)
+    local boat = SPEAR.boat_of(ped)
+    for i, at in places do
         local ok, ax, ay, az = call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS", "h,v3->v3", ped, at[1], at[2], -0.9)
         if ok and type(ax) == "number" then
             if fx == nil then
                 fx, fy, fz = ax, ay, az
             end
             local ground, height = SPEAR.below(ax, ay, az + 1.2, az - 0.8, 1 + 16, ped)
+            if ground and boat and SPEAR.below(ax, ay, az + 1.2, az - 1.5, 2, ped) then
+                ground = false -- something lying on the deck, not the jetty
+            end
+            if ground and beside and i <= 2 and px then -- (not into a wall or a car he stands next to)
+                local k = 1.4
+                ground = not SPEAR.hit_point(px, py, pz - 0.4, px + (ax - px) * k, py + (ay - py) * k, pz - 0.4, 1 + 2 + 16, ped)
+            end
             if ground then
                 x, y, z = ax, ay, az
                 if height and height > az and height < az + 1.2 then
@@ -1681,7 +1912,7 @@ local function new_cooler(ped: string): CoolerBox?
                 end
                 firm = true
                 if i > 1 then
-                    log("cooler: no ground behind him, place " .. i .. " taken")
+                    log("cooler: first place not free, place " .. i .. " taken")
                 end
                 break
             end
@@ -1781,6 +2012,7 @@ local function into_cooler(ped: string, chosen: boolean?)
             end
             local fish, weighed = make_fish(c.species)
             table.insert(box.fish, fish)
+            BOOK.caught(fish, "r")
             save()
             end_catch()
             delete_entity(c.entity)
@@ -1818,6 +2050,7 @@ local function into_cooler(ped: string, chosen: boolean?)
     end
     local fish, weighed = make_fish(c.species)
     table.insert(cb.fish, fish)
+    BOOK.caught(fish, "r")
     save()
     end_catch()
     -- the fish itself goes onto the ice; the oldest one leaves when too many lie there
@@ -2071,7 +2304,7 @@ local function forget_held(c: CoolerBox)
     c.held = nil
     if held and exists(held) then
         call("ENTITY::DETACH_ENTITY", "h,b,b->", held, false, false)
-        delete_object(held)
+        FRESH.throw_away(held)
     end
 end
 
@@ -2309,7 +2542,7 @@ end
 
 -- his line is out: no button at the cooler then
 FRESH.casting = function(ped: string): boolean
-    return lure_state() == "water" and hands_full(ped)
+    return Draw.lure_state() == "water" and hands_full(ped)
 end
 
 -- Why there is no button although he stands next to the cooler (once per reason, for the log)
@@ -2321,6 +2554,36 @@ FRESH.no_button = function(ped: string, c: CoolerBox, d2: number)
     elseif clock - (FRESH.why_at or clock) > 3 and FRESH.why ~= why then
         FRESH.why = why
         log("cooler: no button: " .. why)
+    end
+end
+
+-- The cooler was just put down: the animation ends once he wants to walk (it held him for a moment)
+FRESH.walk_off = function(ped: string)
+    local l = FRESH.let
+    if l == nil then
+        return
+    end
+    local c = cooler
+    local x, y = coords(ped)
+    if x == nil or clock - l.t > 4 or c == nil or c.mode == "taking" or c.mode == "carried" or cannot_carry(ped) or hands_full(ped) then
+        FRESH.let = nil
+        return
+    end
+    if l.cut == nil then
+        local i = vise.input
+        local push = math.abs(i.pad_axis("LX") or 0) > 0.35 or math.abs(i.pad_axis("LY") or 0) > 0.35
+        for _, k in { "W", "A", "S", "D" } do
+            push = push or i.is_down(k)
+        end
+        if push and clock - l.t > 0.35 then
+            l.cut, l.x, l.y = clock, x, y
+            -- (CLEAR_PED_TASKS alone left him standing for 3.5 s: the game waits for its box, which is gone)
+            call("TASK::CLEAR_PED_TASKS_IMMEDIATELY", "h,b,b->", ped, false, false)
+            log(string.format("cooler: put-down cut short, box %.2f m away", math.sqrt((c.x - x) ^ 2 + (c.y - y) ^ 2)))
+        end
+    elseif (x - l.x) ^ 2 + (y - l.y) ^ 2 > 0.4 ^ 2 then
+        log(string.format("cooler: walked off %.2f s after he pushed (%.2f s after putting it down)", clock - l.cut, clock - l.t))
+        FRESH.let = nil
     end
 end
 
@@ -2374,6 +2637,7 @@ update_carry = function(c: CoolerBox, ped: string, dt: number)
         local putting_down = held ~= nil and not carrying and in_right_hand(ped) == held
         if not carrying and not putting_down then
             let_go(c, ped)
+            FRESH.let = { t = clock }
             return
         end
         -- the game sometimes lets go of what hangs on its box: put the cooler back on it
@@ -2533,6 +2797,10 @@ update_carry = function(c: CoolerBox, ped: string, dt: number)
     if box == nil then
         -- (again) in the world: the box is made next to the car and put in
         if not c.asked then
+            local oks, speed = call("ENTITY::GET_ENTITY_SPEED", "h->f32", v)
+            if oks and type(speed) == "number" and speed > 1.5 then
+                return -- (not beside a car that drives: it would stay on the road)
+            end
             local sp = c.spot
             if sp then
                 local tx, ty, tz = spot_world(v, sp)
@@ -2710,7 +2978,7 @@ end
 open_cooler_menu = function()
     local ped = player()
     if COOLER_CARRY and ped and hands_full(ped) and not GameUI.is_menu_open() then
-        notify(tr("cooler_title"), tr(if lure_state() then "cooler_rod_line" else "cooler_hands_line"))
+        notify(tr("cooler_title"), tr(if Draw.lure_state() then "cooler_rod_line" else "cooler_hands_line"))
         log("cooler: hands full, no menu")
         carry_quiet.until_t = clock + 1.0
         return
@@ -2734,14 +3002,17 @@ open_cooler_menu = function()
             FRESH.toss(c.fish)
         end)
     end
-    if #c.fish == 0 then
-        row("row_cooler_away", function()
-            cooler_leave_world()
+    row("row_cooler_away", function()
+        cooler_leave_world()
+        if #c.fish == 0 then
             cooler = nil
-            save()
-            log("cooler: put away")
-        end)
-    end
+        else -- far below: like one that stands far away
+            c.mode, c.car, c.spot, c.z = "ground", nil, nil, -900
+            FRESH.line(tr("cooler_stored", #c.fish))
+        end
+        save()
+        log("cooler: put away, fish: " .. #c.fish)
+    end)
     row("row_cancel", function() end)
     local ok, err = ask({
         title = tr("cooler_title"),
@@ -2764,7 +3035,6 @@ end
 type Marker = { id: number, x: number, y: number, z: number, car: string? }
 local marker: Marker? = nil
 local marker_check = 0.0
-local marker_failed = false
 -- Loading a save can take the map markers away: true = set it again. x, y = where it must be
 -- (its number may belong to another marker by now). Gives up if that keeps happening.
 local markers_lost = 0
@@ -2788,6 +3058,9 @@ SPEAR.marker_lost = function(id: number, x: number?, y: number?): boolean
 end
 
 cooler_marker = function(ped: string?, dt: number)
+    if ped ~= nil then
+        FRESH.walk_off(ped)
+    end
     marker_check -= dt
     if ped ~= nil and marker_check > 0 then
         return
@@ -2797,7 +3070,7 @@ cooler_marker = function(ped: string?, dt: number)
     local m = marker
     local want = false
     local car: string? = nil
-    if COOLER_BLIP and ped ~= nil and c ~= nil and not c.dive and (c.mode == "ground" or c.mode == "car") then
+    if COOLER_BLIP and ped ~= nil and c ~= nil and not c.dive and c.z > -500 and (c.mode == "ground" or c.mode == "car") then
         car = if c.mode == "car" and c.car and exists(c.car) then c.car else nil
         local x, y, z = c.x, c.y, c.z
         if car then
@@ -2818,12 +3091,14 @@ cooler_marker = function(ped: string?, dt: number)
     if m and SPEAR.marker_lost(m.id, if m.car then nil else m.x, if m.car then nil else m.y) then
         marker, m = nil, nil
     end
-    if want and c and m == nil and not marker_failed then
-        local id, err = GameUI.blip(if car
-            then { entity = car, text = tr("blip_cooler") }
-            else { coords = { x = c.x, y = c.y, z = c.z }, text = tr("blip_cooler") })
+    if want and c and m == nil then
+        local at = { coords = { x = c.x, y = c.y, z = c.z }, text = tr("blip_cooler") }
+        local id, err = GameUI.blip(if car then { entity = car, text = tr("blip_cooler") } else at)
+        if id == nil and car then
+            id, err = GameUI.blip(at)
+        end
         if id == nil then
-            marker_failed = true -- don't try again
+            marker_check = 10 -- (tried again later)
             log("no map marker for the cooler: " .. tostring(err))
         else
             marker = { id = id, x = c.x, y = c.y, z = c.z, car = car }
@@ -2832,6 +3107,7 @@ cooler_marker = function(ped: string?, dt: number)
 end
 
 local function update_cooler(ped: string, dt: number)
+    FRESH.sweep()
     if cut.at ~= nil then
         -- as soon as the game has let go of the fish, his hand can come down
         cut.ticks += 1
@@ -3037,7 +3313,7 @@ local function start_catch(entity: string, species: Species)
         log("no prompt: " .. tostring(err) .. " (key " .. KEY_KEEP .. " still works)")
     end
     catch = { entity = entity, species = species, prompt = prompt, age = 0, gone = 0 }
-    local how = if vise.input.pad_connected()
+    local how = if TEXT.pad(vise.input)
         then tr("how_keep_pad")
         else tr("how_keep_key", KEY_KEEP)
     if SPEAR.drawn then
@@ -3087,7 +3363,7 @@ local function update_catch(ped: string, dt: number)
             end
             c.up = 0.09 + long * 0.25
         end
-        show_button({ bx, by, bz + c.up }, tr("keep_label"))
+        Draw.show_button({ bx, by, bz + c.up }, tr("keep_label"))
         local count = if COOLER and #basket < BASKET_SIZE then FRESH.chill_count() else nil
         if count then
             SPEAR.second = { label = tr("chill_label", count, COOLER_SIZE), at = clock, tri = true, keys = { yes = TURN_KEYS.key, no = FRESH.keys.key } }
@@ -3136,6 +3412,7 @@ end
 -- harpoon fishing: scripts/lib/Patasnijak_FishBasket_parts.luau
 local spear = PARTS.spear(setmetatable({
     BASKET_SIZE = BASKET_SIZE,
+    BOOK = BOOK,
     COOLER = COOLER,
     COOLER_KEEP_RANGE = COOLER_KEEP_RANGE,
     COOLER_SIZE = COOLER_SIZE,
@@ -3162,7 +3439,7 @@ local spear = PARTS.spear(setmetatable({
     notify = notify,
     player = player,
     save = save,
-    show_button = show_button,
+    show_button = Draw.show_button,
     species_name = species_name,
     tr = tr,
     vise = vise,
@@ -3175,7 +3452,8 @@ local spear = PARTS.spear(setmetatable({
 -- Spots: "sell" = fish buyer, "cook" = grill spot
 type Shop = {
     name: string, kind: string, x: number, y: number, z: number,
-    prompt: any, blip: number?, blip_failed: boolean?, own: boolean?,
+    till: boolean?, door: boolean?, crew: boolean?, quiet: boolean?, out: { number }?, factor: number?, hidden: number?, of: string?, reach: number?, -- where staff was met, and what they pay
+    prompt: any, blip: number?, blip_failed: boolean?, blip_order: boolean?, blip_full: boolean?, own: boolean?,
     temp: boolean?, -- "Grill here": for now only, not saved
     -- a grill spot's covered grill and coal bag (1.4)
     lid: string?, lid_t: number?, lid_failed: number?,
@@ -3220,7 +3498,8 @@ local function save_own_spots()
 end
 
 for _, s in SHOPS do
-    table.insert(shops, { name = s.name, kind = "sell", x = s.x, y = s.y, z = s.z, prompt = nil })
+    table.insert(shops, { name = s.name, kind = "sell", x = s.x, y = s.y, z = s.z, prompt = nil, door = s.door, crew = s.crew, reach = s.reach, quiet = s.quiet, out = s.out,
+        factor = if s.crew then STAFF.market elseif s.pays then (STAFF :: any)[s.pays] elseif s.door then STAFF.restaurant else nil })
 end
 for _, s in COOK_SPOTS do
     table.insert(shops, { name = s.name, kind = "cook", x = s.x, y = s.y, z = s.z, prompt = nil })
@@ -3384,8 +3663,15 @@ end
 -- leave. on_pick gets the chosen fish.
 local MAX_FISH_ROWS = 11
 
-local function pick_fish(title: string, body: string, list: { Fish }, last_row: string, on_pick: (Fish) -> (), on_leave: (() -> ())?, on_back: (() -> ())?, selling: boolean?)
+local function pick_fish(title: string, body: string, list: { Fish }, last_row: string, on_pick: (Fish) -> (), on_leave: (() -> ())?, on_back: (() -> ())?, selling: boolean?, cheap: boolean?)
     table.sort(list, function(a, b)
+        if cheap then -- the oldest first
+            local la, lb = FRESH.left(a), FRESH.left(b)
+            if la ~= lb then
+                return la < lb
+            end
+            a, b = b, a
+        end
         local pa, pb = price_of(a), price_of(b)
         if pa ~= pb then
             return pa > pb
@@ -3450,6 +3736,9 @@ local function open_sell_single(shop: Shop, last: string?)
         return
     end
     local body = (if last then last .. " · " else "") .. tr("which_sell") .. " " .. wallet_text()
+    if last then
+        FRESH.line(last .. " · " .. wallet_text())
+    end
     pick_fish(shop.name, body, raw, tr("done"), function(f)
         local price = buyer_price(f)
         if sell_fish({ f }, tr("what_single"), true) then
@@ -3576,12 +3865,51 @@ local function sell_both(shop: Shop)
     end
 end
 
+-- Hands over an order: exactly the fish it needs, out of the basket and the cooler
+BOOK.deliver = function(shop: Shop, o: any, fish: { Fish })
+    local balance = add_cash(o.pay)
+    if balance < 0 then
+        notify(tr("shop_title"), tr("pay_failed"))
+        log("_ADD_CASH failed")
+        return
+    end
+    local gone: { [Fish]: boolean } = {}
+    for _, f in fish do
+        gone[f] = true
+    end
+    local function rest(list: { Fish }): { Fish }
+        local keep: { Fish } = {}
+        for _, f in list do
+            if not gone[f] then
+                table.insert(keep, f)
+            end
+        end
+        return keep
+    end
+    basket = rest(basket)
+    if cooler then
+        cooler.fish = rest(cooler.fish)
+    end
+    earned += o.pay
+    BOOK.app.orders.done(o, fish)
+    save()
+    if not SPEAR.drawn then -- (else a receipt is drawn)
+        FRESH.line(tr("order_paid", shop.name, o.pay, balance))
+    end
+end
+
 open_shop = function(shop: Shop)
     if GameUI.is_menu_open() then
         return
     end
+    -- an accepted order of this buyer comes first in his menu
+    local order: any, order_fish: { Fish }, order_all, order_text = nil, {}, false, ""
+    if BOOK.app and BOOK.app.orders then
+        order, order_fish, order_all, order_text = BOOK.app.orders.at(shop.name,
+            { basket, if cooler and cooler_at_hand(cooler) then cooler.fish else {} })
+    end
     sell_from = "basket"
-    buyer.bonus = if shop.name == "Palmer Fisheries" then buyer.guarded_factor() else 1
+    buyer.bonus = if shop.name == "Palmer Fisheries" then buyer.guarded_factor() else shop.factor or 1
     local basket_total, basket_raw = source_value(is_raw)
     local c = cooler
     local cooler_total, cooler_raw = 0, 0
@@ -3597,6 +3925,10 @@ open_shop = function(shop: Shop)
     -- fish to sell, but in a cooler that isn't here: say so
     local why = if c and cooler_raw > 0 and not here
         then tr(if c.mode == "car" then "shop_cooler_in_car" else "shop_cooler_away", cooler_raw) else nil
+    if basket_raw == 0 and not here and order then
+        notify(shop.name, fit(tr("order_text", order_text) .. " " .. (why or "")))
+        return
+    end
     if basket_raw == 0 and not here then
         local rotten = FRESH.any_rotten(basket) or (c ~= nil and FRESH.any_rotten(c.fish))
         if why and FRESH.any_rotten(basket) then
@@ -3605,24 +3937,41 @@ open_shop = function(shop: Shop)
         notify(shop.name, why or tr(if rotten then "shop_rotten" elseif #basket == 0 then "shop_empty" else "shop_only_grilled"))
         return
     end
-    if why then
-        line_message(why, 5000)
+    -- (the list has no room for text: what this place pays stands at the bottom)
+    local pays = if shop.factor and buyer.bonus < 1 then tr("shop_less", (1 - buyer.bonus) * 100 + 0.5)
+        elseif buyer.bonus > 1 then tr(if buyer.bonus > GUARDED.bonus then "shop_stealth" else "shop_bonus", (buyer.bonus - 1) * 100 + 0.5)
+        else ""
+    if why or pays ~= "" then
+        line_message(pays .. (why or ""), 5000)
     end
     -- always choose where from, so you know what you sell (Test 54)
     local ok, err = ask({
         title = shop.name,
-        body = fit((if buyer.bonus > 1
+        body = fit((if shop.factor and buyer.bonus < 1 then tr("shop_less", (1 - buyer.bonus) * 100 + 0.5)
+            elseif buyer.bonus > 1
             then tr(if buyer.bonus > GUARDED.bonus then "shop_stealth" else "shop_bonus", (buyer.bonus - 1) * 100 + 0.5)
             else "")
+            .. (if order then tr("order_text", order_text) .. " " else "")
             .. tr("shop_from_body", basket_raw, basket_total, cooler_raw, cooler_total, wallet_text())),
-        options = {
+        options = if order then {
+            { text = tr("row_order"), enabled = order_all },
+            { text = tr("row_from_basket"), enabled = basket_raw > 0 },
+            { text = tr("row_from_cooler"), enabled = here },
+            { text = tr("row_from_both"), enabled = here and basket_raw > 0 },
+            tr("row_cancel"),
+        } else {
             { text = tr("row_from_basket"), enabled = basket_raw > 0 },
             { text = tr("row_from_cooler"), enabled = here },
             { text = tr("row_from_both"), enabled = here and basket_raw > 0 },
             tr("row_cancel"),
         },
         on_select = function(index)
-            if index == 1 then
+            if order then
+                index -= 1
+            end
+            if index == 0 then
+                BOOK.deliver(shop, order, order_fish)
+            elseif index == 1 then
                 sell_from = "basket"
                 open_sell_menu(shop)
             elseif index == 2 then
@@ -4178,7 +4527,7 @@ local function check_turned(sh: Show, g: string)
     -- until the grilling ends: a body can slump a second later
     for n, f in sh.fish do
         local side = fish_side(f)
-        local len = fish_len[f]
+        local len = Draw.fish_len[f]
         local askew = math.abs(side) < 0.9
         if askew or (len ~= nil and len < 0.2) then
             local tries = (sh.tries or 0) + 1
@@ -4366,8 +4715,8 @@ grill_show_update = function()
     turn_update(sh, g)
     check_turned(sh, g)
     local t0 = vise.perf.now_ms()
-    update_flames(g, GRATE_Z, sh.fish, #sh.models, sh.turn_t ~= nil, sh.marks)
-    fire_cost(vise.perf.now_ms() - t0)
+    Draw.update_flames(g, GRATE_Z, sh.fish, #sh.models, sh.turn_t ~= nil, sh.marks)
+    Draw.fire_cost(vise.perf.now_ms() - t0)
     for b = 1, 3 do
         -- irregular: a new random strength about every 0.09 s, sliding from one to the next
         local t = clock * (10.5 + b * 1.3) + b * 40
@@ -4601,10 +4950,13 @@ local function basket_drop_pick()
         remove_fish(f)
         save()
         log("thrown away: " .. name_of(f))
+        FRESH.drop() -- the next one?
     end, nil, function()
         basket_menu() -- O: back to the basket menu
-    end)
+    end, nil, true)
 end
+
+FRESH.drop = basket_drop_pick
 
 basket_menu = function(): boolean
     if GameUI.is_menu_open() then
@@ -4639,18 +4991,35 @@ basket_menu = function(): boolean
     end
     local ped = player()
     local c = cooler
-    if COOLER and ped and (c == nil or (c.mode == "ground" and not c.dive)) and on_foot(ped) and not SPEAR.indoors(ped) then
+    if COOLER and ped and (c == nil or ((c.mode == "ground" or c.mode == "car") or c.dive)) and on_foot(ped) then
         local x, y, z = coords(ped)
-        if c == nil or (x and dist2(c.x, c.y, c.z, x, y, z) > COOLER_NEW_RANGE ^ 2) then
+        local far = if c and x then math.sqrt(dist2(c.x, c.y, c.z, x, y, z)) else 0
+        local waits = c ~= nil and c.dive ~= nil
+        if SPEAR.indoors(ped) or waits then
+            if waits or c == nil or far > COOLER_NEW_RANGE then
+                row(if waits then "row_cooler_waits" else "row_cooler_inside", function() end, false)
+            end
+        elseif c == nil or far > COOLER_NEW_RANGE then
             row(if c then "row_cooler_here" else "row_cooler_new", function()
-                local at = new_cooler(ped)
+                local at = new_cooler(ped, true)
                 if at == nil then
                     notify(tr("cooler_title"), tr("cooler_no_place"))
                     return
                 end
                 if cooler then
+                    if cooler.mode == "car" then
+                        log("cooler: out of the car or off the boat it was left in")
+                    end
                     cooler_leave_world()
                     at.fish = cooler.fish
+                end
+                local boat = SPEAR.boat_of(ped)
+                if boat and SPEAR.into_boat(at, ped, boat) then
+                    cooler = at -- he stands on it: there, at once
+                    save()
+                    log("cooler: set up from the menu, on the boat")
+                    FRESH.line(tr("cooler_in_boat", #at.fish))
+                    return
                 end
                 if SPEAR.on_boat(ped) and not at.firm then
                     at.dive = 0 -- (update_cooler puts it onto the boat)
@@ -4659,7 +5028,18 @@ basket_menu = function(): boolean
                 save()
                 log("cooler: set up from the menu")
             end)
+            if c and c.z > -500 then
+                rows[#rows].text ..= TEXT.far(far, current_unit)
+            end
         end
+    end
+    if SPEAR.ask and SPEAR.rope > 0 and SPEAR.gear == true then
+        row(if SPEAR.no_rope then "row_rope_on" else "row_rope_off", function()
+            SPEAR.no_rope = not SPEAR.no_rope
+            SPEAR.asked = nil
+            save()
+            log("harpoon: " .. (if SPEAR.no_rope then "without" else "with") .. " rope (menu)")
+        end)
     end
     if #rows == 0 then
         return false
@@ -4698,7 +5078,7 @@ local function finish_action(ped: string)
         end
         save()
         -- (no message: the grill closes when it is done; Test 34)
-        log(string.format("grilled: %d fish (fire: %s)", #a.fish, fire_cost() or "?"))
+        log(string.format("grilled: %d fish (fire: %s)", #a.fish, Draw.fire_cost() or "?"))
         return
     end
     -- Eating
@@ -4770,7 +5150,7 @@ local function update_action(ped: string)
                 a.turned = true
                 clear_line_message()
                 grill_turn(false)
-            elseif not show_button() and clock >= turn_line_at then
+            elseif not Draw.show_button() and clock >= turn_line_at then
                 turn_line_at = clock + 2.5
                 line_message(tr(if #a.fish == 1 then "turn_line" else "turn_lines"), 3000)
             end
@@ -4863,6 +5243,31 @@ end
 
 local remove_spot: (Shop) -> ()
 
+-- Can he see the place of this button? Two looks, from the eyes and from the chest, that end a bit before
+-- it (the counter itself is no wall). Anything unclear counts as seen: better a button too many.
+BOOK.sees = function(ped: string, shop: Shop, px: number, py: number, pz: number): boolean
+    local dx, dy, dz = shop.x - px, shop.y - py, shop.z - pz
+    local d = math.sqrt(dx * dx + dy * dy + dz * dz)
+    if d < 1.2 then
+        return true
+    end
+    local k = (d - 0.4) / d
+    local hit, a, b, c = buffer.create(8), buffer.create(16), buffer.create(16), buffer.create(16)
+    for _, up in { 0.65, 0.2 } do
+        local ok, probe = call("SHAPETEST::START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE", "v3,v3,i32,h,i32->i32",
+            px, py, pz + up, px + dx * k, py + dy * k, pz + up + (dz + 0.3 - up) * k, 19, ped, 4) -- 19: walls, vehicles and things
+        if not ok or type(probe) ~= "number" or probe == 0 then
+            return true
+        end
+        local ok2, state = call("SHAPETEST::GET_SHAPE_TEST_RESULT", "i32,buf,buf,buf,buf,b->u32",
+            probe, hit, a, b, c, false)
+        if not ok2 or state ~= 2 or buffer.readi32(hit, 0) == 0 then
+            return true
+        end
+    end
+    return false
+end
+
 local function update_shops(ped: string)
     local px, py, pz = coords(ped)
     if px == nil then
@@ -4890,6 +5295,18 @@ local function update_shops(ped: string)
         if shop.kind == "cook" and action ~= nil then
             near = false -- no "START GRILL" while grilling
         end
+        if near and shop.kind == "sell" and (BOOK.staff.at(shop) or (shop.till and dx * dx + dy * dy + dz * dz > 64)) then
+            near = false
+        end
+        if near and shop.kind == "sell" then
+            if BOOK.sees(ped, shop, px, py, pz) then
+                shop.hidden = nil
+            else
+                shop.hidden = (shop.hidden or 0) + 1
+                -- (a button that stands goes away only after two looks: somebody may walk past a post)
+                near = shop.prompt ~= nil and (shop.hidden :: number) < 2
+            end
+        end
         local live = shop.prompt ~= nil and shop.prompt:exists()
         if near and not live then
             local text = if shop.kind == "cook" then tr("prompt_grill") else tr("prompt_sell")
@@ -4907,16 +5324,28 @@ local function update_shops(ped: string)
         -- Marker only when it helps right now (see BLIP_MODE)
         local want = BLIP_MODE == "always"
             or (BLIP_MODE == "near" and has_raw and dx * dx + dy * dy < BLIP_RANGE * BLIP_RANGE)
+        -- a buyer who waits for an order is always on the map, with a name of his own
+        local waits, full = false, false
+        if shop.kind == "sell" and BLIP_MODE ~= "off" and BOOK.app and BOOK.app.orders then
+            waits, full = BOOK.app.orders.wants(shop.name)
+        end
+        want = (want or waits) and not shop.till
+        if shop.blip and (shop.blip_order ~= waits or shop.blip_full ~= full) then
+            GameUI.remove_blip(shop.blip)
+            shop.blip = nil
+        end
+        shop.blip_order, shop.blip_full = waits, full
         local blip = shop.blip
         if blip and SPEAR.marker_lost(blip, shop.x, shop.y) then
             shop.blip, blip = nil, nil
         end
         if want and blip == nil and not shop.blip_failed then
-            local label = if shop.kind == "cook"
-                then tr("blip_grill")
-                elseif shop.name == "Palmer Fisheries" then tr("blip_guarded", (GUARDED.bonus - 1) * 100 + 0.5, (GUARDED.unseen - 1) * 100 + 0.5)
-                else tr("blip_shop")
-            local id, err = GameUI.blip({ coords = { x = shop.x, y = shop.y, z = shop.z }, text = label })
+            local label = if shop.name == "Palmer Fisheries" then tr("blip_guarded", (GUARDED.bonus - 1) * 100 + 0.5, (GUARDED.unseen - 1) * 100 + 0.5)
+                else tr(if shop.kind == "cook" then "blip_grill" else "blip_shop")
+            label = if waits then tr("blip_order", shop.name)
+                elseif shop.own or shop.temp then label
+                else shop.name .. " (" .. label .. ")"
+            local id, err = GameUI.blip({ coords = { x = shop.x, y = shop.y, z = shop.z }, text = label, style = if full then 0x1857A152 else nil }) -- a pink one (the style of missions; other styles take no colour): all fish at hand
             if id == nil then
                 shop.blip_failed = true -- don't try again
                 log("no map marker for " .. shop.name .. ": " .. tostring(err))
@@ -4929,6 +5358,33 @@ local function update_shops(ped: string)
         end
     end
 end
+
+-- Staff (1.8). The game has models of its own for every job; these are the ones that buy fish.
+-- (a function of its own: the script is close to Luau's limit of 200 locals)
+PARTS.staff(setmetatable({
+    BOOK = BOOK,
+    GameUI = GameUI,
+    STAFF = STAFF,
+    TEXT = TEXT,
+    busy = busy,
+    call = call,
+    cooler_at_hand = cooler_at_hand,
+    coords = coords,
+    exists = exists,
+    is_entity = is_entity,
+    is_raw = is_raw,
+    log = log,
+    model_of = model_of,
+    open_shop = open_shop,
+    player = player,
+    tr = tr,
+    vise = vise,
+} :: any, {
+    __index = function(t: any, key: string): any
+        return if key == "shops" then shops else LIVE.__index(t, key)
+    end,
+    __newindex = LIVE.__newindex,
+})) -- (scripts/lib/Patasnijak_FishBasket_parts.luau)
 
 local OWN_SPOT_RANGE = 10.0 -- at your own spot, L1 + up offers to remove it
 
@@ -5131,8 +5587,8 @@ pcall(vise.ui.on_hud, function()
     local now = vise.perf.now_ms()
     FRESH.panel_a = math.min(1, FRESH.panel_a + math.clamp((now - FRESH.hud_ms) / 1000, 0, 0.1) * 7)
     FRESH.hud_ms = now
-    if FRESH.shown and vise.ui.draw_text_px and not SPEAR.stopped() then
-        TEXT.draw_box(vise.ui, FRESH.shown, FRESH.panel_a, tr, FRESH.on)
+    if FRESH.shown and vise.ui.draw_text_px and not SPEAR.stopped() and PICTURE_SIDE ~= "off" then
+        TEXT.draw_box(vise.ui, FRESH.shown, FRESH.panel_a, tr, FRESH.on, if FRESH.panel_until then "middle" else PICTURE_SIDE, PICTURE_SCALE)
     end
 end)
 
@@ -5155,7 +5611,7 @@ FRESH.follow_menu = function()
     if FRESH.panel == nil then
         return
     end
-    local drawn = FRESH.hud_ms > FRESH.panel_ms and vise.ui.draw_text_px ~= nil
+    local drawn = FRESH.hud_ms > FRESH.panel_ms and vise.ui.draw_text_px ~= nil and PICTURE_SIDE ~= "off"
     if drawn and FRESH.panel_text then
         FRESH.panel_text = nil
         clear_line_message()
@@ -5203,7 +5659,7 @@ FRESH.cooler_info = function(c: CoolerBox): any
             x, y, z = coords(me)
         end
         local away = if x then math.sqrt(dist2(c.x, c.y, c.z, x, y, z)) else 0
-        foot = if away > 5 then tr("cooler_at_m", away + 0.5) else ""
+        foot = if c.z < -500 then tr("cooler_at_away") elseif away > 5 then tr("cooler_at_m", away + 0.5) else ""
     end
     do
         local text, total, _, rows = FRESH.list(c.fish)
@@ -5244,11 +5700,15 @@ FRESH.basket_info = function(): any
 end
 
 local function show_basket()
+    local menu, me = basket_menu(), player()
+    if not menu and cooler and me and not on_foot(me) and not GameUI.is_menu_open() then
+        FRESH.line(tr("cooler_on_foot"))
+    end
     FRESH.open_panel(function()
         local p = FRESH.basket_info()
         p.right = if cooler and #cooler.fish > 0 then FRESH.cooler_info(cooler) else nil
         return p
-    end, if basket_menu() then nil else 6) -- (nothing to choose: for some seconds)
+    end, if menu then nil else 6) -- (nothing to choose: for some seconds)
 end
 
 -- ---------------------------------------------------------------------------
@@ -5268,6 +5728,8 @@ local function relabel_spots()
     for _, shop in shops do
         if shop.own then
             shop.name = own_name(shop.kind)
+        elseif shop.till and not shop.of then
+            shop.name = tr(if shop.factor == STAFF.restaurant then "staff_restaurant" elseif shop.factor == STAFF.bar then "staff_bar" else "staff_market")
         end
         if shop.prompt ~= nil then
             pcall(shop.prompt.remove, shop.prompt)
@@ -5358,18 +5820,248 @@ FRESH.tick = function(dt: number)
         end
     end
     local say = FRESH.say
-    if say and clock >= say[2] and catch == nil and not GameUI.is_menu_open() and not menu_waiting() and not busy() then
+    if say and clock >= say[2] and catch == nil and not GameUI.is_menu_open() and not menu_waiting() and not busy()
+        and vise.perf.now_ms() - bar.on > 1500 then -- (not while a fish pulls at the line)
         FRESH.say = nil
         FRESH.line(say[1])
     end
 end
 
+-- In a car (or boat) with an accepted order: the game's own navigation shows where to go next.
+-- Each goal is set once; what the player sets or removes himself is left alone.
+-- The way on the map. `ROUTE` = the game's GPS slot (0 is the player's own destination, 1 belongs to missions)
+local ROUTE = { slot = 2, pink = 0x0490DEB3, style = 0x1857A152, on = nil :: any, plain = false }
+
+function ROUTE.off()
+    local r = ROUTE.on
+    if r then
+        ROUTE.on = nil
+        call("PATH::_STOP_ROUTE_IN_GPS_SLOT", "i32->", ROUTE.slot) -- the route first, then its marker
+        GameUI.remove_blip(r.blip)
+    end
+end
+
+BOOK.way_map = {
+    get = function(): any
+        local r = ROUTE.on
+        if r and SPEAR.marker_lost(r.blip, r.x, r.y) then -- (a loaded game: the marker is gone)
+            ROUTE.off()
+            BOOK.navi_id = nil
+            log("way: its marker is gone")
+            r = nil
+        end
+        if r then
+            return r
+        end
+        return if ROUTE.plain then GameUI.map.destination.get() else nil
+    end,
+    set_coords = function(at: any, name: string, by_itself: boolean?): (boolean, string?)
+        ROUTE.off()
+        if not ROUTE.plain then
+            local spot = { x = at.x, y = at.y, z = at.z }
+            if BOOK.app and BOOK.app.orders and BOOK.app.orders.wants(name) then
+                name = tr("blip_order", name) -- (it lies on the buyer's own marker)
+            end
+            local id = GameUI.blip({ coords = spot, style = ROUTE.style, text = name }) or GameUI.blip({ coords = spot, style = ROUTE.style })
+            local ok, started = false, nil :: any
+            if id then
+                ok, started = call("VISE::_START_GPS_ROUTE_TO_BLIP", "i32,u32,u32,i32->i32", ROUTE.slot, ROUTE.pink, 0, id)
+            end
+            if ok and started == 1 then
+                ROUTE.on = { x = at.x, y = at.y, blip = id }
+                return true, nil
+            end
+            if id then
+                GameUI.remove_blip(id)
+            end
+            ROUTE.plain = true
+            log("way: no pink route (" .. tostring(started) .. "), the game's own destination is used")
+            if by_itself then
+                return false, "again" -- (he may have set one himself: that is looked at first)
+            end
+        end
+        return GameUI.map.destination.set_coords(at)
+    end,
+    clear = function()
+        if ROUTE.on then
+            ROUTE.off()
+        elseif ROUTE.plain then
+            GameUI.map.destination.clear()
+        end
+    end,
+}
+
+BOOK.navi = function(ped: string, dt: number)
+    local map = GameUI.map and GameUI.map.destination and BOOK.way_map
+    BOOK.navi_wait -= dt
+    if BOOK.navi_wait > 0 or not (BOOK.app and BOOK.app.orders) then
+        return
+    end
+    BOOK.navi_wait = 1
+    local okv, inside = call("PED::IS_PED_IN_ANY_VEHICLE", "h,b,b,b->b", ped, true, false, false)
+    BOOK.riding = okv and inside == true
+    if map == nil then
+        return
+    end
+    -- chosen on the map page: over once he is there, or once the destination is another one
+    local way = BOOK.way
+    if way then
+        local to = map.get()
+        local x, y = coords(ped)
+        if clock - way.at < 2.5 then
+            -- (the game needs a moment for a new one)
+        elseif to == nil or (to.x - way.x) ^ 2 + (to.y - way.y) ^ 2 > 150 * 150 then
+            BOOK.way = nil
+        elseif x and (x - way.x) ^ 2 + (y - way.y) ^ 2 < way.near * way.near then
+            BOOK.way = nil
+            map.clear()
+            log("map: arrived, navigation off")
+            return
+        end
+    end
+    if not PHONE.navi then
+        return
+    end
+    local now, at = map.get(), BOOK.navi_at
+    local ours = now ~= nil and at ~= nil and (now.x - at.x) ^ 2 + (now.y - at.y) ^ 2 < 150 * 150
+    if not ours then
+        BOOK.navi_at = nil
+    end
+    local px, py = coords(ped)
+    local goal = BOOK.app.orders.goal()
+    if goal == nil then
+        BOOK.navi_id = nil
+        if ours then
+            map.clear()
+            log("navi: off, nothing to do any more")
+        end
+        return
+    end
+    if ours and px and (px - at.x) ^ 2 + (py - at.y) ^ 2 < (if at.fish then 80 else 45) ^ 2 then
+        map.clear()
+        BOOK.navi_at = nil
+        log(if at.fish then "navi: arrived at the fishing place" else "navi: arrived at the buyer")
+        return
+    end
+    if not BOOK.riding or goal.id == BOOK.navi_id or px == nil then
+        return
+    end
+    if now ~= nil and not ours then -- his own destination stays; told once
+        if BOOK.navi_own ~= goal.id then
+            BOOK.navi_own = goal.id
+            FRESH.say = { tr("navi_own"), clock + 0.5 }
+            log("navi: not set, there is a destination of his own (" .. goal.id .. ")")
+        end
+        return
+    end
+    local x, y, z, name = goal.x, goal.y, 0, ""
+    if goal.buyer then
+        for _, s in SHOPS do
+            if s.name == goal.buyer then
+                x, y, z, name = s.x, s.y, s.z, s.name
+            end
+        end
+    else
+        name = species_name(by_key[goal.fish])
+    end
+    BOOK.navi_id = goal.id
+    if x == nil then
+        FRESH.say = { if goal.water then tr("navi_water", goal.water) else tr("navi_unknown", name), clock + 0.5 }
+        log("navi: not set, no place known for " .. goal.id)
+        return
+    elseif (px - x) ^ 2 + (py - y) ^ 2 < 120 * 120 then
+        FRESH.say = { tr(if goal.buyer then "navi_here_buyer" else "navi_here", name), clock + 0.5 }
+        log("navi: not set, he is there already (" .. goal.id .. ")")
+        return
+    end
+    local ok, err = map.set_coords({ x = x, y = y, z = z }, name, true)
+    if err == "again" then
+        BOOK.navi_id = nil
+        return
+    end
+    log(string.format("navi: %s (%s) to %.0f %.0f, from %.0f %.0f", name, if ok then goal.id else tostring(err), x, y, px, py))
+    if ok then
+        BOOK.navi_at = { x = x, y = y, fish = goal.fish }
+        FRESH.say = { tr(if goal.buyer then "navi_buyer" else "navi_fish", name), clock + 0.5 }
+    end
+end
+
+if PHONE.book or PHONE.orders then
+    BOOK.app = BOOK_FILE.start({
+        show_book = PHONE.book, orders = if PHONE.orders then ORDERS_FILE else nil,
+        by_key = by_key, raw = is_raw, price = price_of, left = FRESH.left, fresh_on = FRESH.on, save = save,
+        basket = function() return basket end,
+        cooler_fish = function() return if cooler then cooler.fish else {} end,
+        buyers = BOOK.buyers(), places = BOOK.places,
+        in_car = function() return BOOK.riding end,
+        earned = function() return earned end,
+        going = function(x: number, y: number): boolean -- is the way to this place on?
+            local w = BOOK.way
+            return w ~= nil and w.x == x and w.y == y
+        end,
+        stay = function()
+            BOOK.way = nil
+            BOOK.way_map.clear()
+        end,
+        go = function(x: number, y: number, buyer: string?): boolean -- chosen on the map: a destination of his own
+            local map = GameUI.map and GameUI.map.destination and BOOK.way_map
+            if map == nil then
+                return false
+            end
+            local z, name = 0, buyer or tr("fish_place")
+            for _, s in SHOPS do
+                if s.name == buyer then
+                    z = s.z
+                end
+            end
+            local ok, err = map.set_coords({ x = x, y = y, z = z }, name)
+            if ok then
+                BOOK.navi_at = nil
+                BOOK.way = { x = x, y = y, near = if buyer then 45 else 80, at = clock }
+            else
+                log("map: no navigation: " .. tostring(err))
+            end
+            return ok == true
+        end,
+        pos = function()
+            local ped = player()
+            local x, y
+            if ped then
+                x, y = coords(ped)
+            end
+            return if x then { x = x, y = y } else nil
+        end,
+        later = function(text: string) FRESH.say = { text, clock + 3 } end,
+        pad = function() return TEXT.pad(vise.input) end,
+        menu = function() return GameUI.is_menu_open() or FRESH.shown ~= nil end,
+        vise = vise, call = call, log = log, species = SPECIES, name = species_name, rarity = rarity_name, kg = kg,
+        lang = function() return current_lang end,
+        unit = function() return current_unit end,
+        notes = function() return BOOK.notes end,
+        busy = function(): string?
+            if catch then return "a fish is in his hands" end
+            if action then return "he is busy" end
+            if GameUI.is_menu_open() then return "a menu is open" end
+            return nil
+        end,
+    })
+end
+
 vise.on_tick(function(dt: number)
     clock += dt
     SPEAR.tick_ms = vise.perf.now_ms()
+    TEXT.look(vise.input)
     update_menu(dt)
     update_pending_menu(dt)
     sync_save()
+
+    if BOOK.app then
+        BOOK.app.tick(dt)
+        if BOOK.look and clock >= BOOK.look then
+            BOOK.look = nil
+            BOOK.app.orders.look(BOOK.look_key)
+        end
+    end
 
     local ped = player()
     if ped == nil then
@@ -5378,6 +6070,7 @@ vise.on_tick(function(dt: number)
     close_hint_on_cross()
     FRESH.follow_menu()
     FRESH.tick(dt)
+    BOOK.navi(ped, dt)
 
     if vise.input.just_pressed(KEY_BASKET) then
         if vise.input.is_down("SHIFT") and vise.input.is_down("CTRL") then
@@ -5400,9 +6093,9 @@ vise.on_tick(function(dt: number)
     update_sickness(ped)
     update_line()
     buyer.update_stealth(ped, dt)
-    update_glow(ped, dt)
+    Draw.update_glow(ped, dt)
     spear.update(ped, dt)
-    check_drawing()
+    Draw.check_drawing()
     update_cooler(ped, dt)
     cooler_marker(ped, dt)
     return_to_cooler()
@@ -5458,6 +6151,7 @@ vise.on_tick(function(dt: number)
         refresh_game_settings()
     end
 
+    BOOK.staff.tick(ped, dt)
     shop_check += dt
     if shop_check >= 0.5 then
         shop_check = 0
@@ -5478,6 +6172,10 @@ vise.on_unload(function()
             end
         end
     end
+    if BOOK.app then
+        BOOK.app.stop()
+    end
+    BOOK.staff.stop()
     cooler_leave_world()
     grill_show_stop()
     for _, sp in shops do

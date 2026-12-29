@@ -25,7 +25,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$InstallerVersion = "1.3.3"
+$InstallerVersion = "1.3.4"
 $SearchSeconds = 25 # how long it looks through the drives for VISE, at most
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Stamp = Get-Date -Format "yyyyMMdd-HHmmss"
@@ -660,7 +660,7 @@ function Uninstall-Mods([string]$Runner, $Mods) {
     if ($script:BackupDirs.ContainsKey($Runner)) { Say ("  Everything removed is in " + $script:BackupDirs[$Runner]) }
 }
 
-$GitHub = "https://github.com/Patasnijak"
+$GitHub = "https://github.com/Patasnijak/fish-basket"
 
 function Show-Banner {
     $art = @(

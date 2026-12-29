@@ -7,12 +7,13 @@
 -- K.cooler, K.reading and K.last_rolled, which are always the script's own values of this moment.
 
 type CoolerBox = any
+type Shop = any
 type Species = any
 
 local Parts = {}
 
 -- must be the version of the script: a file left over from an older version is noticed
-Parts.version = "1.7.1"
+Parts.version = "1.8.0"
 
 function Parts.draw(K: any): any
     local GLOW_DARK = K.GLOW_DARK
@@ -29,6 +30,7 @@ function Parts.draw(K: any): any
     local GRILL_LOOK = K.GRILL_LOOK
     local LURE_GLOW = K.LURE_GLOW
     local SPEAR = K.SPEAR
+    local TEXT = K.TEXT
     local TURN_BUTTON = K.TURN_BUTTON
     local TURN_KEYS = K.TURN_KEYS
     local call = K.call
@@ -1168,7 +1170,7 @@ local function draw_button(w: number, h: number)
     -- pops in, then breathes a little
     local size = h * 0.046 * (0.7 + 0.3 * a) * (1 + 0.05 * math.sin(t * 5))
     local x, y = bx * w, button_y * h
-    local pad = vise.input.pad_connected()
+    local pad = TEXT.pad(vise.input)
     local two = SPEAR.second
     local keys = if two and two.at == K.clock then two.keys else nil
     local letter = if not pad then (if keys then keys.yes else TURN_KEYS.key)
@@ -1467,6 +1469,7 @@ end
 
 function Parts.spear(K: any): any
     local BASKET_SIZE = K.BASKET_SIZE
+    local BOOK = K.BOOK
     local COOLER = K.COOLER
     local COOLER_KEEP_RANGE = K.COOLER_KEEP_RANGE
     local COOLER_SIZE = K.COOLER_SIZE
@@ -1769,6 +1772,7 @@ do
         else
             table.insert(K.basket, fish)
         end
+        BOOK.caught(fish, "h")
         save()
         if exists(e) then
             delete_entity(e)
@@ -2075,6 +2079,14 @@ do
             note("missed spear: no ground found")
             return
         end
+        local okw, wet = call("PED::IS_PED_SWIMMING", "h->b", ped)
+        if okw and wet == false then
+            local bx, by = x - a[4] * 0.6, y - a[5] * 0.6 -- (it bounces back a little)
+            local below, _, _, gz = SPEAR.hit_point(bx, by, z + 0.1, bx, by, z - 12, 1 + 16, ped)
+            if below and gz and z - gz > 0.3 then
+                x, y, z = bx, by, gz
+            end
+        end
         table.insert(lost, { x = x, y = y, z = z, dx = a[4], dy = a[5], dz = a[6], at = K.clock, near = 0, shot = shot_at,
             far = math.sqrt(dist2(x, y, z, a[1], a[2], a[3])) })
         if #lost > 12 then
@@ -2208,8 +2220,9 @@ do
     end
 
     -- The harpoon comes with the diving gear and goes with it: when it turns up, he has just
-    -- put the gear on. Then: Cross = with rope, Circle = without. No answer before
-    -- he is in the water: with rope.
+    -- put the gear on (or taken one from somebody). Then: Cross = with rope, Circle = without.
+    -- No answer for SPEAR.ask_for seconds, or he is in the water: with rope.
+    -- It can be changed later in the basket menu.
     SPEAR.choose = function(ped: string, dt: number, wet: boolean)
         SPEAR.gear_at += dt
         if SPEAR.gear_at >= 0.2 then
@@ -2217,7 +2230,7 @@ do
             local ok, has = call("WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", ped, SPEAR.gun, 0, false)
             if ok then
                 if has == true and SPEAR.gear == false and not wet then
-                    SPEAR.asked = K.clock
+                    SPEAR.asked, SPEAR.ask_left = K.clock, SPEAR.ask_for
                     note("diving gear on")
                     if SPEAR.no_rope then -- asked anew each time
                         SPEAR.no_rope = false
@@ -2238,6 +2251,12 @@ do
         end
         local x, y, z = coords(ped)
         if x == nil then
+            return
+        end
+        SPEAR.ask_left -= dt -- (only counts while it is asked: not in a menu)
+        if SPEAR.ask_left <= 0 then
+            SPEAR.asked = nil
+            note("no answer: with rope")
             return
         end
         show_button({ x, y, z + 1.1 }, tr("rope_yes"))
@@ -2475,6 +2494,465 @@ do
     end
 end
     return spear
+end
+
+function Parts.staff(K: any): any
+    local BOOK = K.BOOK
+    local GameUI = K.GameUI
+    local STAFF = K.STAFF
+    local TEXT = K.TEXT
+    local busy = K.busy
+    local call = K.call
+    local cooler_at_hand = K.cooler_at_hand
+    local coords = K.coords
+    local exists = K.exists
+    local is_entity = K.is_entity
+    local is_raw = K.is_raw
+    local log = K.log
+    local model_of = K.model_of
+    local open_shop = K.open_shop
+    local player = K.player
+    local tr = K.tr
+    local vise = K.vise
+
+    local MODELS = TEXT.staff
+    local job: { [string]: string } = {}
+    for kind, lines in MODELS do
+        for _, line in lines do
+            for _, hex in string.split(line, " ") do
+                job["0x" .. hex] = kind
+            end
+        end
+    end
+
+    -- Mini markets have the staff of liquor stores and petrol stations: these buy fish only at food markets (x y)
+    -- model, kind, x, y, metres: no staff by the lists (no name), so only at this one place
+    local works_for: { [string]: string } = {} -- (who sells for a buyer of the list that is further away)
+    local ONLY_HERE = TEXT.only_here
+    local ONLY_MART = "7D023DCE2FE11E84 365BC2CCB8FAF1F3 8E717F7A58C010DD F3BFD1424BB6885D"
+    local MARTS = string.split(TEXT.marts, " ")
+    local function at_a_mart(x: number, y: number): boolean
+        for i = 1, #MARTS, 2 do
+            if (tonumber(MARTS[i]) :: number - x) ^ 2 + (tonumber(MARTS[i + 1]) :: number - y) ^ 2 < 35 * 35 then
+                return true
+            end
+        end
+        return false
+    end
+
+    type Clerk = { e: string, kind: string, x: number, y: number, z: number, d: number }
+    local GREET, CHOOSE = vise.joaat("INTERACT_GREET"), vise.joaat("INPUT_CONTEXT_A")
+    local STORAGE_TILLS = "fish_basket_tills3"
+    local known: { [string]: string } = {} -- people around him: their job, "" = none that buys fish
+    local fresh: { string } = {} -- not looked at yet
+    local clerks: { Clerk } = {}
+    local words: string?, able = nil, true -- what stands there instead of "Greet"
+    local text: string? = nil -- what should stand there
+    local scan, look, was, told = 0.0, 0.0, true, ""
+    local waiting: { clerk: Clerk, at: number, deliver: boolean? }? = nil
+
+    local function say_in_menu(s: string?)
+        if s == words or not able then
+            return
+        end
+        local ok, done
+        if s then
+            local b = buffer.create(#s + 1)
+            buffer.writestring(b, 0, s)
+            ok, done = call("VISE::_SET_TEXT_LABEL", "u32,buf->b", GREET, b)
+            if not ok or done ~= true then
+                able = false -- then the button at the till stays, as before
+                log("staff: the game's menu can't be used (" .. tostring(done) .. ")")
+                call("VISE::_CLEAR_TEXT_LABEL", "u32->b", GREET)
+                return
+            end
+        else
+            call("VISE::_CLEAR_TEXT_LABEL", "u32->b", GREET)
+        end
+        words = s
+    end
+
+    local function yes(name: string, e: string): boolean
+        local ok, r = call(name, "h->b", e)
+        return ok and r == true
+    end
+
+    -- Everybody around, a few each tick
+    local function look_around(dt: number)
+        scan -= dt
+        if scan <= 0 and #fresh == 0 then
+            scan = 1.5
+            local ok, n = call("VISE::_POOL_SNAPSHOT", "i32->i32", 0)
+            local now: { [string]: string } = {}
+            for i = 0, math.min(if ok and type(n) == "number" then n else 0, 300) - 1 do
+                local ok2, e = call("VISE::_POOL_SNAPSHOT_AT", "i32,i32->h", 0, i)
+                if ok2 and is_entity(e) then
+                    if known[e] then
+                        now[e] = known[e]
+                    else
+                        table.insert(fresh, e)
+                    end
+                end
+            end
+            known = now
+        end
+        for _ = 1, 10 do
+            local e = table.remove(fresh)
+            if e == nil then
+                break
+            end
+            local model = if exists(e) then model_of(e) else nil
+            if model and model ~= "0x0000000000000000" then -- (else he is still loading: asked again with the next look)
+                known[e] = job[model] or ""
+                for _, o in ONLY_HERE do
+                    if o[1] == string.sub(model, 3) then
+                        local x, y = coords(e)
+                        if x and (x - (o[3] :: any)) ^ 2 + (y - (o[4] :: any)) ^ 2 < (o[5] :: any) ^ 2 then
+                            known[e] = o[2] :: any
+                            works_for[e] = o[6] :: any
+                        end
+                    end
+                end
+                if string.find(ONLY_MART, string.sub(model, 3), 1, true) then
+                    local x, y = coords(e)
+                    known[e] = if x and at_a_mart(x, y) then "market" else ""
+                end
+            end
+        end
+    end
+
+    local function whom(ped: string): string?
+        local out = buffer.create(32)
+        local ok, r = call("PLAYER::GET_PLAYER_INTERACTION_TARGET_ENTITY", "i32,buf,b,b->b", 0, out, false, false)
+        local e = buffer.readstring(out, 0, 16)
+        return if ok and r == true and is_entity(e) and e ~= ped then e else nil
+    end
+
+    -- A buyer of the list is a buyer here too (with his orders); else a place of its own
+    local function place_of(c: Clerk): Shop
+        local best: Shop?, far = nil, math.huge
+        for _, s in K.shops do
+            if works_for[c.e] and s.name == works_for[c.e] then
+                return s
+            end
+            if s.kind == "sell" and not s.own and (not s.till or s.of) then
+                local d = (s.x - c.x) ^ 2 + (s.y - c.y) ^ 2 + (s.z - c.z) ^ 2
+                local reach = s.reach or (if s.door then 25 else 10)
+                if d < reach * reach and d < far then
+                    best, far = s, d
+                end
+            end
+        end
+        return best or { name = tr("staff_" .. c.kind), kind = "sell", x = c.x, y = c.y, z = c.z, prompt = nil,
+            factor = (STAFF :: any)[c.kind] }
+    end
+
+    local function what_to_say(c: Clerk): string?
+        local lists = { K.basket, if K.cooler and cooler_at_hand(K.cooler) then K.cooler.fish else {} }
+        local raw = false
+        for _, list in { K.basket, if K.cooler then K.cooler.fish else {} } do -- (a cooler left in the car: his menu says so)
+            for _, f in list do
+                raw = raw or is_raw(f)
+            end
+        end
+        if not raw then
+            return nil
+        end
+        if BOOK.app and BOOK.app.orders then
+            local order, _, all = BOOK.app.orders.at(place_of(c).name, lists)
+            if order and all then
+                return tr("staff_order")
+            end
+        end
+        return tr("prompt_sell")
+    end
+
+    -- Where he stood when he spoke to somebody: there is the button when nobody is there
+    local function add_till(kind: string, x: number, y: number, z: number, of: string?)
+        table.insert(K.shops, { name = of or tr("staff_" .. kind), of = of, kind = "sell", x = x, y = y, z = z, prompt = nil, till = true,
+            tx = nil, ty = nil, factor = (STAFF :: any)[kind] })
+    end
+    local function to_the_till(x: number, y: number, z: number)
+        for _, s in K.shops do
+            if s.door and (s.x - x) ^ 2 + (s.y - y) ^ 2 + (s.z - z) ^ 2 < 40 * 40 then
+                s.x, s.y, s.z, s.door = x, y, z, nil
+                if s.prompt then
+                    pcall(s.prompt.remove, s.prompt)
+                    s.prompt = nil
+                end
+                return
+            end
+        end
+    end
+    -- Bars without a cash register in reach: no button there, only the staff (x, y, z, radius)
+    local NO_TILL = {
+        { -2261.70, -5264.70, 4.10, 7 }, -- The Rusty Anchor, the bar inside
+    } :: { { number } }
+    local function no_till(x: number, y: number, z: number): boolean
+        for _, p in NO_TILL do
+            if (p[1] - x) ^ 2 + (p[2] - y) ^ 2 + (p[3] - z) ^ 2 < p[4] * p[4] then
+                return true
+            end
+        end
+        return false
+    end
+    -- Is there a button near this member of the staff?
+    local function has_button(c: Clerk): boolean
+        for _, s in K.shops do
+            if s.kind == "sell" and (s.x - c.x) ^ 2 + (s.y - c.y) ^ 2 + (s.z - c.z) ^ 2 < 12 * 12 then
+                return true
+            end
+        end
+        return false
+    end
+    local function remember(c: Clerk, x: number, y: number, z: number)
+        if no_till(x, y, z) then
+            return
+        end
+        local list = vise.storage.get(STORAGE_TILLS)
+        local parts = if type(list) == "string" and list ~= "" then string.split(list, ";") else {}
+        local place = place_of(c)
+        for _, s in K.shops do
+            if s.kind == "sell" and s ~= place and (s.x - c.x) ^ 2 + (s.y - c.y) ^ 2 + (s.z - c.z) ^ 2 < 10 * 10 then
+                return
+            end
+        end
+        local kind = c.kind
+        if place.door then
+            kind = "door" -- its button moves from the door to here
+        elseif table.find(K.shops, place) then
+            return
+        end
+        if #parts >= 80 then
+            table.remove(parts, 1)
+        end
+        table.insert(parts, string.format("%s,%.2f,%.2f,%.2f", kind, x, y, z))
+        vise.storage.set(STORAGE_TILLS, table.concat(parts, ";"))
+        if kind == "door" then
+            to_the_till(x, y, z)
+        else
+            add_till(kind, x, y, z)
+        end
+        log(string.format("staff: %s remembered at %.1f %.1f %.1f", c.kind, x, y, z))
+    end
+    -- Tills looked up in the game: kind, x, y, z of the cash register
+    local KNOWN_TILLS = TEXT.tills
+    local function has_till(x: number, y: number, z: number): boolean
+        for _, s in K.shops do
+            if s.kind == "sell" and not s.own and not s.door and (s.x - x) ^ 2 + (s.y - y) ^ 2 + (s.z - z) ^ 2 < 14 * 14 then
+                return true
+            end
+        end
+        return false
+    end
+    if STAFF.on then
+        for _, t in KNOWN_TILLS do
+            add_till(t[1] :: any, t[2] :: any, t[3] :: any, t[4] :: any, t[5] :: any)
+        end
+        local list = vise.storage.get(STORAGE_TILLS)
+        for kind, x, y, z in string.gmatch(if type(list) == "string" then list else "", "(%a+),(%-?[%d.]+),(%-?[%d.]+),(%-?[%d.]+)") do
+            if kind == "door" and tonumber(x) and tonumber(y) and tonumber(z) then
+                to_the_till(tonumber(x) :: number, tonumber(y) :: number, tonumber(z) :: number)
+            elseif MODELS[kind] and tonumber(x) and tonumber(y) and tonumber(z)
+                and not has_till(tonumber(x) :: number, tonumber(y) :: number, tonumber(z) :: number)
+                and not no_till(tonumber(x) :: number, tonumber(y) :: number, tonumber(z) :: number) then
+                add_till(kind, tonumber(x) :: number, tonumber(y) :: number, tonumber(z) :: number)
+            end
+        end
+    end
+
+    -- Somebody new at a till (the game changes the staff): he works there if nobody known does.
+    local function new_one(e: string): boolean
+        local x, y, z = coords(e)
+        for _, s in K.shops do
+            if x and s.kind == "sell" and not s.own and not s.temp and math.abs(s.z - z) < 2 then
+                local r, dx, dy = if s.crew then 2.5 else 4, x - s.x, y - s.y
+                if dx * dx + dy * dy < r * r and not (s.out and dx * s.out[1] + dy * s.out[2] > 0) then
+                    for _, c in clerks do
+                        if (c.x - s.x) ^ 2 + (c.y - s.y) ^ 2 < 25 then
+                            return false
+                        end
+                    end
+                    if yes("PED::IS_PED_USING_ANY_SCENARIO", e) then
+                        known[e], works_for[e] = "market", s.name
+                        log("staff: a new one at " .. s.name)
+                        return true
+                    end
+                end
+            end
+        end
+        return false
+    end
+
+    local started, ready = false, false
+    local strangers: { [string]: boolean } = {}
+    local greeted: { [string]: boolean } = {} -- the game greets everybody once only, then its row is grey
+    local speaking, noted = false, ""
+    BOOK.staff = {
+        no_till = NO_TILL,
+        at = function(shop: Shop): boolean -- no button there now?
+            if STAFF.on and able then
+                if not ready then
+                    return true -- not looked yet: no button that goes away again at once
+                end
+                if speaking or shop.quiet then
+                    return true -- the game's own menu is open, with "Order" on the same button
+                end
+                if shop.crew then
+                    local me = player()
+                    local mx, my
+                    if me then
+                        mx, my = coords(me)
+                    end
+                    for _, c in clerks do
+                        local wx, wy = shop.x - c.x, shop.y - c.y -- from the staff out of the window
+                        local w = math.sqrt(wx * wx + wy * wy)
+                        if w < 6 and mx then
+                            if shop.out then -- where its window looks to
+                                wx, wy, w = shop.out[1], shop.out[2], 1
+                            end
+                            -- only for somebody outside at the window, not behind or beside the truck
+                            return w > 0.2 and ((mx :: number - shop.x) * wx + (my :: number - shop.y) * wy) / w < 0.2
+                        end
+                    end
+                    return true -- nobody in the truck: closed
+                end
+                if not shop.door then
+                    return false -- at the till it always stands, whether somebody is there or not
+                end
+                local r = 14 -- (at a door only while nobody of the staff is around)
+                for _, c in clerks do
+                    if not greeted[c.e] and (shop.x - c.x) ^ 2 + (shop.y - c.y) ^ 2 + (shop.z - c.z) ^ 2 < r * r then
+                        return true
+                    end
+                end
+            end
+            return false
+        end,
+        stop = function()
+            call("VISE::_CLEAR_TEXT_LABEL", "u32->b", GREET)
+        end,
+        tick = function(ped: string, dt: number)
+            if not STAFF.on or not able then
+                return
+            end
+            if not started then
+                started = true
+                call("VISE::_CLEAR_TEXT_LABEL", "u32->b", GREET) -- (left from before a reload)
+            end
+            look_around(dt)
+            local px, py, pz = coords(ped)
+            if px == nil then
+                return
+            end
+            look -= dt
+            if look <= 0 then
+                look = 0.4
+                ready = ready or (started and scan > 0 and #fresh == 0)
+                clerks = {}
+                if not BOOK.riding then
+                    for e, kind in known do
+                        if kind ~= "" and exists(e) then
+                            local x, y, z = coords(e)
+                            local d = if x then math.sqrt((x - px) ^ 2 + (y - py) ^ 2 + (z - pz) ^ 2) else math.huge
+                            -- (no question for a scenario: a barkeeper who walks to the next guest has none)
+                            if x and d < 14 and not yes("ENTITY::IS_ENTITY_DEAD", e) then
+                                table.insert(clerks, { e = e, kind = kind, x = x, y = y, z = z, d = d })
+                            end
+                        end
+                    end
+                    table.sort(clerks, function(a: Clerk, b: Clerk)
+                        return a.d < b.d
+                    end)
+                end
+                text = if clerks[1] and clerks[1].d < 7 then what_to_say(clerks[1]) else nil
+            end
+            local first = clerks[1]
+            local target = if first and first.d < 7 then whom(ped) else nil
+            if look == 0.4 and not BOOK.riding and (target == nil or known[target] ~= nil and known[target] == "") then
+                for _, s in K.shops do
+                    if s.kind == "sell" and (s.x - px) ^ 2 + (s.y - py) ^ 2 < 30 * 30 then
+                        local who = target or whom(ped)
+                        local model = if who and known[who] == "" then model_of(who) else nil
+                        if model and not strangers[model] then
+                            strangers[model] = true
+                            log(string.format("staff: not known at %s: %s, he stands at %.2f %.2f %.2f", s.name, model, px, py, pz))
+                        end
+                        if model and new_one(who :: string) then
+                            look = 0 -- (his menu says so at once)
+                        end
+                        break
+                    end
+                end
+            end
+            local clerk: Clerk? = nil
+            for _, c in clerks do
+                if c.e == target then
+                    clerk = c
+                end
+            end
+            if clerk and told ~= clerk.e then
+                told = clerk.e
+                if (clerk.x - px) ^ 2 + (clerk.y - py) ^ 2 < 3.5 ^ 2 and math.abs(clerk.z - pz) < 1.5 then
+                    -- the counter in front of him, not where he stands himself
+                    local far = math.max(math.sqrt((clerk.x - px) ^ 2 + (clerk.y - py) ^ 2), 0.1)
+                    local k = math.min(0.9 / far, 0.6)
+                    remember(clerk, px + (clerk.x - px) * k, py + (clerk.y - py) * k, pz + 0.1)
+                end
+            end
+            -- a guest next to the staff is only greeted
+            speaking = target ~= nil
+            -- greeted once, the game's row is grey: then it says "Greet" again, and the button at the till sells
+            local new = clerk ~= nil and (not greeted[clerk.e] or not has_button(clerk)) -- (a grey row still answers)
+            if target == nil then
+                for _, c in clerks do
+                    new = new or (c.d < 7 and (not greeted[c.e] or not has_button(c)))
+                end
+            end
+            say_in_menu(if new then text else nil)
+            if clerk and noted ~= clerk.e then
+                noted = clerk.e
+                log(string.format("staff: spoken to (%s, %.1f m, scenario %s), menu says %s", clerk.kind, clerk.d,
+                    tostring(yes("PED::IS_PED_USING_ANY_SCENARIO", clerk.e)), tostring(words)))
+            elseif target == nil then
+                noted = ""
+            end
+
+            local down = true -- (the button is only asked for while it matters, and a new press counts)
+            if clerk or waiting then
+                local ok, held = call("PAD::IS_CONTROL_PRESSED", "i32,u32->b", 0, CHOOSE)
+                down = ok and held == true
+            end
+            if down and not was and clerk and not words then
+                greeted[clerk.e] = true
+            end
+            if down and not was and clerk and words and waiting == nil and K.catch == nil and not busy() and not GameUI.is_menu_open() then
+                local aims, at = call("PLAYER::GET_ENTITY_PLAYER_IS_FREE_AIMING_AT", "i32,buf->b", 0, buffer.create(32))
+                if not (aims and at == true) then
+                    waiting = { clerk = clerk, at = K.clock, deliver = words == tr("staff_order") }
+                    greeted[clerk.e] = true
+                    log("staff: chosen at the " .. clerk.kind)
+                end
+            end
+            was = down
+            -- the menu opens once he has let go of L2 (or after a moment)
+            local w = waiting
+            if w and K.clock - w.at > 0.4 and not down and (target == nil or K.clock - w.at > 1.5) then
+                waiting = nil
+                local place = place_of(w.clerk)
+                local order, fish, all = nil, {}, false
+                if w.deliver then
+                    order, fish, all = BOOK.app.orders.at(place.name, { K.basket, if K.cooler and cooler_at_hand(K.cooler) then K.cooler.fish else {} })
+                end
+                if order and all then
+                    BOOK.deliver(place, order, fish)
+                else
+                    open_shop(place)
+                end
+            end
+        end,
+    }
+    return true
 end
 
 return Parts

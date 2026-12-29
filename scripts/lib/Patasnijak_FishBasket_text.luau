@@ -6,7 +6,7 @@
 local Text = {}
 
 -- must be the version of the script: a file left over from an older version is noticed
-Text.version = "1.7.1"
+Text.version = "1.8.0"
 
 -- What the game calls its language: the joaat hash of a code (German: joaat("de") = 1691048154,
 -- seen in game) or the small numbers of GTA V. Everything else gets English.
@@ -173,7 +173,7 @@ Text.strings = {
     blip_grill = { en = "Grill spot", de = "Grillplatz", es = "Zona de parrilla" },
     blip_cooler = { en = "Your cooler", de = "Deine Kühlbox", es = "Tu nevera" },
     blip_shop = { en = "Fish buyer", de = "Fischhändler", es = "Comprador de pescado" },
-    blip_guarded = { en = "Fish buyer (guarded, pays +%d%%, unseen +%d%%)", de = "Fischhändler (bewacht, zahlt +%d %%, ungesehen +%d %%)", es = "Comprador vigilado (+%d%%, sin ser visto +%d%%)" },
+    blip_guarded = { en = "Fish buyer, guarded: +%d%%, unseen +%d%%", de = "Fischhändler, bewacht: +%d %%, ungesehen +%d %%", es = "Comprador vigilado: +%d%%, sin ser visto +%d%%" },
     own_title = { en = "Your own spot", de = "Eigener Ort", es = "Punto personalizado" },
     own_body = { en = "What should be here?", de = "Was soll hier sein?", es = "¿Qué quieres colocar aquí?" },
     row_own_sell = { en = "Fish buyer here", de = "Verkaufsstelle hier", es = "Punto de venta" },
@@ -247,6 +247,9 @@ Text.strings = {
     row_cooler_put_fish = { en = "Fish into the cooler", de = "Fische in die Kühlbox", es = "Pasar peces a la nevera" },
     row_cooler_away = { en = "Put the cooler away", de = "Kühlbox wegräumen", es = "Guardar la nevera" },
     row_cooler_new = { en = "Set up the cooler", de = "Kühlbox aufstellen", es = "Colocar la nevera" },
+    cooler_on_foot = { en = "Cooler: stand up or get out to use it.", de = "Kühlbox: Steh auf oder steig aus, um sie zu benutzen.", es = "Nevera: levántate o baja del vehículo para usarla." },
+    row_cooler_inside = { en = "Cooler: only outside", de = "Kühlbox: nur draussen", es = "Nevera: solo fuera" },
+    row_cooler_waits = { en = "Cooler: comes once you are outside on land", de = "Kühlbox: kommt draussen an Land", es = "Nevera: vendrá al salir a tierra" },
     row_cooler_here = { en = "Bring the cooler here", de = "Kühlbox hierher holen", es = "Traer la nevera aquí" },
     cooler_no_place = { en = "There is no room for the cooler here.", de = "Hier ist kein Platz für die Kühlbox.", es = "Aquí no cabe la nevera." },
     row_toss = { en = "Throw the rotten fish away", de = "Verdorbene Fische wegwerfen", es = "Tirar el pescado podrido" },
@@ -265,6 +268,28 @@ Text.strings = {
     cooler_at_boat = { en = "On your boat", de = "Auf dem Boot", es = "En tu barco" },
     cooler_at_m = { en = "%d m away", de = "%d m entfernt", es = "A %d m" },
     fresh_warn_grilled = { en = "Your grilled %s is starting to go off. Eat it soon.", de = "Gebraten, aber langsam alt: %s. Iss ihn bald.", es = "Tu %s asado empieza a estropearse. Cómelo pronto." },
+    navi_buyer = { en = "Navigation: deliver the order to %s", de = "Navi: Auftrag liefern bei %s", es = "Navegación: entrega el pedido a %s" },
+    navi_fish = { en = "Navigation: where you last caught %s", de = "Navi: hier hast du zuletzt %s gefangen", es = "Navegación: donde capturaste %s por última vez" },
+    row_order = { en = "Deliver order", de = "Auftrag liefern", es = "Entregar pedido" },
+    order_text = { en = "Order: %s.", de = "Auftrag: %s.", es = "Pedido: %s." },
+    order_paid = { en = "%s: order delivered, +$%d (Wallet: $%d)", de = "%s: Auftrag geliefert, +$%d (Portemonnaie: $%d)", es = "%s: pedido entregado, +$%d (Efectivo: $%d)" },
+    blip_order = { en = "Fish order: %s", de = "Fischauftrag: %s", es = "Pedido de pescado: %s" },
+    row_rope_on = { en = "Harpoon: use the rope", de = "Harpune: mit Seil benutzen", es = "Arpón: usar con cuerda" },
+    row_rope_off = { en = "Harpoon: use without the rope", de = "Harpune: ohne Seil benutzen", es = "Arpón: usar sin cuerda" },
+    phone_first = { en = "Where are the fish buyers? Open Fish Basket on your phone: Fish Orders has a map and a help page.", de = "Wo sind die Fischhändler? Öffne Fischkorb auf dem Handy: Bei den Fischaufträgen gibt es eine Karte und eine Hilfe.", es = "¿Dónde están los compradores? Abre Cesta de pesca en tu teléfono: en Pedidos hay un mapa y una página de ayuda." },
+    navi_own = { en = "Your own destination stays. Remove it, and the way to your fish order comes.", de = "Dein eigenes Ziel bleibt. Lösche es, dann kommt der Weg zu deinem Fischauftrag.", es = "Tu destino se mantiene. Quítalo y aparecerá la ruta de tu pedido." },
+    navi_water = { en = "Your fish order. %s", de = "Dein Fischauftrag. %s", es = "Tu pedido de pescado. %s" },
+    navi_unknown = { en = "Your order: %s. No place known yet, look where you like to fish.", de = "Dein Auftrag: %s. Noch kein Fangplatz bekannt, such an deinen Lieblingsstellen.", es = "Tu pedido: %s. Aún no se conoce un lugar, busca donde te guste pescar." },
+    navi_here = { en = "You last caught %s right here, no navigation needed.", de = "%s hast du zuletzt gleich hier gefangen, das Navi braucht es nicht.", es = "La última vez capturaste %s aquí mismo, no hace falta navegación." },
+    navi_here_buyer = { en = "%s is right here: deliver your order.", de = "%s ist gleich hier: Liefere deinen Auftrag.", es = "%s está aquí mismo: entrega tu pedido." },
+    fish_place = { en = "Fishing place", de = "Fangplatz", es = "Lugar de pesca" },
+    staff_restaurant = { en = "Restaurant", de = "Restaurant", es = "Restaurante" },
+    staff_bar = { en = "Bar", de = "Bar", es = "Bar" },
+    staff_market = { en = "Market", de = "Markt", es = "Mercado" },
+    staff_order = { en = "DELIVER ORDER", de = "AUFTRAG LIEFERN", es = "ENTREGAR PEDIDO" },
+    shop_less = { en = "Pays %d%% less here. ", de = "Zahlt hier %d %% weniger. ", es = "Aquí pagan un %d%% menos. " },
+    cooler_stored = { en = "Put away with %d fish. The basket menu brings it back.", de = "Weggeräumt, mit %d Fischen darin. Das Korbmenü holt sie zurück.", es = "Nevera guardada. Peces dentro: %d. Recupérala en el menú de la cesta." },
+    cooler_at_away = { en = "Put away", de = "Weggeräumt", es = "Guardada" },
 } :: { [string]: { en: string, de: string, es: string } }
 
 -- The fish: model hash, name (German / English), weight min/max in kg, rarity 1..4
@@ -351,7 +376,7 @@ local function draw_one(ui: any, p: any, a: number, tr: any, fresh_on: boolean, 
     local cols, rows = if small then 4 else 3, if small then 3 else 2
     local n = if #cells > cols * rows then cols * rows - 1 else #cells
     local cw, ch = bw * 0.85 / cols, bh * 0.71 / rows
-    local px = h * (if small then 0.0125 else 0.0155)
+    local px = math.min(math.max(h, bw / 0.74) * (if small then 0.0125 else 0.0155), bw * (if small then 0.0185 else 0.0235)) -- (a smaller picture: smaller words)
     for i = 1, n do
         local c = cells[i]
         local cx = x + bw * 0.075 + cw * ((i - 1) % cols + 0.5)
@@ -407,23 +432,119 @@ local function draw_one(ui: any, p: any, a: number, tr: any, fresh_on: boolean, 
     end
 end
 
--- One box in the middle; with p.left or p.right both, the basket always above
-function Text.draw_box(ui: any, p: any, a: number, tr: any, fresh_on: boolean)
+-- One box, or with p.left or p.right both, the basket always above. side: "right" and "left" leave the middle
+-- to the menu, "middle" is for when there is none.
+function Text.draw_box(ui: any, p: any, a: number, tr: any, fresh_on: boolean, side: string, scale: number)
     local w, h = ui.viewport_size()
     if w <= 0 or h <= 0 then
         return
     end
+    -- the menu begins 0.9325 of the height from the left on every screen, its rows go to about 1.44
+    local gw = math.min(w, h * 16 / 9)
+    local bw = math.min(h * 0.83, gw * 0.48) * math.clamp(scale, 0.4, 1)
+    local x = (if w / h < 1.9 then (w - gw) / 2 else 0) + (gw * 0.5245 - bw) / 2 -- (a window has black edges beside the game)
+    if side == "right" then
+        bw = math.min(h * 0.81, math.max(w * 0.985 - h * 1.47, w * 0.35)) * math.clamp(scale, 0.4, 1)
+        x = w * 0.985 - bw
+    end
     if p.left or p.right then
-        -- on the right: the menu hangs beside Jason in the middle
-        local bw = math.min(h * 0.74, w * 0.42)
-        local x, bottom = math.min(w * 0.545, w * 0.985 - bw), h * 0.94
+        local bottom = h * 0.94
         draw_one(ui, p.left or p, a, tr, fresh_on, x, bottom - bw * 0.515, bw, h, "") -- (its line tells about the cooler, that is right below)
         local c = p.right or p
         draw_one(ui, c, a, tr, fresh_on, x, bottom, bw, h, c.foot)
-    else
-        local bw = math.min(h * 0.74, w * 0.9)
+    elseif side == "middle" then
+        bw = math.min(h * 0.74, w * 0.9)
         draw_one(ui, p, a, tr, fresh_on, (w - bw) / 2, h * 0.975, bw, h, p.foot)
+    else
+        draw_one(ui, p, a, tr, fresh_on, x, h * 0.94, bw, h, p.foot)
     end
+end
+
+-- What he used last, controller or keyboard: its buttons are shown (the game's own "Auto" does the same).
+-- F keys and the number pad don't count, they are for menus of other mods.
+local KEYS = { "W", "A", "S", "D", "UP", "DOWN", "LEFT", "RIGHT", "SPACE", "ENTER", "BACKSPACE", "E", "F", "Q", "R", "M", "TAB", "PAGEDOWN", "PAGEUP", "DELETE" }
+local BUTTONS = { "A", "B", "X", "Y", "LB", "RB", "LS", "RS", "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "START" }
+local STICKS = { "LX", "LY", "RX", "RY", "LT", "RT" }
+local on_keys = false
+function Text.look(input: any)
+    if not input.pad_connected() then
+        return
+    end
+    if on_keys then
+        for _, b in BUTTONS do
+            if input.pad_is_down(b) then
+                on_keys = false
+                return
+            end
+        end
+        for _, s in STICKS do
+            if math.abs(input.pad_axis(s)) > 0.5 then
+                on_keys = false
+                return
+            end
+        end
+    else
+        for _, k in KEYS do
+            if input.is_down(k) then
+                on_keys = true
+                return
+            end
+        end
+    end
+end
+
+function Text.pad(input: any): boolean
+    return input.pad_connected() and not on_keys
+end
+
+-- food markets (x y): only here the staff of liquor stores and petrol stations buys fish
+Text.marts = "-420 1621 -1798 2702 -897 106 -3374 -3374 -2000 -5353 -1426 6359 1801 311 -305 4237 937 2906 -4487 224 -5282 3577 -1100 1204 -1098 731 -765 660 -889 888 -2805 -6301 1800 43 -794 -278 -1283 803 -2750 918 -2068 1145 -1053 212 -1980 177 -1707 -1772 1648 1730 -1125 6471 -1008 1541 -1424 2523 -3634 751 -3560 834 -701 1156 -6228 -779 -4098 -2360 -622 1918 -1289 996 -1572 -88 -5332 1098 -1674 -2187 -6379 -6397 -1109 -888 159 4041 -781 987 -2223 -3188 -6362 3532 -798 2942 -1176 -1732 -2800 4370 -2883 759 -2823 -3421 -5145 -3186 -6843 537 -2589 -3051 -4931 -3427 -2588 -3288 -76 1937 -2660 4159 -6536 -184 -3371 2816 1611 123 -4039 7183 -4850 -3374 -6324 3285 -2675 -6114 -677 1232 -1001 1359 -846 1731"
+
+-- who works where: the models of the staff
+Text.staff = { restaurant = {
+    "FA1513528A6ABE0F D8455942FCEB3A27 E62041BB5DB6D006 C18F69DF9F38F949 AB72526C1C8E2FF1",
+    "C1584D5E4A81F33C 0C9465AE960722CF 71076DFB34AE0BA6 8B7E5342261BC610 F5CED99F3700900D",
+    "33289F18DE16A6CA 7EB8DC9C85E14433 37913E3B16DD87AF E6BDBD6D14D00076 6F1EB9300A003ECC",
+    "C2A87C8072207FB4 D1C2D92A76D4C40C A833D65B3E5588F0 1251BB8027E693A0 4795797CF0290574",
+    "7E757DD4BCD52A43 A07C8B5F4D119282 BBFE50E13F9082D8 C6091DD9591D6FC0 1E811153D56958CB",
+    "450CFB5DF954EF93 02B0B23DA28F4F6B C86C061F5C639A0E 8C517E980E770E62 15351206AFC0F40F",
+    "1E75BC06FE09AE9E 84350F14903CEBD1",
+}, bar = {
+    "E7E014D482974E05 51670CEC4D9F01BE FDD9ED0FBD176350 84ABAC117236888E AAB687C6C46CBB55 CEE5DA994D271F5E",
+    "8C6841A3A768B1A7 3BB1FE94AD3DB056 E2BD8703AE591682 87E77BD9C80374F1 301AE4367F491EE3",
+    "5BB467FE36740E23 253F301DEA35B4AC B8765C7261FD163C",
+}, market = {
+    "DA82F898AF0D7473 730BC1ACDBE180FD 365BC2CCB8FAF1F3 227C0E58D6CA2AF2 CC2CBFF93FF06366",
+    "4DDB80509ECA7DE7 E20B19E5DA026C07 B699F6873437CD94 AE96CFAE5B896B61 7D023DCE2FE11E84",
+    "2F792E16FB6D07AE 8E717F7A58C010DD F3BFD1424BB6885D 5206B59D2760907A 6D3A69E9DF2C549D",
+    "CBBE9E407F67D2CC 89CE90F5A669ABBC DF0E54B4C4DB2A5C C3A38B1650588A41 B7CDC72BA413E96E",
+    "73D7FFFC4F4E5175 D9D34D3F77704724",
+} }
+-- only at this one place: model, kind, x, y, metres (, the buyer he sells for)
+Text.only_here = {
+    { "595D63438780DDFD", "restaurant", -2659.42, -4726.00, 8 }, -- Grassrivers Cafe & Deli, two counters
+    { "595D63438780DDFD", "restaurant", -2640.50, -4726.00, 8 },
+    { "595D63438780DDFD", "restaurant", -2542.04, -3441.38, 10 }, -- Valentín's Cuban Cuisine
+    { "BADF481359D393AF", "restaurant", -2659.42, -4726.00, 8 },
+    { "BADF481359D393AF", "restaurant", -2640.50, -4726.00, 8 },
+    { "595D63438780DDFD", "restaurant", -6701.33, -117.37, 10 }, -- Chang Thai & Sushi
+    { "998D6E05939D9E14", "restaurant", -1050.43, 1597.43, 12 }, -- Calypso's Crab House
+    { "E83461BCA1F0E254", "restaurant", -1049.80, 1596.98, 6 },
+    { "591535639CA309A9", "market", -5144.14, -3190.50, 8 }, -- Jim's Mini Mart
+    { "3E1500D1253A2474", "market", -4930.72, -3429.54, 8 }, -- Poppers Convenience Store
+    { "00877B07824E6D74", "market", -5159.54, -3158.00, 9, "Paul Fisher & Sons" }, -- the fisherman at the gate
+}
+-- cash registers looked up in the game
+Text.tills = {
+    { "market", -2806.31, -6296.11, 4.82 }, -- Key Lento Mini Mart
+    { "market", -2001.30, -5347.64, 6.57 }, -- 247, Key Lento
+    { "bar", -2469.64, -5647.50, 3.37, "Tiki Touchdown" }, -- its second counter
+    { "restaurant", -2641.30, -4726.49, 3.09, "Grassrivers Cafe & Deli" }, -- its second counter
+    { "restaurant", -2640.03, -4729.78, 2.94, "Grassrivers Cafe & Deli" }, -- and the third place
+}
+
+function Text.far(metres: number, unit: string): string -- " (1.2 km)"
+    return if unit == "lb" then string.format(" (%.1f mi)", metres / 1609) else string.format(" (%.1f km)", metres / 1000)
 end
 
 return Text

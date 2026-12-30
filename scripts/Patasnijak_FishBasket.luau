@@ -32,6 +32,15 @@
 -- Patasnijak_FishBasket_orders.luau in there.
 
 local GameUI = require("game_ui")
+-- Keep the wrapper table private to this script; the shared helpers and other
+-- mods continue to see the original native hint/prompt implementation.
+do
+    local original = GameUI
+    GameUI = {}
+    for k, v in pairs(original) do
+        GameUI[k] = v
+    end
+end
 local VERSION = "1.8.1"
 
 -- Every text, two big parts of the script, the fish book and the orders are in their own files (scripts/lib). Without
@@ -71,11 +80,45 @@ do
     end
 end
 
+-- Local simplified-Chinese HUD layer, using VISE's official Unicode sprites.
+local CN_UI: any = nil
+do
+    local ok, layer = pcall(require, "Patasnijak_FishBasket_cn_ui")
+    if ok and type(layer) == "table" then
+        CN_UI = layer
+        CN_UI.install(GameUI)
+    else
+        vise.log("fish_basket: Chinese HUD layer unavailable: " .. tostring(layer))
+    end
+end
+do
+    local original_draw_box = TEXT.draw_box
+    TEXT.draw_box = function(ui: any, p: any, a: number, tr: any, fresh_on: boolean, ...: any)
+        if CN_UI == nil or not CN_UI.active() then
+            return original_draw_box(ui, p, a, tr, fresh_on, ...)
+        end
+        local text_ui = {
+            viewport_size = ui.viewport_size,
+            draw_image = ui.draw_image,
+            draw_rect = function(...)
+                return CN_UI.rect_plain(...)
+            end,
+            draw_text_px = function(...)
+                return CN_UI.text_px(...)
+            end,
+            measure_text_px = function(s: string, px: number, weight: number?)
+                return CN_UI.measure_px(s, px, weight)
+            end,
+        }
+        return original_draw_box(text_ui, p, a, tr, fresh_on, ...)
+    end
+end
+
 -- ============================================================================
 -- SETTINGS
 -- ============================================================================
 
-local LANGUAGE = "auto"         -- "auto" = like the game, "en" = English, "de" = Deutsch, "es" = Español
+local LANGUAGE = "auto"         -- "auto" = like the game, "en" = English, "de" = Deutsch, "es" = Español, "zh" = 简体中文
 local KEY_KEEP = "B" -- K is already the camera in vise-mnk
 -- (VODKA uses F5 to F11 itself, so this mod stays away from the F keys)
 local KEY_BASKET = "PAGEDOWN"
@@ -339,8 +382,11 @@ local SPECIES: { Species } = TEXT.species -- (in scripts/lib/Patasnijak_FishBask
 
 -- What the mod uses right now. With "auto" these follow the game's settings
 -- (read every few seconds, see refresh_game_settings); until then English / lb.
-local current_lang = if LANGUAGE == "de" or LANGUAGE == "es" then LANGUAGE else "en"
+local current_lang = if LANGUAGE == "de" or LANGUAGE == "es" or LANGUAGE == "zh" then LANGUAGE else "en"
 local current_unit = if WEIGHT_UNIT == "kg" then "kg" else "lb"
+if CN_UI then
+    CN_UI.set_active(current_lang == "zh")
+end
 
 local function tr(key: string, ...: any): string
     local entry = TEXT.strings[key]
@@ -355,12 +401,43 @@ local function tr(key: string, ...: any): string
 end
 
 local function species_name(s: Species): string
-    return if current_lang == "de" then s.name elseif current_lang == "es" then TEXT.fish_es[s.key] or s.en else s.en
+    if current_lang == "de" then
+        return s.name
+    end
+    if current_lang == "es" then
+        return TEXT.fish_es[s.key] or s.en
+    end
+    if current_lang == "zh" then
+        local names = (TEXT :: any).fish_zh
+        return if names ~= nil then names[s.key] or s.en else s.en
+    end
+    return s.en
 end
 
 local function rarity_name(r: number): string
     local entry = RARITY[r]
-    return if current_lang == "de" then entry.name elseif current_lang == "es" then TEXT.rarity_es[r] else entry.en
+    if current_lang == "de" then
+        return entry.name
+    end
+    if current_lang == "es" then
+        return TEXT.rarity_es[r]
+    end
+    if current_lang == "zh" then
+        local names = (TEXT :: any).rarity_zh
+        return if names ~= nil then names[r] or entry.en else entry.en
+    end
+    return entry.en
+end
+
+-- 仅用于界面显示：地点判重和存档仍使用原来的英文名称。
+local function place_name(name: string): string
+    if current_lang == "zh" then
+        local names = (TEXT :: any).places_zh
+        if names ~= nil and names[name] ~= nil then
+            return names[name]
+        end
+    end
+    return name
 end
 
 local SAVE_NAME = "Fischkorb"
@@ -415,7 +492,7 @@ local function notify(title: string, body: string, seconds: number?, plain: bool
     local secs = math.min(seconds or NOTIFY_SECONDS, 4)
     -- "(X closes)" at the end, so you know how to get rid of it
     local suffix = if plain then "" else tr("x_closes")
-    local id, err = GameUI.hint(fit(title), fit(body, HINT_MAX - #suffix) .. suffix, secs)
+    local id, err = GameUI.hint(fit(place_name(title)), fit(body, HINT_MAX - #suffix) .. suffix, secs)
     if type(id) ~= "number" then
         log("hint not shown: " .. tostring(err))
         return nil
@@ -426,6 +503,10 @@ end
 
 -- Closes a hint box early (type 7 = hint box).
 local function close_hint(id: number)
+    if CN_UI and CN_UI.active() then
+        CN_UI.close_hint(id)
+        return
+    end
     pcall(vise.native.call, "HUD::_CLEAR_MESSAGE_REQUEST", "i32,i32->", 7, id)
 end
 
@@ -485,6 +566,12 @@ local function read_menu_buttons(): { boolean }
 end
 
 local function open_own_list(opts: AskOpts): (boolean, string?)
+    if CN_UI and CN_UI.active() then
+        open_list, list_row, list_quiet, list_down = opts, 1, 5, read_menu_buttons()
+        CN_UI.set_list_row(1)
+        log("cn menu opened: " .. tostring(opts.title))
+        return CN_UI.open_list(opts)
+    end
     local ok, err = List.open(opts.options)
     if not ok then
         return false, err
@@ -495,15 +582,31 @@ end
 
 close_menu = function()
     open_list = nil
+    if CN_UI then
+        CN_UI.close_list()
+    end
     GameUI.close_menu()
 end
 
 update_menu = function(dt: number)
     list_t += dt
-    local opts = open_list
-    if opts == nil or not List.is_open() then
-        open_list = nil
+    local drawing_cn = CN_UI ~= nil and CN_UI.active()
+    if drawing_cn then
+        -- Our drawn list still needs the native prompt tracker updated. This
+        -- may press an interaction and open a list in its callback, so read
+        -- open_list only afterwards; a snapshot taken before update() would
+        -- close the just-opened menu again on the same tick.
         GameUI.update()
+    end
+    local opts = open_list
+    if opts == nil or (not drawing_cn and not List.is_open()) then
+        open_list = nil
+        if CN_UI then
+            CN_UI.close_list()
+        end
+        if not drawing_cn then
+            GameUI.update()
+        end
         return
     end
     local before, down = list_down, read_menu_buttons()
@@ -515,8 +618,16 @@ update_menu = function(dt: number)
     if step ~= 0 then
         list_row = (list_row - 1 + step) % #opts.options + 1 -- the game wraps too
         list_quiet = 15
+        if CN_UI then
+            CN_UI.set_list_row(list_row)
+        end
     end
-    if pressed(4) or (pressed(3) and List.is_enabled(list_row)) then
+    local picked = opts.options[list_row]
+    local enabled = not (type(picked) == "table" and picked.enabled == false)
+    if not drawing_cn then
+        enabled = List.is_enabled(list_row)
+    end
+    if pressed(4) or (pressed(3) and enabled) then
         close_menu()
         local ok, why = true, nil :: any
         if pressed(4) then
@@ -534,6 +645,9 @@ update_menu = function(dt: number)
         return
     end
     -- never while a direction is held: the game would move it twice
+    if drawing_cn then
+        return
+    end
     if down[1] or down[2] then
         list_quiet = math.max(list_quiet, 5)
         return
@@ -553,7 +667,7 @@ local pending_since = 0.0
 local function open_menu_now(opts: AskOpts): (boolean, string?)
     local on_select, on_cancel = opts.on_select, opts.on_cancel
     local wrapped: AskOpts = {
-        title = opts.title, body = opts.body, options = opts.options,
+        title = if opts.title ~= nil then place_name(opts.title) else nil, body = opts.body, options = opts.options,
         on_select = function(index, label)
             menu_event_t = menu_t
             on_select(index, label)
@@ -679,18 +793,24 @@ local function kg(grams: number): string
         local ounces = math.floor(grams / 28.349523125 + 0.036)
         local pounds, rest = ounces // 16, ounces % 16
         if pounds == 0 then
-            return tr("oz", math.max(rest, 1))
+            local s = tr("oz", math.max(rest, 1))
+            return if current_lang == "zh" then (string.gsub(s, " oz", " 盎司")) else s
         end
-        return tr("lb_oz", pounds, rest)
+        local s = tr("lb_oz", pounds, rest)
+        if current_lang == "zh" then
+            s = string.gsub(s, " lb", " 磅")
+            s = string.gsub(s, " oz", " 盎司")
+        end
+        return s
     end
     local text = if grams >= 10000
         then string.format("%.0f", grams / 1000)
         elseif grams >= 1000 then string.format("%.1f", grams / 1000)
         else string.format("%.2f", grams / 1000)
-    if current_lang ~= "en" then
+    if current_lang == "de" or current_lang == "es" then
         text = (string.gsub(text, "%.", ","))
     end
-    return text .. " kg"
+    return text .. (if current_lang == "zh" then " 千克" else " kg")
 end
 
 local function is_raw(f: Fish): boolean
@@ -1401,7 +1521,9 @@ pcall(vise.ui.on_hud, function()
     local ty = y - px * 1.45
     for i = 1, 2 do -- a shadow, then the text
         local o, c = if i == 1 then 1.5 else 0, if i == 1 then 0 else 1
-        if vise.ui.draw_text_px then
+        if CN_UI and CN_UI.active() and vise.ui.draw_text_px then
+            CN_UI.text_px(w / 2 + o, ty + o, bar.text, px, c, c, c, bar.a, 1, 1)
+        elseif vise.ui.draw_text_px then
             vise.ui.draw_text_px(w / 2 + o, ty + o, bar.text, px, c, c, c, bar.a, 1, 1)
         else -- before VISE 0.9.5: one size only
             vise.ui.draw_text(x + o, ty + o, bar.text, c, c, c, bar.a)
@@ -5514,7 +5636,7 @@ local function add_own_spot(ped: string)
                     end
                 end
                 if closest then
-                    notify(tr("own_title"), tr("grill_too_close", closest.name, math.floor(math.sqrt(best)), math.floor(GRILL_SPACING)))
+                    notify(tr("own_title"), tr("grill_too_close", place_name(closest.name), math.floor(math.sqrt(best)), math.floor(GRILL_SPACING)))
                     log("grill spot too close to " .. closest.name)
                     return
                 end
@@ -5782,6 +5904,9 @@ local function refresh_game_settings()
             local lang = TEXT.languages[bit32.band(id, 0xFFFFFFFF)] or "en"
             if lang ~= current_lang then
                 current_lang = lang
+                if CN_UI then
+                    CN_UI.set_active(current_lang == "zh")
+                end
                 relabel_spots()
             end
         end
@@ -6016,6 +6141,16 @@ BOOK.navi = function(ped: string, dt: number)
 end
 
 if PHONE.book or PHONE.orders then
+    -- The phone apps use the local Chinese string pack and VISE's Unicode
+    -- sprite atlas when the main interface is in Chinese.  Their original
+    -- Latin stamps have no Chinese artwork, so the book module maps zh -> en
+    -- for picture names only.
+    local function phone_lang(): string
+        return current_lang
+    end
+    local function phone_name(s: Species): string
+        return species_name(s)
+    end
     BOOK.app = BOOK_FILE.start({
         show_book = PHONE.book, orders = if PHONE.orders then ORDERS_FILE else nil,
         by_key = by_key, raw = is_raw, price = price_of, left = FRESH.left, fresh_on = FRESH.on, save = save,
@@ -6064,8 +6199,8 @@ if PHONE.book or PHONE.orders then
         pad = function() return TEXT.pad(vise.input) end,
         buttons = TURN_BUTTON,
         menu = function() return GameUI.is_menu_open() or FRESH.shown ~= nil end,
-        vise = vise, call = call, log = log, species = SPECIES, name = species_name, rarity = rarity_name, kg = kg,
-        lang = function() return current_lang end,
+        vise = vise, call = call, log = log, species = SPECIES, name = phone_name, rarity = rarity_name, kg = kg,
+        lang = phone_lang,
         unit = function() return current_unit end,
         notes = function() return BOOK.notes end,
         busy = function(): string?
@@ -6211,6 +6346,9 @@ vise.on_unload(function()
     for _, sp in shops do
         spot_grill_remove(sp)
     end
+    if CN_UI then
+        CN_UI.close_all()
+    end
     GameUI.close_all()
     stop_sickness()
     if action ~= nil then
@@ -6223,3 +6361,13 @@ vise.on_unload(function()
 end)
 
 log(string.format("Fish Basket " .. VERSION .. " ready: %d species, %d fish buyers, %d grill spots", #SPECIES, #SHOPS, #COOK_SPOTS))
+
+-- Simplified-Chinese phone routing: Fish Book and Orders
+
+-- Phone CJK glyphs draw directly in the legacy overlay, like the book art.
+
+-- Phone orders use localized names for every fish buyer.
+
+-- Phone buyer names follow the live game language.
+
+-- Chinese phone typography: square glyph sizing and baseline.

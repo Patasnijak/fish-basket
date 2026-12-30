@@ -111,7 +111,27 @@ local THANKS_TRADE: { [string]: { string } } = {
     de = { "Gerade rechtzeitig, der Laster fährt gleich los!", "Guter Fisch. Sofort damit aufs Eis!", "Die Waage lügt nicht. Schöner Fang!" },
     es = { "¡Justo a tiempo, el camión está a punto de salir!", "Buen pescado. ¡Directo al hielo!", "La báscula no miente. ¡Buena captura!" },
 }
+local ok_zh, ZH = pcall(require, "Patasnijak_FishBasket_phone_zh")
+if not ok_zh or type(ZH) ~= "table" then
+    ZH = nil
+end
+-- Read the live language on every draw: the mod starts in English until it
+-- has asked the game for its language, so a value captured in start() would
+-- keep buyer names in English on the Chinese phone even after the switch.
+local shown_lang = function(): string
+    return "en"
+end
+local function shown(name: string): string
+    return if shown_lang() == "zh" and ZH ~= nil then ZH.orders.places[name] or name else name
+end
+local function art_lang(lang: string): string
+    return if lang == "zh" then "en" else lang
+end
 local function words_of(from: string, kind: string, lang: string): { string }
+    if lang == "zh" and ZH ~= nil then
+        local pack = if TRADE[from] then ZH.orders.trade else ZH.orders.say
+        return pack[kind] or ZH.orders.say.plain
+    end
     local all = (if TRADE[from] then SAY_TRADE else SAY)[kind] or SAY.plain
     return all[lang] or all.en
 end
@@ -270,6 +290,7 @@ local STR: { [string]: { [string]: string } } = {
 -- K.basket(), K.cooler_fish(), K.buyers (names), K.places[buyer] (x, y), K.pos() (his place), K.in_car(), K.unit(), K.save(), K.earned() (all sales), K.go(x, y, buyer) (navigation there), K.going(x, y), K.stay() (navigation off), K.later(text) (a line at the bottom, soon).
 -- D draws: see the end of Patasnijak_FishBasket_book.luau.
 function Orders.start(K: any, D: any): any
+    shown_lang = K.lang
 local app: any = { icon = "order_icon", id = "patasnijak_fish_orders" }
 local list: { Order } = {}
 local clock, wait, unsaved = 0.0, 5.0, 0.0
@@ -328,7 +349,10 @@ local function stars(buyer: string): number
 end
 
 local function say(id: string, ...: any): string
-    local text = STR[id][K.lang()] or STR[id].en
+    local lang = K.lang()
+    local text = if lang == "zh" and ZH ~= nil and ZH.orders.strings[id] ~= nil
+        then ZH.orders.strings[id]
+        else STR[id][lang] or STR[id].en
     return if select("#", ...) > 0 then string.format(text, ...) else text
 end
 
@@ -758,7 +782,7 @@ function app.tick(dt: number)
             gone = true
             K.log(string.format("orders: %s ran out (%s)", o.from, if o.taken then "accepted" else "offer"))
             if o.taken then
-                K.later(say("late", o.from))
+    K.later(say("late", shown(o.from)))
             end
         end
     end
@@ -801,7 +825,7 @@ function app.look(key: string?)
             local _, all = pick(o, at_hand())
             if all then
                 ready_told[o] = true
-                K.later(say("ready", o.from))
+    K.later(say("ready", shown(o.from)))
             end
         end
     end
@@ -826,7 +850,9 @@ end
 -- (always the same words for the same delivery)
 local function thanks_of(o: any): string
     local all = if TRADE[o.from] then THANKS_TRADE else THANKS[o.kind] or THANKS.plain
-    local words = all[K.lang()] or all.en
+    local words = if K.lang() == "zh" and ZH ~= nil then
+        (if TRADE[o.from] then ZH.orders.thanks_trade else (ZH.orders.thanks[o.kind] or ZH.orders.thanks.plain))
+    else all[K.lang()] or all.en
     return "\"" .. words[(o.pay // 5) % #words + 1] .. "\""
 end
 
@@ -868,7 +894,7 @@ function app.done(o: Order, fish: { any })
     receipt = { from = o.from, pay = o.pay, rows = rows, at = clock, stars = stars(o.from), new = stars(o.from) > before, n = c.n,
         thanks = thanks_of(o) }
     if stars(o.from) > before then
-        K.later(say("star", o.from, math.floor(stars(o.from) * STAR_PAY * 100 + 0.5)))
+    K.later(say("star", shown(o.from), math.floor(stars(o.from) * STAR_PAY * 100 + 0.5)))
         K.log(string.format("orders: star %d from %s", stars(o.from), o.from))
     end
     me_wait = 0
@@ -1203,7 +1229,10 @@ end
 
 local function time_text(seconds: number): string
     local min = math.max(math.ceil(seconds / 60), 1)
-    return if min >= 60 and min % 60 == 0 then (min // 60) .. " h" elseif min >= 60 then say("hours", min // 60, min % 60) else say("minutes", min)
+    if min >= 60 and min % 60 == 0 then
+        return (min // 60) .. (if K.lang() == "zh" then " 小时" else " h")
+    end
+    return if min >= 60 then say("hours", min // 60, min % 60) else say("minutes", min)
 end
 
 local function far_text(to: any): string?
@@ -1211,8 +1240,10 @@ local function far_text(to: any): string?
         return nil
     end
     local d = math.sqrt((me.x - to.x) ^ 2 + (me.y - to.y) ^ 2)
-    local s = if K.unit() == "lb" then string.format("%.1f mi", d / 1609) else string.format("%.1f km", d / 1000)
-    return say("km", if K.lang() == "en" then s else (string.gsub(s, "%.", ",")))
+    local s = if K.lang() == "zh" then
+        if K.unit() == "lb" then string.format("%.1f 英里", d / 1609) else string.format("%.1f 公里", d / 1000)
+    elseif K.unit() == "lb" then string.format("%.1f mi", d / 1609) else string.format("%.1f km", d / 1000)
+    return say("km", if K.lang() == "de" or K.lang() == "es" then (string.gsub(s, "%.", ",")) else s)
 end
 
 local AMBER = { 0.93, 0.66, 0.17 }
@@ -1284,7 +1315,8 @@ end
 local function draw_note(o: Order, x: number, y: number, on: boolean, pin: number)
     D.image("order_note_" .. pin, x - 20, y - 20, 440, 620, 1, 1, 1, 1)
     local left, right = x + 30, x + 370
-    D.text(left, y + 78, o.from, D.fit(o.from, 44, D.HAND, 282), D.HAND, INK, 1)
+    local shown_from = shown(o.from)
+    D.text(left, y + 78, shown_from, D.fit(shown_from, 44, D.HAND, 282), D.HAND, INK, 1)
     local texts = words_of(o.from, o.kind, K.lang())
     for i, row in D.lines(texts[math.clamp(o.text, 1, #texts)], 22, D.NOTE, 310) do
         D.text(left, y + 84 + i * 29, row, 22, D.NOTE, INK, 1)
@@ -1319,7 +1351,7 @@ local function draw_note(o: Order, x: number, y: number, on: boolean, pin: numbe
     D.text(right, y + 462, time_text(if o.taken then o.left else KIND[o.kind].time), 18, D.TYPE, if o.taken and o.left < 900 then RED else FADED, 1, 2)
     D.box(left, y + 484, 340, 1.6, FADED[1], FADED[2], FADED[3], 0.5, 0)
     if o.taken then
-        D.image(string.format("order_stamp_%s_%s", K.lang(), if all then "ready" else "taken"), x + 172, y + 362, 220, 90, 1, 1, 1, 1)
+    D.image(string.format("order_stamp_%s_%s", art_lang(K.lang()), if all then "ready" else "taken"), x + 172, y + 362, 220, 90, 1, 1, 1, 1)
         if on then
             D.button(left, y + 520, "Y", say("give_back"), FADED)
         end
@@ -1376,7 +1408,7 @@ local function draw_book()
     D.text(R, 278, say("n_fish", fish), 21, D.TYPE, INK, 1, 2)
     local top = best
     if top then
-        local s = say("best", top.pay, top.from)
+    local s = say("best", top.pay, shown(top.from))
         D.text(L, 322, s, D.fit(s, 23, D.NOTE, 590), D.NOTE, INK, 1)
     end
     D.text(L, 350, say("all_sales", K.earned()), 17, D.TYPE, FADED, 1)
@@ -1390,7 +1422,8 @@ local function draw_book()
         if shelf.side == 1 and shelf.line == i then
             D.box(L - 12, y - 30, R - L + 24, 42, AMBER[1], AMBER[2], AMBER[3], 0.4, 7)
         end
-        D.text(L, y, name, D.fit(name, 22, D.NOTE, 262), D.NOTE, if n > 0 then INK else FADED, if n > 0 then 1 else 0.75)
+        local shown_name = shown(name)
+        D.text(L, y, shown_name, D.fit(shown_name, 22, D.NOTE, 262), D.NOTE, if n > 0 then INK else FADED, if n > 0 then 1 else 0.75)
         draw_stars(L + 276, y - 22, k, 26)
         -- how far it is to the next star
         local next_star = STARS[k + 1]
@@ -1434,7 +1467,8 @@ local function draw_book()
             end
         end
         local tx = L + 240
-        D.text(tx, y - 13, h.from, D.fit(h.from, 21, D.NOTE, 245), D.NOTE, INK, 1)
+    local shown_from = shown(h.from)
+    D.text(tx, y - 13, shown_from, D.fit(shown_from, 21, D.NOTE, 245), D.NOTE, INK, 1)
         D.text(R, y - 11, "+$" .. h.pay, 31, D.HAND, GREEN, 1, 2)
     end
 end
@@ -1454,7 +1488,8 @@ local function draw_small(o: Order, x: number, y: number, on: boolean, pin: numb
         D.box(x - 5, y - 5, 410, 300, 1, 0.83, 0.36, 1, 6)
     end
     D.image("order_small_" .. pin, x - 20, y - 20, 440, 340, 1, 1, 1, 1)
-    D.text(x + 26, y + 68, o.from, D.fit(o.from, 42, D.HAND, if y < 200 and x > 900 then 256 else 348), D.HAND, INK, 1) -- (beside the watch)
+    local shown_from = shown(o.from)
+    D.text(x + 26, y + 68, shown_from, D.fit(shown_from, 42, D.HAND, if y < 200 and x > 900 then 256 else 348), D.HAND, INK, 1) -- (beside the watch)
     local _, all, have = pick(o, at_hand())
     local n = #o.items
     local w = if n == 1 then 200 else 136
@@ -1466,7 +1501,7 @@ local function draw_small(o: Order, x: number, y: number, on: boolean, pin: numb
     end
     D.text(x + 26, y + 256, "$" .. o.pay, 56, D.HAND, GREEN, 1)
     if o.taken then
-        D.image(string.format("order_stamp_%s_%s", K.lang(), if all then "ready" else "taken"), x + 172, y + 186, 220, 90, 1, 1, 1, 1)
+    D.image(string.format("order_stamp_%s_%s", art_lang(K.lang()), if all then "ready" else "taken"), x + 172, y + 186, 220, 90, 1, 1, 1, 1)
     end
 end
 
@@ -1520,14 +1555,15 @@ local function draw_map(o: Order)
             D.image(item.key, x - 21, y - 10.5, 42, 21, 1, 1, 1, 1)
         end
     end
+    local shown_from = shown(o.from)
     local to = K.places[o.from]
     if to then
         local x, y = on_map(to.x, to.y)
         D.cross(x, y, 17, RED, 7)
-        local w = D.width(o.from, 32, D.HAND)
+    local w = D.width(shown_from, 32, D.HAND)
         local tx = if x + 30 + w > VIEW_X + VIEW_W - 8 then x - 30 - w else x + 30
         D.box(tx - 8, y - 22, w + 16, 40, 0.97, 0.93, 0.84, 0.85, 6)
-        D.text(tx, y + 9, o.from, 32, D.HAND, RED, 1)
+    D.text(tx, y + 9, shown_from, 32, D.HAND, RED, 1)
     end
     if me then
         local x, y = on_map(me.x, me.y)
@@ -1539,7 +1575,7 @@ local function draw_map(o: Order)
     -- the order beside it, and what the signs mean
     draw_note(o, 930, 96, true, (sel - 1) % 3 + 1)
     D.box(930, 672, 330, 112, 0, 0, 0, 0.45, 10)
-    local who = say("buyer") .. ": " .. o.from
+    local who = say("buyer") .. ": " .. shown(o.from)
     D.cross(954, 696, 9, { 0.95, 0.42, 0.32 }, 4)
     D.text(976, 703, who, D.fit(who, 19, D.TYPE, 276), D.TYPE, LIGHT, 1)
     D.dot(954, 727, 9, { 1, 1, 1 }, 1)
@@ -1617,7 +1653,8 @@ local function draw_places()
                         D.text(x, y + r * 0.62, "$", r * 1.7, D.HAND, LIGHT, 1, 1)
                     end
                     if close > 0.5 and not on then
-                        local w = D.width(q.name, 24, D.HAND)
+                        local shown_name = shown(q.name)
+                        local w = D.width(shown_name, 24, D.HAND)
                         for _, bx in { x + r + 6, x - r - 20 - w } do -- right of the point, else left of it, else none
                             local free_here = true
                             for _, b in signs do
@@ -1628,7 +1665,7 @@ local function draw_places()
                             if free_here then
                                 table.insert(signs, { bx, bx + w + 14, y })
                                 D.box(bx, y - 16, w + 14, 30, 0.97, 0.93, 0.84, 0.8, 5)
-                                D.text(bx + 7, y + 7, q.name, 24, D.HAND, INK, 1)
+                                D.text(bx + 7, y + 7, shown_name, 24, D.HAND, INK, 1)
                                 break
                             end
                         end
@@ -1666,9 +1703,10 @@ local function draw_places()
     local told = clock - way_at < 3
     if zoomed then
         local line = table.concat(facts, "   ")
-        local w = math.max(D.width(p.name, 40, D.HAND), D.width(line, 18, D.TYPE)) + 44
+        local shown_name = shown(p.name)
+        local w = math.max(D.width(shown_name, 40, D.HAND), D.width(line, 18, D.TYPE)) + 44
         D.box(vx + 18, vy + 16, w, 88, 0.97, 0.93, 0.84, 0.95, 8)
-        D.text(vx + 40, vy + 58, p.name, 40, D.HAND, INK, 1)
+        D.text(vx + 40, vy + 58, shown_name, 40, D.HAND, INK, 1)
         D.text(vx + 40, vy + 88, line, 18, D.TYPE, FADED, 1)
         local x = D.button(116, 802, "A", say("whole"), LIGHT)
         x = D.button(x + 30, 802, "Y", say(if K.going(p.x, p.y) then "way_off" else "way"), LIGHT)
@@ -1698,7 +1736,8 @@ local function draw_places()
                 D.text(x + 20, y + 21, "$", 18, D.HAND, LIGHT, 1, 1)
             end
             local n = stars(q.buyer) -- (only the earned ones here, all three below)
-            D.text(x + 36, y + 22, q.name, D.fit(q.name, 21, D.NOTE, 202 - n * 17), D.NOTE, INK, 1)
+            local shown_name = shown(q.name)
+            D.text(x + 36, y + 22, shown_name, D.fit(shown_name, 21, D.NOTE, 202 - n * 17), D.NOTE, INK, 1)
             for k = 1, n do
                 D.image("order_star", x + 240 - k * 17, y + 6, 16, 16, 1, 1, 1, 1)
             end
@@ -1711,7 +1750,8 @@ local function draw_places()
         end
     end
     D.box(L, 684, 728, 1.6, FADED[1], FADED[2], FADED[3], 0.5, 0)
-    D.text(L, 724, p.name, D.fit(p.name, 42, D.HAND, if p.buyer then 610 else 728), D.HAND, INK, 1)
+    local shown_name = shown(p.name)
+    D.text(L, 724, shown_name, D.fit(shown_name, 42, D.HAND, if p.buyer then 610 else 728), D.HAND, INK, 1)
     if p.buyer then
         draw_stars(L + 636, 696, stars(p.buyer), 28)
     end
@@ -1804,7 +1844,7 @@ local function draw_receipt(r: any, since: number, a: number, bx: number, by: nu
     end
     image("order_receipt", 0, 0, 440, 480, a)
     text(220, 85, say("delivered"), 42, D.HAND, LIGHT, 1, 200)
-    text(220, 143, r.from, 38, D.HAND, INK, 1, 340)
+    text(220, 143, shown(r.from), 38, D.HAND, INK, 1, 340)
     text(220, 170, r.thanks, 20, D.NOTE, FADED, 1, 344)
     -- the fish beside each other, one alone is bigger
     local n = math.min(#r.rows, 3)
@@ -1835,7 +1875,7 @@ local function draw_receipt(r: any, since: number, a: number, bx: number, by: nu
     -- the money counts up, then it is stamped
     text(50, 427, "+$" .. math.floor(r.pay * math.clamp((since - 0.2) / 0.7, 0, 1) + 0.5), 60, D.HAND, GREEN)
     if after >= 0 then
-        image("order_stamp_" .. K.lang() .. "_paid", 200, 367, 200, 82, a)
+    image("order_stamp_" .. art_lang(K.lang()) .. "_paid", 200, 367, 200, 82, a)
     end
     if since < 0.45 or after > 1 then
         return
@@ -1854,7 +1894,7 @@ local function draw_receipt(r: any, since: number, a: number, bx: number, by: nu
     local near = 1 - math.clamp(up / 180, 0, 1)
     local w = 216 * size -- (its foot lies slanted over the print, seen from above)
     image("stamp_shadow", 191 + side * 0.8 + up * 0.3, 339 + up * 0.35, 218, 154, a * there * 0.6 * near)
-    image("stamp_" .. K.lang(), 300 - w / 2 + side, 406 - up - 256 / 360 * w, w, w, a * there)
+    image("stamp_" .. art_lang(K.lang()), 300 - w / 2 + side, 406 - up - 256 / 360 * w, w, w, a * there)
 end
 
 -- One delivery out of the book: the receipt again, and beside it what was ordered
@@ -1885,7 +1925,7 @@ local function draw_delivery(h: Done, number: number)
     y = math.max(y + 24, if h.text then 420 else 280)
     D.box(L, y, 340, 1.6, FADED[1], FADED[2], FADED[3], 0.5, 0)
     if h.day then
-        local days = DAYS[K.lang()] or DAYS.en
+    local days = if K.lang() == "zh" and ZH ~= nil then ZH.orders.days else DAYS[K.lang()] or DAYS.en
         local s = say("delivered_on", say("when", days[(h.day :: number) % 7 + 1], h.hour or 0, h.min or 0))
         y += 36
         D.text(L, y, s, D.fit(s, 19, D.TYPE, 340), D.TYPE, INK, 1)
@@ -1898,7 +1938,8 @@ local function draw_delivery(h: Done, number: number)
     end
     local far = far_text(K.places[h.from])
     if far then
-        D.text(L, 700, h.from .. ", " .. far, D.fit(h.from .. ", " .. far, 17, D.TYPE, 340), D.TYPE, FADED, 1)
+    local shown_from = shown(h.from)
+    D.text(L, 700, shown_from .. "，" .. far, D.fit(shown_from .. "，" .. far, 17, D.TYPE, 340), D.TYPE, FADED, 1)
     end
 end
 
@@ -1907,7 +1948,8 @@ local function draw_customer(name: string)
     D.image("order_note_2", 495, 112, 510, 719, 1, 1, 1, 1) -- (the same shape as the picture)
     local L, R = 556, 944
     local c, k = customers[name], stars(name)
-    D.text(750, 226, name, D.fit(name, 54, D.HAND, 388), D.HAND, INK, 1, 1)
+    local shown_name = shown(name)
+    D.text(750, 226, shown_name, D.fit(shown_name, 54, D.HAND, 388), D.HAND, INK, 1, 1)
     for i = 1, #STARS do
         D.image(if i <= k then "order_star" else "order_star_off", 750 - 66 + (i - 1) * 46, 244, 40, 40, 1, 1, 1, 1)
     end
@@ -1962,7 +2004,8 @@ local function draw_strip(s: any, y: number)
     local rule = if s.all then nil else rule_of(o)
     local time = if not_yet(o) then say("from_short") else time_text(o.left)
     local up = if rule then 9 else 0 -- (room for what else he asks for)
-    D.text(32, y + 58 - up, o.from, D.fit(o.from, 30, D.HAND, 336 - D.width(time, 16, D.TYPE) - 14), D.HAND, INK, 1)
+    local shown_from = shown(o.from)
+    D.text(32, y + 58 - up, shown_from, D.fit(shown_from, 30, D.HAND, 336 - D.width(time, 16, D.TYPE) - 14), D.HAND, INK, 1)
     D.text(368, y + 56 - up, time, 16, D.TYPE, if o.left < 900 then RED else FADED, 1, 2)
     local x = 28
     up = if rule then 13 else 0
@@ -1990,7 +2033,7 @@ function app.hud(sw: number, sh: number)
     end
     if #strips > 0 then -- a delivery is near: the pictures for it are loaded now, not in the middle of it
         D.place(0, 0, 1)
-        for _, file in { "order_receipt", "stamp_shadow", "stamp_" .. K.lang(), "order_stamp_" .. K.lang() .. "_paid" } do
+    for _, file in { "order_receipt", "stamp_shadow", "stamp_" .. art_lang(K.lang()), "order_stamp_" .. art_lang(K.lang()) .. "_paid" } do
             D.image(file, -20, -20, 4, 4, 1, 1, 1, 0)
         end
     end

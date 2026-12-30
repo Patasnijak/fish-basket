@@ -53,7 +53,7 @@ In the base game you can only throw your catch back. Fish Basket lets you keep i
 - **Real weight (with Fish Scale):** With the included plugin `Patasnijak_FishScale.asi`, every fish goes into the basket with the exact weight from the catch screen.
 - **Glowing lure (with Fish Scale):** While your lure is in the water, a small red dot pulses on it, and at night it casts a faint red light on the water. Spot the fish school in focus mode (L3 + R3), then steer your lure right into it. The dot hides behind your character, people, cars and walls.
 - **The line can snap (with Fish Scale):** While your lure is in the water, a bar shows the tension of your line: **green** = fine, **yellow** = careful, **red** = let go. Keep reeling in the red and the line snaps – the fish is gone. Stop reeling while the fish thrashes, reel in while it rests, and you land it. Leading the fish with the rod is safe. Difficulty: easy, normal, hard or off.
-- **Follows your game settings:** Text appears in English, German or Spanish depending on your game language, and weights show in pounds/ounces or kilograms depending on your unit setting. Both can be fixed in the settings.
+- **Follows your game settings:** Text appears in English, German, Spanish or Simplified Chinese depending on your game language, and weights show in pounds/ounces or kilograms depending on your unit setting. Both can be fixed in the settings.
 
 ### Locations
 
@@ -207,7 +207,7 @@ VISE itself is not touched.
 
 Open `Patasnijak_FishBasket.luau` in any text editor. The `SETTINGS` section at the top lets you change:
 
-- **Language:** `LANGUAGE = "auto"` (follows the game), `"en"`, `"de"` or `"es"`. The texts are in `scripts\lib\Patasnijak_FishBasket_text.luau`
+- **Language:** `LANGUAGE = "auto"` (follows the game), `"en"`, `"de"`, `"es"` or `"zh"` (Simplified Chinese). The texts are in `scripts\lib\Patasnijak_FishBasket_text.luau`; the Chinese UI, Fish Book and Fish Orders translations are in the additional `Patasnijak_FishBasket_zh.luau` and `Patasnijak_FishBasket_phone_zh.luau` modules.
 - **Keys:** `KEY_…` for the keyboard, `PAD_…` for the controller
 - **Basket size:** `BASKET_SIZE` (default 6)
 - **Cooler:** `COOLER = true/false`, `COOLER_CARRY = true/false` (false: the cooler's fish go into the basket like in 1.3), `RELEASE_SECONDS` (0 = wait for your button, 3 = keep the catch by itself after 3 seconds like before), `COOLER_SIZE` (default 20), `COOLER_BEHIND` (how far behind you it appears)
@@ -285,8 +285,9 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 - **Mod, plugin and installer:** Patasnijak
 - **[BryanCisf](https://github.com/BryanCisf30):** Spanish translation, the menu fix (found and first solved), and the ideas for 1.7: freshness, moving fish between basket and cooler, and showing what's in the cooler. Thank you!
+- **[MYAOAYM](https://github.com/MYAOAYM):** Simplified Chinese translation, including the basket and cooler interface, Fish Book and Fish Orders.
 - **Pictures of the fish:** all 49 are cut out of photos taken in the game. The basket, the cooler, the book, the board, the map and the watch are made for this mod.
-- **Fonts:** Caveat and Kalam (SIL Open Font License), Special Elite (Apache License 2.0). The licences are in `Patasnijak_FishBasket\book_font-license.txt`.
+- **Fonts:** Caveat and Kalam (SIL Open Font License), Special Elite (Apache License 2.0). The licences are in `Patasnijak_FishBasket\book_font-license.txt`. The Simplified Chinese phone glyphs are rendered from Noto Sans SC (SIL Open Font License 1.1); its licence is in `Patasnijak_FishBasket\cn_glyphs\OFL.txt`.
 - **[VISE](https://github.com/letilav0/VISE)** by letilav0 and contributors. This mod wouldn't exist without it.
 
 ## License

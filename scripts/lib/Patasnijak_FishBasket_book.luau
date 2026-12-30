@@ -344,13 +344,30 @@ function Book.start(K: any): any
 local vise, call, log = K.vise, K.call, K.log
 local SPECIES: { any } = K.species
 local ui = vise.ui
+local ok_zh, ZH = pcall(require, "Patasnijak_FishBasket_phone_zh")
+if not ok_zh or type(ZH) ~= "table" then
+    ZH = nil
+end
+local ok_cn, CN = pcall(require, "Patasnijak_FishBasket_cn_ui")
+if not ok_cn or type(CN) ~= "table" then
+    CN = nil
+end
+local function zh_mode(): boolean
+    return K.lang() == "zh" and ZH ~= nil and CN ~= nil and CN.active()
+end
+local function art_lang(): string
+    return if K.lang() == "zh" then "en" else K.lang()
+end
 local game_buttons: { number } = {}
 for _, name in BLOCK_GAME do
     table.insert(game_buttons, vise.joaat("INPUT_" .. name))
 end
 
 local function say(id: string, ...: any): string
-    local text = STR[id][K.lang()] or STR[id].en
+    local lang = K.lang()
+    local text = if lang == "zh" and ZH ~= nil and ZH.book.strings[id] ~= nil
+        then ZH.book.strings[id]
+        else STR[id][lang] or STR[id].en
     return if select("#", ...) > 0 then string.format(text, ...) else text
 end
 
@@ -703,10 +720,13 @@ end
 local OX, OY, U = 0.0, 0.0, 1.0 -- its top left corner and the size of one unit, in pixels
 local INK, FADED, RED = { 0.23, 0.15, 0.09 }, { 0.36, 0.27, 0.19 }, { 0.66, 0.23, 0.14 }
 -- the four handwritings: line height and height above the baseline, for a size of 1
-local HAND = { file = PIC .. "book_hand.ttf", tall = 1.26, up = 0.96 }
-local NOTE = { file = PIC .. "book_note.ttf", tall = 1.594, up = 1.063 }
-local BOLD = { file = PIC .. "book_bold.ttf", tall = 1.594, up = 1.063 }
-local TYPE = { file = PIC .. "book_type.ttf", tall = 1.0, up = 0.703 }
+-- cn: how large a square Chinese glyph should be next to the compact Latin
+-- handwriting.  The raw overlay loads these scripts at tall * size; using
+-- that inflated size for full-height CJK squares made dense lists overlap.
+local HAND = { file = PIC .. "book_hand.ttf", tall = 1.26, up = 0.96, cn = 0.86 }
+local NOTE = { file = PIC .. "book_note.ttf", tall = 1.594, up = 1.063, cn = 0.64 }
+local BOLD = { file = PIC .. "book_bold.ttf", tall = 1.594, up = 1.063, cn = 0.68 }
+local TYPE = { file = PIC .. "book_type.ttf", tall = 1.0, up = 0.703, cn = 0.90 }
 
 local function image(file: string, x: number, y: number, w: number, h: number, r: number, g: number, b: number, a: number)
     ui.draw_image(PIC .. file .. ".png", OX + x * U, OY + y * U, w * U, h * U, r, g, b, a)
@@ -722,6 +742,9 @@ end
 local loaded: { [string]: { [number]: number } } = {}
 local function font_of(style: any, size: number): (number?, number)
     local px = rung(size * U * style.tall)
+    if zh_mode() then
+        return -1, px -- phone text is drawn by CN's Unicode sprite atlas
+    end
     local mine = loaded[style.file] or {}
     loaded[style.file] = mine
     -- (VISE looks for the file on the disk each time it is asked: with every text of a page that took 20 ms a picture)
@@ -748,9 +771,17 @@ local function font_of(style: any, size: number): (number?, number)
     return font, best or px
 end
 
+-- Pixels for our square glyphs in the phonetic-script metrics of this style.
+local function cn_px(style: any, px: number): number
+    return math.max(1, math.floor(px * (style.cn or 1) + 0.5))
+end
+
 -- (in units, not in pixels)
 local function width(s: string, size: number, style: any): number
-    local font = font_of(style, size)
+    local font, px = font_of(style, size)
+    if zh_mode() then
+        return CN.phone_measure(s, cn_px(style, px), if style == BOLD then 1 else 0) / U
+    end
     return if font then (ui.measure_text(s, font)) / U else 0
 end
 
@@ -763,6 +794,13 @@ local function text(x: number, y: number, s: string, size: number, style: any, i
     if align then
         x -= width(s, size, style) * (if align == 2 then 1 else align / 2)
     end
+    if zh_mode() then
+        local vp = cn_px(style, px)
+        -- Line anchor y is the bottom of the glyphs, as with the Latin face.
+        CN.phone_text(math.floor(OX + x * U + 0.5), math.floor(OY + y * U - vp * 0.92 + 0.5),
+            s, vp, ink[1], ink[2], ink[3], a, if style == BOLD then 1 else 0, 0)
+        return
+    end
     ui.draw_text(math.floor(OX + x * U + 0.5), math.floor(OY + y * U - px / style.tall * style.up + 0.5), s, ink[1], ink[2], ink[3], a, font)
 end
 
@@ -773,15 +811,60 @@ local function fit(s: string, size: number, style: any, wide: number): number
         return size
     end
     local _, px = font_of(style, size)
+    if zh_mode() then
+        return rung(cn_px(style, px) * wide / w / (style.cn or 1), true) / (U * style.tall)
+    end
     return rung(px * wide / w, true) / (U * style.tall) -- (down to the next step, so that it does fit)
 end
 
 -- Breaks a text into lines of this width; kept until the text or the size changes.
 local wrapped: { [string]: { string } } = {}
+-- The VISE Luau sandbox has no global utf8 library; decode byte ranges here.
+local function cn_decode_at(s: string, i: number): (number, number)
+    local b = string.byte(s, i) or 0
+    if b < 0x80 then
+        return b, i + 1
+    elseif b < 0xE0 then
+        local b2 = string.byte(s, i + 1) or 0
+        return bit32.bor(bit32.lshift(bit32.band(b, 0x1F), 6), bit32.band(b2, 0x3F)), i + 2
+    elseif b < 0xF0 then
+        local b2, b3 = string.byte(s, i + 1) or 0, string.byte(s, i + 2) or 0
+        return bit32.bor(bit32.lshift(bit32.band(b, 0x0F), 12), bit32.lshift(bit32.band(b2, 0x3F), 6),
+            bit32.band(b3, 0x3F)), i + 3
+    else
+        local b2, b3, b4 = string.byte(s, i + 1) or 0, string.byte(s, i + 2) or 0, string.byte(s, i + 3) or 0
+        return bit32.bor(bit32.lshift(bit32.band(b, 0x07), 18), bit32.lshift(bit32.band(b2, 0x3F), 12),
+            bit32.lshift(bit32.band(b3, 0x3F), 6), bit32.band(b4, 0x3F)), i + 4
+    end
+end
+
 local function lines(s: string, size: number, style: any, wide: number): { string }
     local id = string.format("%s|%d|%d|%.3f", s, size, wide, U)
     if wrapped[id] then
         return wrapped[id]
+    end
+    if zh_mode() then
+        local out, row = {}, ""
+        local at = 1
+        while at <= #s do
+            local code, nxt = cn_decode_at(s, at)
+            local ch = string.sub(s, at, nxt - 1)
+            at = nxt
+            if code == 10 then
+                table.insert(out, row)
+                row = ""
+            elseif row ~= "" and width(row .. ch, size, style) > wide then
+                table.insert(out, row)
+                row = if ch == " " then "" else ch
+            elseif row ~= "" or ch ~= " " then
+                row ..= ch
+            end
+        end
+        if row ~= "" or #out == 0 then
+            table.insert(out, row)
+        end
+        wrapped[id] = out
+        return out
     end
     if width("Fish", size, style) <= 0 then
         return {} -- the font isn't there yet
@@ -885,13 +968,17 @@ local function where(n: Note): string?
         end
     end
     if best_d < 700 then
-        return best
+        return if K.lang() == "zh" and ZH ~= nil then ZH.book.places[best] or best else best
     end
-    local far = if K.unit() == "lb" then string.format("%.1f mi", best_d / 1609) else string.format("%.1f km", best_d / 1000)
-    if K.lang() ~= "en" then
+    local zh = K.lang() == "zh"
+    local far = if zh then
+        if K.unit() == "lb" then string.format("%.1f 英里", best_d / 1609) else string.format("%.1f 公里", best_d / 1000)
+    elseif K.unit() == "lb" then string.format("%.1f mi", best_d / 1609) else string.format("%.1f km", best_d / 1000)
+    if K.lang() == "de" or K.lang() == "es" then
         far = (string.gsub(far, "%.", ","))
     end
-    return say("from", far, best)
+    local place = if zh and ZH ~= nil then ZH.book.places[best] or best else best
+    return say("from", far, place)
 end
 
 local PHOTO_X, PHOTO_Y = 92, 124 -- the photo on the left page
@@ -985,9 +1072,10 @@ local function draw_book()
     local rest = (1 - t) * (1 - t) * (1 - t)
     draw_photo(s.key, n ~= nil, came_from * rest * 90 + nudge * math.sin(math.clamp((clock - nudge_at) / 0.2, 0, 1) * math.pi) * 14,
         1 - rest * 0.8, caption)
-    image(string.format("book_stamp_%s_%d", K.lang(), s.rarity), 438, 118, 300, 120, 1, 1, 1, 1)
+    image(string.format("book_stamp_%s_%d", art_lang(), s.rarity), 438, 118, 300, 120, 1, 1, 1, 1)
 
-    local facts = FACT[s.key][K.lang()] or FACT[s.key].en
+    local facts = if zh_mode() and ZH.book.facts[s.key] ~= nil then ZH.book.facts[s.key]
+        else FACT[s.key][K.lang()] or FACT[s.key].en
     local name = if n then K.name(s) else "?"
     text(124, 626, name, fit(name, 78, HAND, 566), HAND, INK, 1)
     text(126, 668, facts[1], fit(facts[1], 21, TYPE, 560), TYPE, FADED, 1)

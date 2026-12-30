@@ -1,7 +1,7 @@
 {
   "id": "fish-basket",
   "name": "Fish Basket",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "files": [
     {
       "source": "Patasnijak_FishBasket_text.luau",
@@ -63,7 +63,7 @@
       "old_names": []
     },
     {
-      "source": "Patasnijak_FishBasket_ps.png",
+      "source": "PlayStation-buttons/Patasnijak_FishBasket_ps.png",
       "folder": "scripts",
       "name": "Patasnijak_FishBasket_ps.png",
       "old_names": [],
@@ -83,7 +83,7 @@
       }
     },
     {
-      "source": "Patasnijak_FishBasket_ps.luau",
+      "source": "PlayStation-buttons/Patasnijak_FishBasket_ps.luau",
       "folder": "scripts/lib",
       "name": "Patasnijak_FishBasket_ps.luau",
       "old_names": [],

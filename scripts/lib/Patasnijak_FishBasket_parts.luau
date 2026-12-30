@@ -13,7 +13,7 @@ type Species = any
 local Parts = {}
 
 -- must be the version of the script: a file left over from an older version is noticed
-Parts.version = "1.8.0"
+Parts.version = "1.8.1"
 
 function Parts.draw(K: any): any
     local GLOW_DARK = K.GLOW_DARK

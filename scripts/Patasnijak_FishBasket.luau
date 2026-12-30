@@ -1,5 +1,5 @@
 --!strict
--- Fish Basket (Fischkorb) 1.8.0 by Patasnijak - a Luau mod for VISE 0.7.1+, GTA VI 1.0.2.1
+-- Fish Basket (Fischkorb) 1.8.1 by Patasnijak - a Luau mod for VISE 0.7.1+, GTA VI 1.0.2.1
 -- Keep the fish you catch, grill and eat them, or sell them at fish buyers.
 --
 -- How it all works: see README.md.
@@ -32,7 +32,7 @@
 -- Patasnijak_FishBasket_orders.luau in there.
 
 local GameUI = require("game_ui")
-local VERSION = "1.8.0"
+local VERSION = "1.8.1"
 
 -- Every text, two big parts of the script, the fish book and the orders are in their own files (scripts/lib). Without
 -- them, or with one from another version, the mod says so in the game instead of just not working.
@@ -1297,8 +1297,8 @@ local function line_message(text: string, ms: number)
     end
 end
 
-FRESH.line = function(text: string)
-    line_message(fit(text), math.max(4000, #text * 65))
+FRESH.line = function(text: string, ms: number?)
+    line_message(fit(text), ms or math.max(4000, #text * 65))
 end
 
 local function clear_line_message()
@@ -2329,6 +2329,16 @@ local function heading_deg(h: string): number
 end
 
 -- Our "carry cooler": the game's scenario puts its box into his hands (see update_carry).
+-- He already carries something of the game (a saddlebag): it is not ours, and must never be taken for the carton
+local function carries_other(ped: string): boolean
+    if box_in_hands(ped) == nil then
+        return false
+    end
+    FRESH.say = { tr("cooler_carry_other"), clock + 0.3, 6500 } -- (once the menu is closed)
+    log("cooler: he carries something else, not taken")
+    return true
+end
+
 local function start_taking(c: CoolerBox, ped: string, from: string)
     drop_prompt(c)
     clear_shown(c)
@@ -2342,6 +2352,9 @@ pick_up_cooler = function()
     carry_quiet.until_t = clock + 1.0
     local c, ped = cooler, player()
     if c == nil or ped == nil or c.box == nil or c.mode ~= "ground" or hands_full(ped) or cannot_carry(ped) then
+        return
+    end
+    if carries_other(ped) then
         return
     end
     start_taking(c, ped, "ground")
@@ -2469,6 +2482,9 @@ local function take_out_of_car()
     carry_quiet.until_t = clock + 1.0
     local c, ped = cooler, player()
     if c == nil or ped == nil or c.mode ~= "car" or c.box == nil or hands_full(ped) then
+        return
+    end
+    if carries_other(ped) then
         return
     end
     start_taking(c, ped, "car")
@@ -3215,7 +3231,20 @@ local function update_cooler(ped: string, dt: number)
     -- is out or he holds a catch)
     local near = d2 < 2.5 * 2.5 and catch == nil and not FRESH.casting(ped)
     local live = c.prompt ~= nil and c.prompt:exists()
+    local was = FRESH.button -- where the cooler and he were when the button was made
+    if near and live and was and not GameUI.is_menu_open() then
+        -- the game can stop showing a button that still exists: a new one then
+        local moved = dist2(c.x, c.y, c.z, was.x, was.y, was.z) > 0.12 ^ 2
+        if moved or (clock - was.t > 3 and dist2(px, py, pz, was.px, was.py, was.pz) > 0.9 ^ 2) then
+            if moved then
+                log(string.format("cooler: button made anew, the cooler moved %.2f m", math.sqrt(dist2(c.x, c.y, c.z, was.x, was.y, was.z))))
+            end
+            pcall(c.prompt.remove, c.prompt)
+            c.prompt, live = nil, false
+        end
+    end
     if near and not live and clock >= carry_quiet.until_t then
+        FRESH.button = { x = c.x, y = c.y, z = c.z, px = px, py = py, pz = pz, t = clock }
         if COOLER_CARRY then
             c.prompt = GameUI.prompt_at(c.x, c.y, c.z + 0.6, tr("cooler_prompt_menu"), open_cooler_menu)
         else
@@ -5823,7 +5852,7 @@ FRESH.tick = function(dt: number)
     if say and clock >= say[2] and catch == nil and not GameUI.is_menu_open() and not menu_waiting() and not busy()
         and vise.perf.now_ms() - bar.on > 1500 then -- (not while a fish pulls at the line)
         FRESH.say = nil
-        FRESH.line(say[1])
+        FRESH.line(say[1], say[3])
     end
 end
 
@@ -6033,6 +6062,7 @@ if PHONE.book or PHONE.orders then
         end,
         later = function(text: string) FRESH.say = { text, clock + 3 } end,
         pad = function() return TEXT.pad(vise.input) end,
+        buttons = TURN_BUTTON,
         menu = function() return GameUI.is_menu_open() or FRESH.shown ~= nil end,
         vise = vise, call = call, log = log, species = SPECIES, name = species_name, rarity = rarity_name, kg = kg,
         lang = function() return current_lang end,

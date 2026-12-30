@@ -14,7 +14,7 @@ type Order = {
 local Orders: any = {}
 
 -- must be the version of the script: a file left over from an older version is noticed
-Orders.version = "1.8.0"
+Orders.version = "1.8.1"
 
 local SET = {
     taken = 3,          -- so many at once

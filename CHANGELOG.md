@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.1 – 2026-12-30
+
+- **Fixed:** your stash bag could disappear when you took the cooler while carrying it. Jason now asks you to put the bag down first (reported by nfcintra)
+- **Fixed:** standing right at the cooler, its button could stay away until you walked off and came back
+- **Fixed:** PlayStation buttons with an Xbox controller. Who copied every file of the download by hand also copied the two files meant for PlayStation prompts. They are now in a folder of their own, `PlayStation-buttons` (reported by jermaineho)
+- `TURN_BUTTON = "A"` or `"X"` now also counts for the app on the phone, not only at the grill and for the harpoon
+- README: what to do when a message at the edge of the screen is cut off
+
 ## 1.8.0 – 2026-12-29
 
 **New**

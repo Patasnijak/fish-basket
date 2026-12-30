@@ -10,7 +10,7 @@ type Note = { n: number, best: number, trophy: boolean, hour: number?, how: stri
 local Book: any = {}
 
 -- must be the version of the script: a file left over from an older version is noticed
-Book.version = "1.8.0"
+Book.version = "1.8.1"
 
 local STR: { [string]: { [string]: string } } = {
     app = { en = "Fish Book", de = "Fischbuch", es = "Libro de peces" },
@@ -805,6 +805,9 @@ local ps = pcall(require, "Patasnijak_FishBasket_ps") -- (there = PlayStation pr
 local function pad_kind(): string
     if not K.pad() then
         return "keys"
+    end
+    if K.buttons == "A" or K.buttons == "X" then
+        return if K.buttons == "A" then "xbox" else "ps" -- (TURN_BUTTON in Patasnijak_FishBasket.luau)
     end
     return if ps or vise.input.pad_type() ~= "xbox" then "ps" else "xbox"
 end

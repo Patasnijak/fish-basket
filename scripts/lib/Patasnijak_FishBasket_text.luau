@@ -6,7 +6,7 @@
 local Text = {}
 
 -- must be the version of the script: a file left over from an older version is noticed
-Text.version = "1.8.0"
+Text.version = "1.8.1"
 
 -- What the game calls its language: the joaat hash of a code (German: joaat("de") = 1691048154,
 -- seen in game) or the small numbers of GTA V. Everything else gets English.
@@ -247,6 +247,7 @@ Text.strings = {
     row_cooler_put_fish = { en = "Fish into the cooler", de = "Fische in die Kühlbox", es = "Pasar peces a la nevera" },
     row_cooler_away = { en = "Put the cooler away", de = "Kühlbox wegräumen", es = "Guardar la nevera" },
     row_cooler_new = { en = "Set up the cooler", de = "Kühlbox aufstellen", es = "Colocar la nevera" },
+    cooler_carry_other = { en = "You can't take the cooler with a bag. Put the bag down first.", de = "Mit einer Tasche kannst du die Kühlbox nicht nehmen. Leg zuerst die Tasche ab.", es = "No puedes coger la nevera con una bolsa. Deja primero la bolsa en el suelo." },
     cooler_on_foot = { en = "Cooler: stand up or get out to use it.", de = "Kühlbox: Steh auf oder steig aus, um sie zu benutzen.", es = "Nevera: levántate o baja del vehículo para usarla." },
     row_cooler_inside = { en = "Cooler: only outside", de = "Kühlbox: nur draussen", es = "Nevera: solo fuera" },
     row_cooler_waits = { en = "Cooler: comes once you are outside on land", de = "Kühlbox: kommt draussen an Land", es = "Nevera: vendrá al salir a tierra" },

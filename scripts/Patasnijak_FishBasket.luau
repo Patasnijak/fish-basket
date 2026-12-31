@@ -1,5 +1,5 @@
 --!strict
--- Fish Basket (Fischkorb) 1.8.1 by Patasnijak - a Luau mod for VISE 0.7.1+, GTA VI 1.0.2.1
+-- Fish Basket (Fischkorb) 1.9.0 by Patasnijak - a Luau mod for VISE 0.7.1+, GTA VI 1.0.2.1
 -- Keep the fish you catch, grill and eat them, or sell them at fish buyers.
 --
 -- How it all works: see README.md.
@@ -32,7 +32,7 @@
 -- Patasnijak_FishBasket_orders.luau in there.
 
 local GameUI = require("game_ui")
-local VERSION = "1.8.1"
+local VERSION = "1.9.0"
 
 -- Every text, two big parts of the script, the fish book and the orders are in their own files (scripts/lib). Without
 -- them, or with one from another version, the mod says so in the game instead of just not working.
@@ -75,7 +75,9 @@ end
 -- SETTINGS
 -- ============================================================================
 
-local LANGUAGE = "auto"         -- "auto" = like the game, "en" = English, "de" = Deutsch, "es" = Español
+local LANGUAGE = "auto"         -- "auto" = like the game, "en" = English, "de" = Deutsch, "es" = Español, "zh" = 简体中文, "zht" = 繁體中文
+-- The keys on the keyboard: easier to change in the app on the phone (Settings). What is chosen there counts more
+-- than what stands here, and an update doesn't reset it.
 local KEY_KEEP = "B" -- K is already the camera in vise-mnk
 -- (VODKA uses F5 to F11 itself, so this mod stays away from the F keys)
 local KEY_BASKET = "PAGEDOWN"
@@ -97,7 +99,7 @@ local GRILL_LOOK = {
     brown = 1.0, -- how brown the fish gets, 0.5 = a hint, 1.5 = well done
 }
 -- While the fish are on the grill: turn them over (Cross alone)
-local TURN_KEYS = { pad = "CROSS", key = "E" }
+local TURN_KEYS = { pad = "CROSS", key = "E", keep = KEY_KEEP, basket = KEY_BASKET, eat = KEY_EAT }
 -- The button shown for it: "auto" = by your controller, "X" = PlayStation, "A" = Xbox.
 -- VODKA reports every controller as an Xbox one: with PlayStation button prompts set there,
 -- the installer adds Patasnijak_FishBasket_ps.png to the scripts folder, and X is shown.
@@ -109,7 +111,8 @@ local TURN_BUTTON = "auto"
 local SPEAR = {
     auto = false,  -- true = without a button, after "wait" seconds
     rope = 12.0,   -- length of the rope in metres (0 = never a rope, and no question)
-    ask = true,    -- each time the diving gear goes on: Cross = with rope, Circle = without (false = always with)
+    ask = true,    -- each time you get a harpoon: Cross = with rope, Circle = without (false = always with).
+                   -- What you choose on the equipment page of the app counts more than this.
     ask_keys = { yes = "Y", no = "N" }, -- the same on the keyboard (E and Q do something else on deck)
     shot = 25.0,   -- a hit this far away still counts (the rope then pulls the fish closer)
     loose = { pad = "CIRCLE", key = "Q" }, -- let the fish go
@@ -124,7 +127,7 @@ local SPEAR = {
     gun = 0x9C7767FE, -- Arras Bullhead
     -- (no settings from here on: the mod fills these in)
     lines = {} :: { any }, lines_at = -1.0, second = nil :: any, to_screen = nil :: any, hidden = nil :: any, on_boat = nil :: any, below = nil :: any,
-    no_rope = false, gear = nil :: any, asked = nil :: number?, ask_for = 8, ask_left = 0.0, ask_end = -9.0, gear_at = 0.0, choose = nil :: any,
+    no_rope = false, gear = nil :: any, asked = nil :: number?, ask_for = 8, ask_left = 0.0, ask_end = -9.0, quiet = -9.0, loaded = false, mode = "ask", gear_at = 0.0, choose = nil :: any,
     deck_told = nil :: any, hit_point = nil :: any, found_one = nil :: any, not_lost = nil :: any, shot_line = nil :: any, hit_entity = nil :: any, marks = {} :: { any }, marks_at = -1.0, tick_ms = 0.0, stopped = nil :: any, drawn = false, is_boat = nil :: any, indoors = nil :: any, boat_of = nil :: any, deck = nil :: any, into_boat = nil :: any, decks = {} :: { [string]: any }, -- (set by the mod)
 }
 local BASKET_SIZE = 6           -- how many fish fit in the basket (Jason has it on him; first stop for every catch)
@@ -253,7 +256,7 @@ local GLOW_HIDE_FLAGS = 1 + 2 + 8
 
 -- The guarded buyer (Palmer Fisheries), where they shoot at you
 -- The apps on Jason's phone: the fish book, and the orders of the fish buyers
-local PHONE = { book = true, orders = true,
+local PHONE = { book = true, orders = true, equipment = true, -- equipment = take the rod or the harpoon from there
     navi = true } -- with an accepted order the car's navigation shows the way (it never replaces a destination of your own)
 
 local GUARDED = {
@@ -339,7 +342,15 @@ local SPECIES: { Species } = TEXT.species -- (in scripts/lib/Patasnijak_FishBask
 
 -- What the mod uses right now. With "auto" these follow the game's settings
 -- (read every few seconds, see refresh_game_settings); until then English / lb.
-local current_lang = if LANGUAGE == "de" or LANGUAGE == "es" then LANGUAGE else "en"
+local current_lang = if LANGUAGE == "de" or LANGUAGE == "es" or (TEXT.cjk and TEXT.cn[LANGUAGE]) then LANGUAGE else "en"
+if TEXT.cjk then -- (Chinese: the game's own boxes have no letters for it)
+    TEXT.cjk.use(current_lang)
+    TEXT.cjk.game = LANGUAGE == "auto"
+    GameUI = TEXT.cjk.install(GameUI, vise)
+    pcall(vise.ui.on_hud, function()
+        TEXT.cjk.draw(vise.ui, TEXT.stopped ~= nil and TEXT.stopped())
+    end)
+end
 local current_unit = if WEIGHT_UNIT == "kg" then "kg" else "lb"
 
 local function tr(key: string, ...: any): string
@@ -348,19 +359,29 @@ local function tr(key: string, ...: any): string
         return key
     end
     local text = entry[current_lang] or entry.en
+    if string.find(text, "L1 ", 1, true) and TEXT.xbox(vise.input) then
+        text = string.gsub(text, "L1 ", "LB ")
+    end
     if select("#", ...) == 0 then
         return text
+    end
+    if TEXT.cjk and TEXT.cjk.on and entry[current_lang] then -- (names of places have their own translation)
+        local args = { ... }
+        for i, v in args do
+            args[i] = TEXT.cjk.place[v] or v
+        end
+        return string.format(text, table.unpack(args))
     end
     return string.format(text, ...)
 end
 
 local function species_name(s: Species): string
-    return if current_lang == "de" then s.name elseif current_lang == "es" then TEXT.fish_es[s.key] or s.en else s.en
+    return if TEXT.cjk and TEXT.cjk.on then TEXT.cn[current_lang].fish[s.key] or s.en elseif current_lang == "de" then s.name elseif current_lang == "es" then TEXT.fish_es[s.key] or s.en else s.en
 end
 
 local function rarity_name(r: number): string
     local entry = RARITY[r]
-    return if current_lang == "de" then entry.name elseif current_lang == "es" then TEXT.rarity_es[r] else entry.en
+    return if TEXT.cjk and TEXT.cjk.on then TEXT.cn[current_lang].rarity[r] elseif current_lang == "de" then entry.name elseif current_lang == "es" then TEXT.rarity_es[r] else entry.en
 end
 
 local SAVE_NAME = "Fischkorb"
@@ -385,6 +406,7 @@ local earned = 0
 SPEAR.stopped = function(): boolean
     return vise.perf.now_ms() - SPEAR.tick_ms > 250
 end
+TEXT.stopped = SPEAR.stopped
 
 local function log(msg: string)
     vise.log("fish_basket: " .. msg)
@@ -426,6 +448,9 @@ end
 
 -- Closes a hint box early (type 7 = hint box).
 local function close_hint(id: number)
+    if TEXT.cjk and TEXT.cjk.close(id) then
+        return
+    end
     pcall(vise.native.call, "HUD::_CLEAR_MESSAGE_REQUEST", "i32,i32->", 7, id)
 end
 
@@ -456,7 +481,10 @@ do
 -- the row above it ran. This one also reads the controller and the keyboard themselves, and
 -- keeps putting the game's highlight on the counted row, so what you see is what you get.
 -- (Found and first solved by BryanCisf.)
-local List = require("list_menu_helpers")
+local List: any = require("list_menu_helpers")
+if TEXT.cjk then
+    List = TEXT.cjk.list(List)
+end
 local MENU_CONTROLS, MENU_PAD, MENU_KEYS = {}, { "DPAD_UP", "DPAD_DOWN", "A", "B" }, { "UP", "DOWN", "RETURN", "BACK" }
 for i, name in { "UP", "DOWN", "ACCEPT", "CANCEL" } do
     MENU_CONTROLS[i] = vise.joaat("INPUT_GAME_MENU_" .. name)
@@ -485,6 +513,9 @@ local function read_menu_buttons(): { boolean }
 end
 
 local function open_own_list(opts: AskOpts): (boolean, string?)
+    if TEXT.cjk then
+        TEXT.cjk.head = opts
+    end
     local ok, err = List.open(opts.options)
     if not ok then
         return false, err
@@ -500,6 +531,9 @@ end
 
 update_menu = function(dt: number)
     list_t += dt
+    if TEXT.cjk then
+        TEXT.cjk.tick(dt)
+    end
     local opts = open_list
     if opts == nil or not List.is_open() then
         open_list = nil
@@ -515,6 +549,9 @@ update_menu = function(dt: number)
     if step ~= 0 then
         list_row = (list_row - 1 + step) % #opts.options + 1 -- the game wraps too
         list_quiet = 15
+        if TEXT.cjk then
+            TEXT.cjk.row = list_row
+        end
     end
     if pressed(4) or (pressed(3) and List.is_enabled(list_row)) then
         close_menu()
@@ -536,6 +573,9 @@ update_menu = function(dt: number)
     -- never while a direction is held: the game would move it twice
     if down[1] or down[2] then
         list_quiet = math.max(list_quiet, 5)
+        return
+    end
+    if TEXT.cjk and List.ours() then
         return
     end
     list_quiet -= 1
@@ -683,11 +723,12 @@ local function kg(grams: number): string
         end
         return tr("lb_oz", pounds, rest)
     end
-    local text = if grams >= 10000
-        then string.format("%.0f", grams / 1000)
-        elseif grams >= 1000 then string.format("%.1f", grams / 1000)
-        else string.format("%.2f", grams / 1000)
-    if current_lang ~= "en" then
+    -- two digits like on the game's catch screen, cut off as well: 1058 g = 1.05 kg
+    local text = string.format("%.2f", math.max(math.floor(grams / 10 + 1e-6), 1) / 100)
+    if grams >= 10000 then -- (25 kg instead of 25.00 kg)
+        text = string.gsub(string.gsub(text, "0+$", ""), "%.$", "")
+    end
+    if current_lang == "de" or current_lang == "es" then
         text = (string.gsub(text, "%.", ","))
     end
     return text .. " kg"
@@ -766,7 +807,7 @@ local save_checked = false
 
 -- The fish book: how often each fish was caught, the heaviest, and the last one (where, when, how).
 -- What it looks like is in scripts/lib/Patasnijak_FishBasket_book.luau.
-local BOOK = { notes = {} :: { [string]: any }, app = nil :: any, late = nil :: any, look = nil :: number?, look_key = nil :: string?,
+local BOOK = { notes = {} :: { [string]: any }, app = nil :: any, keys = nil :: any, late = nil :: any, look = nil :: number?, look_key = nil :: string?,
     buyers = nil :: any, caught = nil :: any, deliver = nil :: any,
     staff = nil :: any, navi = nil :: any, navi_id = nil :: string?, navi_at = nil :: any, navi_wait = 0.0, riding = false, way = nil :: any, way_map = nil :: any, navi_own = nil :: string?, places = {} :: { [string]: any } }
 
@@ -1014,6 +1055,7 @@ local function sync_save()
                 decode(nil) -- loaded save without a basket
             end
             save_checked = true
+            SPEAR.loaded = true
             log(string.format("basket loaded: %d fish%s", #basket,
                 if cooler then string.format(", cooler with %d fish", #(cooler :: CoolerBox).fish) else ""))
         end
@@ -1090,6 +1132,10 @@ local function fish_near(ped: string): (string?, Species?)
     end
     if not holds_rod(ped) then
         return nil, nil
+    end
+    local okm, mission = call("VISE::_IS_MISSION_ACTIVE", "->b")
+    if okm and mission == true then
+        return nil, nil -- (the fish in the mission's own cooler is no catch)
     end
     local px, py, pz = coords(ped)
     if px == nil then
@@ -1289,7 +1335,7 @@ local line: Line? = nil
 local line_sub: number? = nil
 
 local function line_message(text: string, ms: number)
-    local ok, h = pcall(vise.subtitle.show, text, ms)
+    local ok, h = pcall(if TEXT.cjk and TEXT.cjk.ready() then TEXT.cjk.subtitle else vise.subtitle.show, text, ms)
     if ok and type(h) == "number" and h ~= 0 then
         line_sub = h
     else
@@ -1303,7 +1349,7 @@ end
 
 local function clear_line_message()
     if line_sub ~= nil then
-        pcall(vise.subtitle.clear, line_sub)
+        pcall(if TEXT.cjk and line_sub > 910000000 then TEXT.cjk.clear_subtitle else vise.subtitle.clear, line_sub)
         line_sub = nil
     end
 end
@@ -1402,7 +1448,7 @@ pcall(vise.ui.on_hud, function()
     for i = 1, 2 do -- a shadow, then the text
         local o, c = if i == 1 then 1.5 else 0, if i == 1 then 0 else 1
         if vise.ui.draw_text_px then
-            vise.ui.draw_text_px(w / 2 + o, ty + o, bar.text, px, c, c, c, bar.a, 1, 1)
+            TEXT.px(vise.ui, w / 2 + o, ty + o, bar.text, px, c, c, c, bar.a, 1, 1)
         else -- before VISE 0.9.5: one size only
             vise.ui.draw_text(x + o, ty + o, bar.text, c, c, c, bar.a)
         end
@@ -1550,7 +1596,6 @@ local Draw = PARTS.draw(setmetatable({
     LURE_GLOW = LURE_GLOW,
     SPEAR = SPEAR,
     TEXT = TEXT,
-    TURN_BUTTON = TURN_BUTTON,
     TURN_KEYS = TURN_KEYS,
     call = call,
     coords = coords,
@@ -2709,7 +2754,7 @@ update_carry = function(c: CoolerBox, ped: string, dt: number)
                 drop_prompt(c)
             end
             if reach and near_car == nil then
-                line_message(tr("trunk_load_line"), 3000)
+                line_message(tr("trunk_load_line", TEXT.key_label(TRUNK_KEYS.key, current_lang)), 3000)
             end
             near_car = if reach then v else nil
         end
@@ -2883,7 +2928,7 @@ update_carry = function(c: CoolerBox, ped: string, dt: number)
         drop_prompt(c)
     end
     if reach and not unload_reach then
-        line_message(tr("trunk_unload_line"), 3000)
+        line_message(tr("trunk_unload_line", TEXT.key_label(TRUNK_KEYS.key, current_lang)), 3000)
     end
     unload_reach = reach
 end
@@ -3339,12 +3384,12 @@ local function start_catch(entity: string, species: Species)
     end)
     end
     if prompt == nil and not SPEAR.drawn then
-        log("no prompt: " .. tostring(err) .. " (key " .. KEY_KEEP .. " still works)")
+        log("no prompt: " .. tostring(err) .. " (key " .. TURN_KEYS.keep .. " still works)")
     end
     catch = { entity = entity, species = species, prompt = prompt, age = 0, gone = 0 }
     local how = if TEXT.pad(vise.input)
         then tr("how_keep_pad")
-        else tr("how_keep_key", KEY_KEEP)
+        else tr("how_keep_key", TEXT.key_label(TURN_KEYS.keep, current_lang))
     if SPEAR.drawn then
         return -- the button at the fish says it all
     end
@@ -3405,7 +3450,7 @@ local function update_catch(ped: string, dt: number)
     end
     local pressed = offer
         and (vise.input.pad_just_pressed(TURN_KEYS.pad) or vise.input.just_pressed(TURN_KEYS.key))
-    if pressed or vise.input.just_pressed(KEY_KEEP) or pad_combo(PAD_BASKET) then
+    if pressed or vise.input.just_pressed(TURN_KEYS.keep) or pad_combo(PAD_BASKET) then
         if COOLER then
             into_cooler(ped)
         else
@@ -3447,7 +3492,6 @@ local spear = PARTS.spear(setmetatable({
     COOLER_SIZE = COOLER_SIZE,
     FRESH = FRESH,
     GameUI = GameUI,
-    KEY_KEEP = KEY_KEEP,
     SPEAR = SPEAR,
     TURN_KEYS = TURN_KEYS,
     by_model = by_model,
@@ -5062,10 +5106,14 @@ basket_menu = function(): boolean
             end
         end
     end
-    if SPEAR.ask and SPEAR.rope > 0 and SPEAR.gear == true then
+    if SPEAR.rope > 0 and SPEAR.gear == true then
         row(if SPEAR.no_rope then "row_rope_on" else "row_rope_off", function()
             SPEAR.no_rope = not SPEAR.no_rope
             SPEAR.asked = nil
+            if SPEAR.mode ~= "ask" then
+                SPEAR.mode = if SPEAR.no_rope then "without" else "with"
+                vise.storage.set("fish_basket_rope", SPEAR.mode)
+            end
             save()
             log("harpoon: " .. (if SPEAR.no_rope then "without" else "with") .. " rope (menu)")
         end)
@@ -5772,6 +5820,16 @@ local function relabel_spots()
 end
 
 local function refresh_game_settings()
+    if TEXT.cjk and TEXT.cn[LANGUAGE] and last_lang_id == nil then
+        -- set by hand: what the game writes itself stays English only if it surely speaks another language
+        local ok, id = call("LOCALIZATION::GET_CURRENT_LANGUAGE", "->i32")
+        if ok and type(id) == "number" then
+            last_lang_id = id
+            TEXT.cjk.game = not TEXT.not_chinese(id)
+            log(string.format("game language id %d, names on its map: %s", id, if TEXT.cjk.game then "Chinese" else "English"))
+            relabel_spots()
+        end
+    end
     if LANGUAGE == "auto" then
         local ok, id = call("LOCALIZATION::GET_CURRENT_LANGUAGE", "->i32")
         if ok and type(id) == "number" then
@@ -5780,8 +5838,14 @@ local function refresh_game_settings()
                 log(string.format("game language id %d", id))
             end
             local lang = TEXT.languages[bit32.band(id, 0xFFFFFFFF)] or "en"
+            if TEXT.cjk and TEXT.cn[lang] and not TEXT.cjk.seen() then
+                lang = "en"
+            end
             if lang ~= current_lang then
-                current_lang = lang
+                current_lang, TEXT.lang = lang, lang
+                if TEXT.cjk then
+                    TEXT.cjk.use(lang)
+                end
                 relabel_spots()
             end
         end
@@ -6015,8 +6079,162 @@ BOOK.navi = function(ped: string, dt: number)
     end
 end
 
-if PHONE.book or PHONE.orders then
+-- The keys that can be chosen on the settings page: where each one is kept, and what it was in this file
+BOOK.keys = {
+    order = { "basket", "eat", "keep", "act", "cooler", "loose", "trunk" },
+    at = {
+        basket = { TURN_KEYS, "basket" }, eat = { TURN_KEYS, "eat" }, keep = { TURN_KEYS, "keep" }, act = { TURN_KEYS, "key" },
+        cooler = { FRESH.keys, "key" }, loose = { SPEAR.loose, "key" }, trunk = { TRUNK_KEYS, "key" },
+    } :: { [string]: { any } },
+    first = {} :: { [string]: string },
+}
+TEXT.lang = current_lang
+TEXT.symbols_file = TURN_BUTTON
+BOOK.keys.symbols = function(other: boolean?): string -- "X" (PlayStation) or "A" (Xbox); true = the other one from now on
+    local now = if TEXT.xbox(vise.input) then "A" else "X" -- (nothing chosen yet: what fits the runner and the controller)
+    if other then
+        now = if now == "A" then "X" else "A"
+        -- the same as in the runner: nothing of his own any more, it follows the runner
+        TEXT.symbols = if TEXT.runner == now then nil else now
+        vise.storage.set("fish_basket_symbols", TEXT.symbols or "auto")
+        vise.storage.set("fish_basket_symbols_runner", TEXT.runner or "")
+        log("button symbols: " .. now)
+    end
+    return now
+end
+-- What the runner has set (from the plugin, every few seconds). His own choice counts until he changes the runner.
+vise.events.on("fish_scale:prompts", function(payload: any)
+    local says = if type(payload) == "table" and type(payload.value) == "string" then TEXT.runner_says[payload.value] else nil
+    if says == nil or says == TEXT.runner then
+        return
+    end
+    TEXT.runner = says
+    local seen = vise.storage.get("fish_basket_symbols_runner")
+    if TEXT.symbols then
+        if TEXT.symbols == says or (type(seen) == "string" and seen ~= "" and seen ~= says) then
+            TEXT.symbols = nil
+            vise.storage.set("fish_basket_symbols", "auto")
+        end
+        vise.storage.set("fish_basket_symbols_runner", says)
+    end
+    log("button prompts of the runner: " .. payload.value .. (if TEXT.symbols then ", his own choice counts: " .. TEXT.symbols else ""))
+end)
+BOOK.keys.get = function(id: string): string
+    local w = BOOK.keys.at[id]
+    return w[1][w[2]]
+end
+BOOK.keys.keep_all = function()
+    local own: { [string]: string } = {}
+    table.clear(TEXT.own_keys)
+    for _, id in BOOK.keys.order do
+        local key = BOOK.keys.get(id)
+        table.insert(TEXT.own_keys, key)
+        if key ~= BOOK.keys.first[id] then
+            own[id] = key
+        end
+    end
+    vise.storage.set("fish_basket_keys", own)
+end
+-- One that is used already changes places with it. nil = the one from this file again. Returns what else has changed.
+BOOK.keys.set = function(id: string, key: string?): string?
+    local w, old = BOOK.keys.at[id], BOOK.keys.get(id)
+    local new, other = key or BOOK.keys.first[id], nil :: string?
+    for _, o in BOOK.keys.order do
+        if o ~= id and new ~= old and BOOK.keys.get(o) == new then
+            other = o
+            local v = BOOK.keys.at[o]
+            v[1][v[2]] = old
+        end
+    end
+    w[1][w[2]] = new
+    BOOK.keys.keep_all()
+    log(string.format("key: %s = %s%s", id, new, if other then ", " .. other .. " = " .. old else ""))
+    return other
+end
+BOOK.keys.reset = function() -- every one as in this file
+    for _, id in BOOK.keys.order do
+        local w = BOOK.keys.at[id]
+        w[1][w[2]] = BOOK.keys.first[id]
+    end
+    BOOK.keys.keep_all()
+    log("keys: all back to default")
+end
+BOOK.keys.label = function(key: string): string
+    return TEXT.key_label(key, current_lang)
+end
+BOOK.keys.pressed = function(): string? -- a key that can be chosen, just pressed
+    for _, key in TEXT.can_be_key do
+        if vise.input.just_pressed(key) then
+            return key
+        end
+    end
+    return nil
+end
+BOOK.keys.refused = function(): string? -- one that the game needs itself, just pressed
+    for _, key in TEXT.game_needs do
+        if vise.input.just_pressed(key) then
+            return key
+        end
+    end
+    return nil
+end
+BOOK.keys.shared = function(id: string): boolean -- does the game use it too?
+    local key = BOOK.keys.get(id)
+    return key ~= BOOK.keys.first[id] and table.find(TEXT.game_uses, key) ~= nil
+end
+;(function() -- (a function: Luau allows 200 locals side by side)
+    local symbols = vise.storage.get("fish_basket_symbols")
+    if symbols == "X" or symbols == "A" then
+        TEXT.symbols = symbols
+    end
+    local own: any = vise.storage.get("fish_basket_keys")
+    local n = 0
+    for _, id in BOOK.keys.order do
+        BOOK.keys.first[id] = BOOK.keys.get(id)
+        local key = if type(own) == "table" then own[id] else nil
+        if type(key) == "string" and table.find(TEXT.can_be_key, key) then
+            local w = BOOK.keys.at[id]
+            w[1][w[2]] = key
+            n += 1
+        end
+    end
+    local seen: { [string]: boolean } = {}
+    for _, id in BOOK.keys.order do -- (one that isn't allowed any more is the first one again: two could be the same)
+        if seen[BOOK.keys.get(id)] then
+            n = 0
+        end
+        seen[BOOK.keys.get(id)] = true
+    end
+    for _, id in BOOK.keys.order do
+        if n == 0 then
+            local w = BOOK.keys.at[id]
+            w[1][w[2]] = BOOK.keys.first[id]
+        end
+        table.insert(TEXT.own_keys, BOOK.keys.get(id))
+    end
+    if n > 0 then
+        log(n .. " keys of his own")
+    end
+end)()
+do
+    local kept = vise.storage.get("fish_basket_rope")
+    SPEAR.mode = if kept == "ask" or kept == "with" or kept == "without" then kept elseif SPEAR.ask then "ask" else "with"
+end
+if PHONE.book or PHONE.orders or PHONE.equipment then
     BOOK.app = BOOK_FILE.start({
+        keys = BOOK.keys, help = TEXT.help, cn = TEXT.cn, cjk = TEXT.cjk,
+        rope = function(on: boolean?): string? -- "ask", "with" or "without"; on = the next one of them
+            if SPEAR.rope <= 0 then
+                return nil
+            end
+            if on then
+                SPEAR.mode = if SPEAR.mode == "ask" then "with" elseif SPEAR.mode == "with" then "without" else "ask"
+                vise.storage.set("fish_basket_rope", SPEAR.mode)
+                log("harpoon: rope: " .. SPEAR.mode .. " (app)")
+            end
+            return SPEAR.mode
+        end,
+        show_gear = PHONE.equipment, carries = function() return cooler ~= nil and (cooler.mode == "carried" or cooler.mode == "taking") end,
         show_book = PHONE.book, orders = if PHONE.orders then ORDERS_FILE else nil,
         by_key = by_key, raw = is_raw, price = price_of, left = FRESH.left, fresh_on = FRESH.on, save = save,
         basket = function() return basket end,
@@ -6062,7 +6280,7 @@ if PHONE.book or PHONE.orders then
         end,
         later = function(text: string) FRESH.say = { text, clock + 3 } end,
         pad = function() return TEXT.pad(vise.input) end,
-        buttons = TURN_BUTTON,
+        xbox = function() return TEXT.xbox(vise.input) end,
         menu = function() return GameUI.is_menu_open() or FRESH.shown ~= nil end,
         vise = vise, call = call, log = log, species = SPECIES, name = species_name, rarity = rarity_name, kg = kg,
         lang = function() return current_lang end,
@@ -6102,7 +6320,8 @@ vise.on_tick(function(dt: number)
     FRESH.tick(dt)
     BOOK.navi(ped, dt)
 
-    if vise.input.just_pressed(KEY_BASKET) then
+    local in_app = BOOK.app ~= nil and BOOK.app.is_open() -- (there the keys are chosen, or turn its pages)
+    if not in_app and vise.input.just_pressed(TURN_KEYS.basket) then
         if vise.input.is_down("SHIFT") and vise.input.is_down("CTRL") then
             remove_own_spots()
         elseif vise.input.is_down("SHIFT") then
@@ -6115,7 +6334,7 @@ vise.on_tick(function(dt: number)
     end
 
     -- Eating
-    if vise.input.just_pressed(KEY_EAT) or pad_combo(PAD_EAT) then
+    if (not in_app and vise.input.just_pressed(TURN_KEYS.eat)) or pad_combo(PAD_EAT) then
         try_eat(ped)
     end
     update_action(ped)

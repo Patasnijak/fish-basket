@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.9.0
+
+**New**
+
+- **Equipment:** the third page of the app hands you the fishing rod or the harpoon wherever you are
+- **Settings in the app:** give the mod other keys on the keyboard. They are kept when you update (idea by midgta). Keys the game needs are refused, taken ones are swapped, and one button sets everything back
+- **Help:** 13 pages about everything the mod can do, with the keys you have set. It moved from the orders to the settings
+- **Button prompts:** with Fish Scale 1.4.0 the mod shows PlayStation or Xbox as set in your runner and follows within a second when you change it (Larp More Better and VODKA). You can also choose in the settings
+- **Chinese,** Simplified (translated by MYAOAYM) and Traditional (translated by jermaineho)
+- **Harpoon with or without the rope:** always, never or ask, on the Equipment page or in the basket menu. The question no longer has to come every time
+
+**Better**
+
+- New pictures on the first page of the app, and a dark plate below all buttons, so they are easy to read
+- More space between the buyers beside the map in the app
+- Weights show two digits like the game's catch screen: 1.05 kg, not 1.1 kg
+- Shops and food stands write their own lines on the orders; a mini mart no longer talks about a full house
+
+**Fixed**
+
+- In the mission Recalibration the fish in Cal's cooler was taken for a second catch
+
+**Changed**
+
+- Real time in the app is now **T** on the keyboard instead of **M**, which opens the map in some runners
+- README: the harpoon works under water, on a boat and on land. Only in and close around safehouses the game allows no weapons
+
 ## 1.8.1 – 2026-12-30
 
 - **Fixed:** your stash bag could disappear when you took the cooler while carrying it. Jason now asks you to put the bag down first (reported by nfcintra)

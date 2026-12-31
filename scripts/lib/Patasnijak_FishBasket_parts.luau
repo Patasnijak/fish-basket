@@ -13,7 +13,7 @@ type Species = any
 local Parts = {}
 
 -- must be the version of the script: a file left over from an older version is noticed
-Parts.version = "1.8.1"
+Parts.version = "1.9.0"
 
 function Parts.draw(K: any): any
     local GLOW_DARK = K.GLOW_DARK
@@ -31,7 +31,6 @@ function Parts.draw(K: any): any
     local LURE_GLOW = K.LURE_GLOW
     local SPEAR = K.SPEAR
     local TEXT = K.TEXT
-    local TURN_BUTTON = K.TURN_BUTTON
     local TURN_KEYS = K.TURN_KEYS
     local call = K.call
     local coords = K.coords
@@ -1082,7 +1081,7 @@ local BUTTON_CROSS = "Patasnijak_FishBasket_cross.png"
 local BUTTON_EMPTY = "Patasnijak_FishBasket_button.png" -- for a letter
 local BUTTON_AT = { 0, 0, 1.17 } -- seen from the grill
 local PS_MARK = "Patasnijak_FishBasket_ps.png" -- there = PlayStation prompts are set
-local ps_mark = pcall(require, "Patasnijak_FishBasket_ps") -- (put into scripts/lib by the installer)
+local ps_mark = TEXT.ps
 local ps_looks = 0
 local button_at = -9.0 -- when it was last asked for
 local button_since = 0.0
@@ -1119,15 +1118,26 @@ end
 
 local function text_px(x: number, y: number, text: string, px: number, r: number, g: number, b: number, a: number, weight: number, align: number)
     if vise.ui.draw_text_px then
-        vise.ui.draw_text_px(x, y, text, px, r, g, b, a, weight, align)
+        TEXT.px(vise.ui, x, y, text, px, r, g, b, a, weight, align)
     else -- before VISE 0.9.5: one size only
         vise.ui.draw_text(if align == 1 then x - px * 0.3 else x, y, text, r, g, b, a)
     end
 end
 
 -- one button: Cross, Circle or a letter
+local function wide(letter: string?, size: number, px: number): number -- how much wider than a round button
+    return if letter and #letter > 2 then math.max(0, #letter * px * 0.6 + px - size) else 0
+end
 local function draw_knob(pic: string, letter: string?, x: number, y: number, size: number, a: number, px: number)
     local tri = pic == "tri"
+    local more = wide(letter, size, px)
+    if letter and more > 0 then
+        local h = size * 0.86
+        vise.ui.draw_rect(x - size / 2, y - h / 2, size + more, h, 0.04, 0.04, 0.04, a, h * 0.3)
+        vise.ui.draw_rect(x - size / 2 + size * 0.05, y - h / 2 + size * 0.05, size * 0.9 + more, h - size * 0.1, 0.96, 0.96, 0.96, a, h * 0.26)
+        text_px(x + more / 2, y - px * 0.6, letter, px, 0.04, 0.04, 0.04, a, 2, 1)
+        return
+    end
     if not draw_pic(if letter or tri then BUTTON_EMPTY else pic, x - size / 2, y - size / 2, size, size, 1, 1, 1, a) then
         disc(x, y, size * 0.97, 0.04, 0.04, 0.04, a)
         disc(x, y, size * 0.89, 0.96, 0.96, 0.96, a)
@@ -1160,6 +1170,7 @@ local function draw_button(w: number, h: number)
     if not ps_mark and ps_looks < 5 then
         ps_looks += 1
         ps_mark = vise.ui.draw_image(PS_MARK, 0, 0, 1, 1, 0, 0, 0, 0.01)
+        TEXT.ps = TEXT.ps or (ps_mark and true or false)
     end
     local bx = button_x
     if bx == nil or button_at ~= K.clock then
@@ -1174,17 +1185,24 @@ local function draw_button(w: number, h: number)
     local two = SPEAR.second
     local keys = if two and two.at == K.clock then two.keys else nil
     local letter = if not pad then (if keys then keys.yes else TURN_KEYS.key)
-        elseif TURN_BUTTON == "A" or (TURN_BUTTON ~= "X" and not ps_mark and vise.input.pad_type() == "xbox") then "A"
+        elseif TEXT.xbox(vise.input) then "A"
         else nil
+    if letter and not pad then
+        letter = TEXT.key_label(letter, TEXT.lang or "en")
+    end
     local px = h * 0.024
     draw_knob(BUTTON_CROSS, letter, x, y, size, a, px)
     local label = button_label or tr("turn_label")
-    local tx, ty = x + size * 0.68, y - px * 0.6
+    local tx, ty = x + size * 0.68 + wide(letter, size, px), y - px * 0.6
     text_px(tx + 1.5, ty + 1.5, label, px, 0, 0, 0, a * 0.8, 1, 0)
     text_px(tx, ty, label, px, 1, 1, 1, a, 1, 0)
     if two and two.at == K.clock then
         local y2 = y + h * 0.055
         local mark = if not pad then (if keys then keys.no else SPEAR.loose.key) elseif letter == "A" then (if two.tri then "Y" else "B") else nil
+        if mark and not pad then
+            mark = TEXT.key_label(mark, TEXT.lang or "en")
+        end
+        tx = x + size * 0.68 + wide(mark, size, px)
         draw_knob(if two.tri then "tri" else "Patasnijak_FishBasket_circle.png", mark, x, y2, size, a, px)
         text_px(tx + 1.5, y2 - px * 0.6 + 1.5, two.label, px, 0, 0, 0, a * 0.8, 1, 0)
         text_px(tx, y2 - px * 0.6, two.label, px, 1, 1, 1, a, 1, 0)
@@ -1475,7 +1493,6 @@ function Parts.spear(K: any): any
     local COOLER_SIZE = K.COOLER_SIZE
     local FRESH = K.FRESH
     local GameUI = K.GameUI
-    local KEY_KEEP = K.KEY_KEEP
     local SPEAR = K.SPEAR
     local TURN_KEYS = K.TURN_KEYS
     local by_model = K.by_model
@@ -2228,8 +2245,27 @@ do
         if SPEAR.gear_at >= 0.2 then
             SPEAR.gear_at = 0
             local ok, has = call("WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", ped, SPEAR.gun, 0, false)
-            if ok then
-                if has == true and SPEAR.gear == false and not wet then
+            local ok1, dark = call("CAMERA::IS_SCREEN_FADED_OUT", "->b")
+            local ok2, loads = call("DLC::GET_IS_LOADING_SCREEN_ACTIVE", "->b")
+            if (ok1 and dark == true) or (ok2 and loads == true) then
+                SPEAR.quiet = K.clock + 3
+            end
+            if SPEAR.loaded then
+                SPEAR.loaded, SPEAR.quiet = false, K.clock + 8
+            end
+            if K.clock < SPEAR.quiet then -- a save is being loaded: what he has then was there before
+                SPEAR.gear, SPEAR.asked = nil, nil
+            elseif ok then
+                if SPEAR.gear == true and has ~= true then
+                    note("harpoon gone")
+                end
+                if SPEAR.mode ~= "ask" and SPEAR.no_rope ~= (SPEAR.mode == "without") then
+                    SPEAR.no_rope, SPEAR.asked = SPEAR.mode == "without", nil -- (a loaded save can say something else)
+                    save()
+                end
+                if has == true and SPEAR.gear == false and SPEAR.mode ~= "ask" then
+                    note("a harpoon, " .. SPEAR.mode .. " rope as chosen in the app")
+                elseif has == true and SPEAR.gear == false and not wet then
                     SPEAR.asked, SPEAR.ask_left = K.clock, SPEAR.ask_for
                     note("diving gear on")
                     if SPEAR.no_rope then -- asked anew each time
@@ -2285,7 +2321,7 @@ do
         local ok1, swim = call("PED::IS_PED_SWIMMING", "h->b", ped)
         local ok2, dive = call("PED::IS_PED_SWIMMING_UNDER_WATER", "h->b", ped)
         local wet = (ok1 and swim == true) or (ok2 and dive == true)
-        if SPEAR.ask and SPEAR.rope > 0 then
+        if SPEAR.rope > 0 then
             SPEAR.choose(ped, dt, wet)
         end
         t_armed += dt
@@ -2352,7 +2388,7 @@ do
                 end
             end
             -- (Cross is also "swim up": it only counts while you see the button)
-            if vise.input.just_pressed(KEY_KEEP) or (not SPEAR.auto and (visible or not drawn)
+            if vise.input.just_pressed(TURN_KEYS.keep) or (not SPEAR.auto and (visible or not drawn)
                 and (vise.input.pad_just_pressed(TURN_KEYS.pad) or vise.input.just_pressed(TURN_KEYS.key))) then
                 spear.take()
                 if reel then
@@ -2664,7 +2700,7 @@ function Parts.staff(K: any): any
                 return tr("staff_order")
             end
         end
-        return tr("prompt_sell")
+        return if TEXT.cjk and TEXT.cjk.on then TEXT.strings.prompt_sell.en else tr("prompt_sell") -- (in the game's own menu)
     end
 
     -- Where he stood when he spoke to somebody: there is the button when nobody is there

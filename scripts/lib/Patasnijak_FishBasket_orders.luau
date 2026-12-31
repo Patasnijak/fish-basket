@@ -14,7 +14,7 @@ type Order = {
 local Orders: any = {}
 
 -- must be the version of the script: a file left over from an older version is noticed
-Orders.version = "1.8.1"
+Orders.version = "1.9.0"
 
 local SET = {
     taken = 3,          -- so many at once
@@ -111,9 +111,55 @@ local THANKS_TRADE: { [string]: { string } } = {
     de = { "Gerade rechtzeitig, der Laster fährt gleich los!", "Guter Fisch. Sofort damit aufs Eis!", "Die Waage lügt nicht. Schöner Fang!" },
     es = { "¡Justo a tiempo, el camión está a punto de salir!", "Buen pescado. ¡Directo al hielo!", "La báscula no miente. ¡Buena captura!" },
 }
+-- Shops have shelves and customers, no pans and no guests (as many lines as in SAY)
+local SHOP = { ["Jim's Mini Mart"] = true, ["Poppers Convenience Store"] = true, ["Ramon's Groceries"] = true }
+local SAY_SHOP: { [string]: { [string]: { string } } } = {
+    plain = {
+        en = { "The fish shelf is empty, and the weekend is coming.", "The delivery didn't come. Can you help me out?", "Everybody asks for fresh fish, and all I have is tins.", "I put it next to the beer. It sells like crazy!" },
+        de = { "Das Fischregal ist leer, und das Wochenende kommt.", "Die Lieferung kam nicht. Kannst du aushelfen?", "Alle fragen nach frischem Fisch, und ich habe nur Dosen.", "Ich lege ihn neben das Bier. Der geht weg wie nichts!" },
+        es = { "El estante del pescado está vacío y llega el fin de semana.", "El reparto no ha llegado. ¿Me echas una mano?", "Todos piden pescado fresco y yo solo tengo latas.", "Lo pongo junto a la cerveza. ¡Se vende solo!" },
+    },
+    fresh = {
+        en = { "My customers smell first and buy later. So, fresh please!", "The sign says \"caught today\". Make it true, please.", "Straight from the water into my display, please." },
+        de = { "Meine Kunden riechen zuerst und kaufen dann. Also bitte frisch!", "Auf dem Schild steht «heute gefangen». Sorg bitte dafür, dass es stimmt.", "Bitte direkt vom Wasser in meine Auslage." },
+        es = { "Mis clientes primero huelen y luego compran. ¡Así que fresco!", "El cartel dice «pescado hoy». Haz que sea verdad.", "Del agua a mi vitrina, por favor." },
+    },
+    big = {
+        en = { "I want a big one in the window. People stop for that.", "It has to look good on the ice. Bring me a heavy one.", "The shop down the road has a big one. Mine must be bigger!" },
+        de = { "Ich will einen grossen im Schaufenster. Da bleiben die Leute stehen.", "Er muss auf dem Eis etwas hermachen. Bring mir einen schweren.", "Der Laden weiter unten hat einen grossen. Meiner muss grösser sein!" },
+        es = { "Quiero uno grande en el escaparate. La gente se para a mirar.", "Tiene que lucir sobre el hielo. Tráeme uno pesado.", "La tienda de abajo tiene uno grande. ¡El mío tiene que ser mayor!" },
+    },
+    spear = {
+        en = { "My sign says \"speared by hand\". Now I need the fish.", "No hook marks, please. In the display, looks are everything.", "With the harpoon! No supermarket has that." },
+        de = { "Auf meinem Schild steht «von Hand harpuniert». Jetzt brauche ich den Fisch.", "Bitte keine Hakenspuren. In der Auslage zählt das Aussehen.", "Mit der Harpune! Das hat kein Supermarkt." },
+        es = { "Mi cartel dice «arponeado a mano». Ahora necesito el pescado.", "Sin marcas de anzuelo, por favor. En la vitrina cuenta el aspecto.", "¡Con arpón! Eso no lo tiene ningún supermercado." },
+    },
+    night = {
+        en = { "I'm open late, and the good ones bite late.", "The night customers are the hungriest. Catch it in the dark!", "My first customers come at dawn. Have it caught by then." },
+        de = { "Ich habe spät offen, und die guten beissen spät.", "Die Nachtkunden haben am meisten Hunger. Fang ihn im Dunkeln!", "Meine ersten Kunden kommen im Morgengrauen. Bis dann muss er gefangen sein." },
+        es = { "Abro hasta tarde, y los buenos pican tarde.", "Los clientes de noche son los más hambrientos. ¡Píllalo a oscuras!", "Mis primeros clientes llegan al amanecer. Que esté pescado para entonces." },
+    },
+}
+local THANKS_SHOP: { [string]: { string } } = {
+    en = { "Perfect. It goes straight into the display!", "I'm going to need a bigger fridge!", "Sold by tonight, I promise you." },
+    de = { "Perfekt. Der kommt gleich in die Auslage!", "Ich brauche wohl einen grösseren Kühlschrank!", "Bis heute Abend ist der verkauft, versprochen." },
+    es = { "Perfecto. ¡Directo a la vitrina!", "¡Voy a necesitar una nevera más grande!", "Vendido antes de esta noche, te lo prometo." },
+}
+-- Stands and trucks have no house that could be full: this instead of the first line of SAY.plain
+local STAND = { ["Cash's Crawfish"] = true, ["Chumbox Seafood"] = true, ["LaDonna's Soul Food"] = true, ["Claws N' All"] = true, ["Sugar Hook'd"] = true }
+local QUEUE: { [string]: string } = {
+    en = "The queue goes round the corner. I need fish, and I need it soon!",
+    de = "Die Schlange geht um die Ecke. Ich brauche Fisch, und zwar bald!",
+    es = "La cola da la vuelta a la esquina. ¡Necesito pescado, y pronto!",
+}
 local function words_of(from: string, kind: string, lang: string): { string }
-    local all = (if TRADE[from] then SAY_TRADE else SAY)[kind] or SAY.plain
-    return all[lang] or all.en
+    local all = (if TRADE[from] then SAY_TRADE elseif SHOP[from] then SAY_SHOP else SAY)[kind] or SAY.plain
+    local words = all[lang] or all.en
+    if STAND[from] and all == SAY.plain then
+        words = table.clone(words)
+        words[1] = QUEUE[lang] or QUEUE.en
+    end
+    return words
 end
 
 -- What the buyer says when he gets it (on the receipt)
@@ -209,32 +255,8 @@ local STR: { [string]: { [string]: string } } = {
     book = { en = "Order book", de = "Auftragsbuch", es = "Libro de pedidos" },
     map = { en = "Map", de = "Karte", es = "Mapa" },
     help = { en = "Help", de = "Hilfe", es = "Ayuda" },
-    h_catch = { en = "At your catch", de = "Beim Fang", es = "Con la captura" },
-    h_keep = { en = "Into the basket", de = "In den Korb", es = "A la cesta" },
-    h_cool = { en = "Straight into the cooler", de = "Direkt in die Kühlbox", es = "Directo a la nevera" },
-    h_throw = { en = "Throw it back", de = "Zurückwerfen", es = "Devolverlo al agua" },
-    h_basket = { en = "Basket (6 fish)", de = "Korb (6 Fische)", es = "Cesta (6 peces)" },
-    h_menu = { en = "Look inside, set up the cooler, more", de = "Hineinschauen, Kühlbox aufstellen, mehr", es = "Mirar, colocar la nevera y más" },
-    h_eat = { en = "Eat a fish (grilled is better)", de = "Fisch essen (gegrillt ist besser)", es = "Comer un pez (mejor a la parrilla)" },
-    h_spear = { en = "Harpoon", de = "Harpune", es = "Arpón" },
-    h_pull = { en = "Pull the fish in", de = "Fisch einholen", es = "Recoger el pez" },
-    h_loose = { en = "Let it go", de = "Loslassen", es = "Soltarlo" },
-    h_focus = { en = "Focus: shows lost spears", de = "Fokus: zeigt verlorene Pfeile", es = "Concentración: muestra arpones perdidos" },
-    h_cooler = { en = "Cooler (20 fish)", de = "Kühlbox (20 Fische)", es = "Nevera (20 peces)" },
-    h_open = { en = "Open it: look inside, carry it", de = "Öffnen: hineinschauen, tragen", es = "Abrirla: mirar dentro, llevarla" },
-    h_trunk = { en = "Into or out of an open trunk", de = "In den offenen Kofferraum oder heraus", es = "Meter o sacar de un maletero abierto" },
-    h_places = { en = "Buyers and grills", de = "Händler und Grills", es = "Compradores y parrillas" },
     h_key = { en = "interact", de = "Interagieren", es = "interactuar" },
-    h_sell = { en = "Sell or grill", de = "Verkaufen oder grillen", es = "Vender o asar" },
-    h_own = { en = "Hold 2 s: grill here, own buyer or grill", de = "2 s halten: hier grillen, eigener Händler oder Grill", es = "Mantén 2 s: asar aquí, comprador o parrilla propios" },
-    h_good = { en = "Good to know", de = "Gut zu wissen", es = "Bueno saberlo" },
-    h_tip1 = { en = "Buyers are on the map page. In the game's map you see them near by, with raw fish on you.",
-        de = "Alle Händler stehen auf der Seite Karte. Auf der Karte des Spiels siehst du sie in der Nähe, wenn du rohen Fisch hast.",
-        es = "Los compradores están en la página Mapa. En el mapa del juego los ves de cerca, si llevas pescado crudo." },
-    h_tip2 = { en = "Fresh fish pays more, old fish less. The cooler keeps it fresh much longer.", de = "Frischer Fisch bringt mehr, alter weniger. In der Kühlbox bleibt er viel länger frisch.",
-        es = "El pescado fresco vale más y el viejo menos. La nevera lo conserva mucho más tiempo." },
-    h_tip3 = { en = "Harpoon with or without the rope: change it in the basket menu when you have one.", de = "Harpune mit oder ohne Seil: Das änderst du im Korbmenü, wenn du eine dabei hast.",
-        es = "Arpón con o sin cuerda: cámbialo en el menú de la cesta cuando lleves uno." },
+    h_rmb = { en = "Right mouse", de = "Maus rechts", es = "Ratón dcho." },
     buyers = { en = "Fish buyers", de = "Fischhändler", es = "Compradores" },
     caught = { en = "Where you last caught them", de = "Wo du sie zuletzt gefangen hast", es = "Dónde los capturaste" },
     no_spots = { en = "Catch a fish, and its place appears here.", de = "Fang einen Fisch, dann erscheint hier seine Stelle.", es = "Captura un pez y su lugar aparecerá aquí." },
@@ -270,6 +292,20 @@ local STR: { [string]: { [string]: string } } = {
 -- K.basket(), K.cooler_fish(), K.buyers (names), K.places[buyer] (x, y), K.pos() (his place), K.in_car(), K.unit(), K.save(), K.earned() (all sales), K.go(x, y, buyer) (navigation there), K.going(x, y), K.stay() (navigation off), K.later(text) (a line at the bottom, soon).
 -- D draws: see the end of Patasnijak_FishBasket_book.luau.
 function Orders.start(K: any, D: any): any
+for lang, words in K.cn or {} do -- Chinese
+    local zh = words.orders
+    for id, entry in STR do
+        entry[lang] = zh.strings[id]
+    end
+    for list, w in { [SAY] = zh.say, [SAY_TRADE] = zh.trade, [SAY_SHOP] = zh.shop, [THANKS] = zh.thanks } :: any do
+        for kind, entry in list do
+            entry[lang] = w[kind]
+        end
+    end
+    for list, w in { [THANKS_TRADE] = zh.thanks_trade, [DAYS] = zh.days, [THANKS_SHOP] = zh.thanks_shop, [QUEUE] = zh.queue } :: any do
+        list[lang] = w
+    end
+end
 local app: any = { icon = "order_icon", id = "patasnijak_fish_orders" }
 local list: { Order } = {}
 local clock, wait, unsaved = 0.0, 5.0, 0.0
@@ -310,7 +346,7 @@ local history: { Done } = {}
 -- In the order book: 1 = his customers, 2 = the last deliveries; the line, and whether it is opened
 local shelf = { side = 2, line = 1, open = false, at = -9.0, names = {} :: { string } }
 local refreshed_at = -math.huge
-local PAGES = { "board", "book", "map", "help" }
+local PAGES = { "board", "book", "map" }
 local page_now, turned_at, turned = 1, -9.0, 1
 -- The map page: the chosen place, zoomed in or not, and the middle of the picture (in units of the map)
 type Spot = { id: string, x: number, y: number, name: string, key: string?, buyer: string?, gx: number, gy: number, row: number, dx: number, dy: number }
@@ -329,6 +365,13 @@ end
 
 local function say(id: string, ...: any): string
     local text = STR[id][K.lang()] or STR[id].en
+    if K.cjk and K.cjk.on then -- (names of places have their own translation)
+        local args = { ... }
+        for i, v in args do
+            args[i] = K.cjk.place[v] or v
+        end
+        return if #args > 0 then string.format(text, table.unpack(args)) else text
+    end
     return if select("#", ...) > 0 then string.format(text, ...) else text
 end
 
@@ -825,7 +868,7 @@ end
 
 -- (always the same words for the same delivery)
 local function thanks_of(o: any): string
-    local all = if TRADE[o.from] then THANKS_TRADE else THANKS[o.kind] or THANKS.plain
+    local all = if TRADE[o.from] then THANKS_TRADE elseif SHOP[o.from] then THANKS_SHOP else THANKS[o.kind] or THANKS.plain
     local words = all[K.lang()] or all.en
     return "\"" .. words[(o.pay // 5) % #words + 1] .. "\""
 end
@@ -965,7 +1008,8 @@ function app.back(): boolean
 end
 
 -- All places on the map: the buyers, and where each fish was last caught
-local BUYER_ROW = math.min(28, 224 // math.max(math.ceil((#K.buyers + 2) / 3), 1)) -- (three columns; the fish below need the rest)
+local BUYER_ROW = math.clamp(290 // math.max(math.ceil((#K.buyers + 2) / 3), 1), 18, 28) -- (three columns; the fish below need the rest)
+local FISH_COLS, FISH_W, FISH_H = 10, 73, 41 -- (more than three rows of fish: smaller ones)
 local function cell(i: number): (number, number) -- (the last column starts two rows further down: there hangs the watch)
     local c = if i <= 2 then i - 1 elseif i <= 4 then i else i + 1
     return c % 3, c // 3
@@ -983,6 +1027,12 @@ local function find_spots()
     local first = math.ceil((#K.buyers + 2) / 3)
     for _, s in K.species do
         local note = notes[s.key]
+        n += if note and note.x and note.y then 1 else 0
+    end
+    FISH_COLS, FISH_W, FISH_H = if n > 30 then 13 else 10, if n > 30 then 56 else 73, if n > 30 then 34 else 41
+    n = 0
+    for _, s in K.species do
+        local note = notes[s.key]
         if note and note.x and note.y then
             -- many at one place: fanned out around it
             local k = 0
@@ -991,7 +1041,7 @@ local function find_spots()
                     k += 1
                 end
             end
-            table.insert(spots, { id = s.key, x = note.x, y = note.y, name = K.name(s), key = s.key, gx = n % 10 * 73, gy = n // 10 * 41, row = first + n // 10,
+            table.insert(spots, { id = s.key, x = note.x, y = note.y, name = K.name(s), key = s.key, gx = n % FISH_COLS * FISH_W, gy = n // FISH_COLS * FISH_H, row = first + n // FISH_COLS,
                 dx = math.sqrt(k) * math.cos(k * 2.4), dy = math.sqrt(k) * math.sin(k * 2.4) })
             n += 1
         end
@@ -1212,7 +1262,10 @@ local function far_text(to: any): string?
     end
     local d = math.sqrt((me.x - to.x) ^ 2 + (me.y - to.y) ^ 2)
     local s = if K.unit() == "lb" then string.format("%.1f mi", d / 1609) else string.format("%.1f km", d / 1000)
-    return say("km", if K.lang() == "en" then s else (string.gsub(s, "%.", ",")))
+    if K.cjk and K.cjk.on then
+        s = string.gsub(string.gsub(s, " mi", " 英里"), " km", " 公里")
+    end
+    return say("km", if K.lang() == "de" or K.lang() == "es" then (string.gsub(s, "%.", ",")) else s)
 end
 
 local AMBER = { 0.93, 0.66, 0.17 }
@@ -1222,7 +1275,11 @@ local INK, FADED, RED, GREEN, LIGHT = D.INK, D.FADED, D.RED, { 0.17, 0.35, 0.20 
 local function plate(x: number, y: number, s: string, size: number, align: number)
     local w = D.width(s, size, D.TYPE) + 30
     local left = if align == 2 then x - w elseif align == 1 then x - w / 2 else x
-    D.box(left, y - 20, w, 40, 0, 0, 0, 0.5, 8)
+    if y > 790 then -- beside the buttons at the bottom: like theirs
+        D.box(left, y - 24, w, 48, 0.13, 0.07, 0.03, 0.62, 10)
+    else
+        D.box(left, y - 20, w, 40, 0, 0, 0, 0.5, 8)
+    end
     D.text(left + 15, y + size * 0.3, s, size, D.TYPE, LIGHT, 1)
 end
 
@@ -1335,11 +1392,12 @@ end
 
 -- The two pages of the app, with the buttons that change between them
 local tabs_end = 0.0 -- where the row of tabs ends
-local function draw_tabs()
+-- (names, which one is open, which way and when it was turned; returns where the row ends)
+function app.draw_tabs(names: { string }, now: number, way: number, way_at: number): number
     local x = 112
-    x += D.side(x + 22, 118, -1, LIGHT, if turned < 0 then turned_at else -9) + 14
-    for i, id in PAGES do
-        local s, on = say(id), page_now == i
+    x += D.side(x + 22, 118, -1, LIGHT, if way < 0 then way_at else -9) + 14
+    for i, s in names do
+        local on = now == i
         local w = D.width(s, 19, D.TYPE) + 34
         if on then
             D.box(x, 98, w, 40, 0.97, 0.93, 0.84, 1, 8)
@@ -1349,8 +1407,15 @@ local function draw_tabs()
         D.text(x + 17, 124, s, 19, D.TYPE, if on then INK else LIGHT, 1)
         x += w + 8
     end
-    D.side(x + 24, 118, 1, LIGHT, if turned > 0 then turned_at else -9)
-    tabs_end = x + 48
+    D.side(x + 24, 118, 1, LIGHT, if way > 0 then way_at else -9)
+    return x + 48
+end
+local function draw_tabs()
+    local names = {}
+    for i, id in PAGES do
+        names[i] = say(id)
+    end
+    tabs_end = app.draw_tabs(names, page_now, turned, turned_at)
 end
 
 -- The order book: what he earned, his customers, and the last deliveries
@@ -1538,13 +1603,13 @@ local function draw_map(o: Order)
     D.unclip()
     -- the order beside it, and what the signs mean
     draw_note(o, 930, 96, true, (sel - 1) % 3 + 1)
-    D.box(930, 672, 330, 112, 0, 0, 0, 0.45, 10)
-    local who = say("buyer") .. ": " .. o.from
-    D.cross(954, 696, 9, { 0.95, 0.42, 0.32 }, 4)
-    D.text(976, 703, who, D.fit(who, 19, D.TYPE, 276), D.TYPE, LIGHT, 1)
-    D.dot(954, 727, 9, { 1, 1, 1 }, 1)
-    D.dot(954, 727, 6.5, { 0.25, 0.5, 0.85 }, 1)
-    D.text(976, 734, say("you"), 19, D.TYPE, LIGHT, 1)
+    D.box(930, 670, 330, 98, 0, 0, 0, 0.45, 10)
+    local who = say("buyer") .. (if K.cjk and K.cjk.on then "：" .. (K.cjk.place[o.from] or o.from) else ": " .. o.from)
+    D.cross(954, 690, 9, { 0.95, 0.42, 0.32 }, 4)
+    D.text(976, 697, who, D.fit(who, 19, D.TYPE, 276), D.TYPE, LIGHT, 1)
+    D.dot(954, 718, 9, { 1, 1, 1 }, 1)
+    D.dot(954, 718, 6.5, { 0.25, 0.5, 0.85 }, 1)
+    D.text(976, 725, say("you"), 19, D.TYPE, LIGHT, 1)
     local s = say("spot")
     for _, item in o.items do
         local n = K.notes()[item.key]
@@ -1552,8 +1617,8 @@ local function draw_map(o: Order)
             s = say("in_" .. EASY[item.key], K.name(K.by_key[item.key]))
         end
     end
-    D.ring(954, 758, 10, LIGHT, 1)
-    D.text(976, 765, s, D.fit(s, 19, D.TYPE, 276), D.TYPE, LIGHT, 1)
+    D.ring(954, 746, 10, LIGHT, 1)
+    D.text(976, 753, s, D.fit(s, 19, D.TYPE, 276), D.TYPE, LIGHT, 1)
 end
 
 -- The map page: the whole of Leonida with a list beside it, or zoomed in over the whole board
@@ -1671,7 +1736,7 @@ local function draw_places()
         D.text(vx + 40, vy + 58, p.name, 40, D.HAND, INK, 1)
         D.text(vx + 40, vy + 88, line, 18, D.TYPE, FADED, 1)
         local x = D.button(116, 802, "A", say("whole"), LIGHT)
-        x = D.button(x + 30, 802, "Y", say(if K.going(p.x, p.y) then "way_off" else "way"), LIGHT)
+        x = D.button(x + 34, 802, "Y", say(if K.going(p.x, p.y) then "way_off" else "way"), LIGHT)
         plate(x + 24, 802, if told then (if way_name == "" then say("way_off") else say("way_set", way_name)) else say(if K.pad() then "look" else "look_keys"), 17, 0)
         return
     end
@@ -1679,7 +1744,7 @@ local function draw_places()
     D.image("order_sheet", 610, 128, 820, 676, 1, 1, 1, 1)
     local L = 656
     D.text(L, 182, say("buyers"), 36, D.HAND, INK, 1)
-    local fish_y = 196 + math.ceil((#K.buyers + 2) / 3) * BUYER_ROW + 38
+    local fish_y = 196 + math.ceil((#K.buyers + 2) / 3) * BUYER_ROW + 50
     D.text(L, fish_y, say("caught"), 36, D.HAND, INK, 1)
     if #spots == #K.buyers then
         D.text(L, fish_y + 44, say("no_spots"), D.fit(say("no_spots"), 22, D.NOTE, 720), D.NOTE, FADED, 1)
@@ -1705,9 +1770,9 @@ local function draw_places()
         else
             local x, y = L + q.gx - 6, fish_y + 10 + q.gy
             if on then
-                D.box(x, y, 72, 40, AMBER[1], AMBER[2], AMBER[3], 0.55, 6)
+                D.box(x, y, FISH_W - 1, FISH_H - 1, AMBER[1], AMBER[2], AMBER[3], 0.55, 6)
             end
-            D.image(q.key :: string, x + 3, y + 4, 66, 33, 1, 1, 1, 1)
+            D.image(q.key :: string, x + 3, y + 4, FISH_W - 7, (FISH_W - 7) / 2, 1, 1, 1, 1)
         end
     end
     D.box(L, 684, 728, 1.6, FADED[1], FADED[2], FADED[3], 0.5, 0)
@@ -1718,71 +1783,90 @@ local function draw_places()
     local line = table.concat(facts, "   ")
     D.text(L, 755, line, D.fit(line, 19, D.TYPE, 728), D.TYPE, FADED, 1)
     local x = D.button(116, 802, "A", say("zoom"), LIGHT)
-    x = D.button(x + 30, 802, "Y", say(if K.going(p.x, p.y) then "way_off" else "way"), LIGHT)
+    x = D.button(x + 34, 802, "Y", say(if K.going(p.x, p.y) then "way_off" else "way"), LIGHT)
     if told then
         plate(x + 24, 802, (if way_name == "" then say("way_off") else say("way_set", way_name)), 17, 0)
     end
 end
 
--- The help page: every button. { what to press on a controller }, on the keyboard, what it does
-local HELP = {
-    { { "h_catch", { "A" }, { "E" }, "h_keep" }, { "", { "Y" }, { "Y" }, "h_cool" }, { "", { "B" }, {}, "h_throw" },
-        { "h_basket", { "L1", "D" }, { "Page Down" }, "h_menu" }, { "", { "L1", "L" }, { "Page Up" }, "h_eat" },
-        { "h_spear", { "A" }, { "E" }, "h_pull" }, { "", { "B" }, { "Q" }, "h_loose" }, { "", { "L3", "R3" }, {}, "h_focus" } },
-    { { "h_cooler", { "Y" }, { "interact" }, "h_open" }, { "", { "R" }, { "Delete" }, "h_trunk" },
-        { "h_places", { "Y" }, { "interact" }, "h_sell" }, { "", { "L1", "U" }, { "Shift", "Page Down" }, "h_own" } },
-}
-local function draw_help()
-    local kind = D.kind()
-    for side, rows in HELP do
-        local x = if side == 1 then 64 else 752
-        D.image("order_sheet", x, 128, 688, 676, 1, 1, 1, 1)
-        local L, y = x + 46, 142
-        for _, r in rows do
-            local keys: { string } = if kind == "keys" then r[3] :: any else r[2] :: any
-            if r[1] ~= "" then
-                y += 56
-                D.text(L, y, say(r[1] :: string), 36, D.HAND, GREEN, 1)
-                y += 6
+app.help_name = function(): string
+    return say("help")
+end
+local subject, subject_at = 1, -9.0
+local HELP_KEYS = { L = true, R = true, U = true, D = true }
+function app.help_input(hit: any, typed: any)
+    local way = (if hit("DPAD_DOWN") or typed("DOWN") then 1 else 0) - (if hit("DPAD_UP") or typed("UP") then 1 else 0)
+    if way ~= 0 then
+        subject, subject_at = (subject - 1 + way) % #K.help + 1, clock
+    end
+end
+-- one of the buttons a row begins with
+local function help_key(x: number, y: number, k: string, kind: string): number
+    if string.sub(k, 1, 1) == "*" then
+        return D.cap(x, y, K.keys.label(K.keys.get(string.sub(k, 2))), INK)
+    elseif kind == "keys" then
+        return D.cap(x, y, if k == "interact" then say("h_key") elseif k == "rmb" then say("h_rmb") else k, INK)
+    elseif HELP_KEYS[k] then
+        return D.dpad(x, y, k, INK)
+    elseif #k == 1 then
+        return D.button(x, y, k, "", INK) - x - 10
+    elseif kind == "xbox" then
+        k = if k == "L1" then "LB" elseif k == "R1" then "RB" elseif k == "L2" then "LT" elseif k == "L3" then "LS" else "RS"
+    end
+    return D.cap(x, y, k, INK)
+end
+-- (shown in the settings: it is about the whole mod.) The subjects on the left, what there is to say on the right
+function app.draw_help()
+    local kind, lang = D.kind(), K.lang()
+    D.image("order_sheet", 81, 128, 372, 676, 1, 1, 1, 1)
+    D.image("order_sheet", 452, 128, 988, 676, 1, 1, 1, 1)
+    for i, s in K.help do
+        local y, on, name = 132 + i * 48, i == subject, s[lang] or s.en
+        if on then
+            D.box(101, y - 31, 332, 44, AMBER[1], AMBER[2], AMBER[3], 0.55 * math.clamp((clock - subject_at) / 0.12, 0.2, 1), 6)
+        end
+        local big = if on then 50 else 44
+        D.image("help_" .. s.pic, 133 - big / 2, y - 9 - big / 2, big, big, 1, 1, 1, if on then 1 else 0.88)
+        D.text(167, y, name, D.fit(name, 25, D.NOTE, 258), D.NOTE, if on then INK else FADED, 1)
+    end
+    local s = K.help[subject]
+    local L, y = 494, 194
+    D.image("help_" .. s.pic, L - 12, 141, 84, 84, 1, 1, 1, 1)
+    D.text(L + 86, y + 3, s[lang] or s.en, 44, D.HAND, GREEN, 1)
+    y += 16
+    local column = if kind == "keys" then 0 else 122 -- as wide as the widest buttons of this page
+    if kind == "keys" then
+        for _, r in s.rows do
+            local w = 0
+            for i, k in r.key or {} do
+                local label = if string.sub(k, 1, 1) == "*" then K.keys.label(K.keys.get(string.sub(k, 2))) elseif k == "interact" then say("h_key") elseif k == "rmb" then say("h_rmb") else k
+                w += math.max(D.width(label, 17, D.TYPE) + 18, 34) + (if i > 1 then 22 else 0)
             end
-            if #keys > 0 then
-                y += 47
+            column = math.max(column, w + 18)
+        end
+    end
+    for _, r in s.rows do
+        local keys: { string }? = if kind == "keys" then r.key else r.pad
+        if keys or not (r.key or r.pad) then
+            y += 51
+            local x = L
+            if keys then
                 local kx = L
                 for i, k in keys do
                     if i > 1 then
-                        D.text(kx + 11, y - 1, "+", 22, D.TYPE, FADED, 1, 1)
+                        D.text(kx + 11, y - 1, if r.either then "/" else "+", 22, D.TYPE, FADED, 1, 1)
                         kx += 22
                     end
-                    if #k > 1 then
-                        local s = if kind == "xbox" then (if k == "L1" then "LB" elseif k == "L3" then "LS" elseif k == "R3" then "RS" else k)
-                            elseif k == "interact" then say("h_key") else k
-                        kx += D.cap(kx, y - 7, s, INK)
-                    elseif kind == "keys" then
-                        kx += D.cap(kx, y - 7, k, INK)
-                    elseif k == "A" or k == "B" or k == "Y" then
-                        kx = D.button(kx, y - 7, k, "", INK) - 10
-                    else
-                        kx += D.dpad(kx, y - 7, k, INK)
-                    end
+                    kx += help_key(kx, y - 8, k, kind)
                 end
-                local tx = L + (if kind == "keys" then 196 else 112)
-                local s = say(r[4] :: string)
-                D.text(tx, y, s, D.fit(s, 23, D.NOTE, L + 600 - tx), D.NOTE, INK, 1)
+                x += column
+            else
+                D.dot(L + 8, y - 8, 4.5, RED, 1)
+                x += 28
             end
-        end
-        if side == 2 then
-            y += 24
-            D.box(L, y, 600, 1.6, FADED[1], FADED[2], FADED[3], 0.5, 0)
-            y += 46
-            D.text(L, y, say("h_good"), 36, D.HAND, GREEN, 1)
-            for _, id in { "h_tip1", "h_tip2", "h_tip3" } do
-                for i, row in D.lines(say(id), 22, D.NOTE, 578) do
-                    y += if i == 1 then 38 else 30
-                    if i == 1 then
-                        D.dot(L + 6, y - 7, 4.5, RED, 1)
-                    end
-                    D.text(L + 22, y, row, 22, D.NOTE, INK, 1)
-                end
+            for i, row in D.lines(r[lang] or r.en, 25, D.NOTE, 1402 - x) do
+                y += if i > 1 then 32 else 0
+                D.text(x, y, row, 25, D.NOTE, INK, 1)
             end
         end
     end
@@ -1898,7 +1982,8 @@ local function draw_delivery(h: Done, number: number)
     end
     local far = far_text(K.places[h.from])
     if far then
-        D.text(L, 700, h.from .. ", " .. far, D.fit(h.from .. ", " .. far, 17, D.TYPE, 340), D.TYPE, FADED, 1)
+        local line = (if K.cjk and K.cjk.on then K.cjk.place[h.from] or h.from else h.from) .. ", " .. far
+        D.text(L, 700, line, D.fit(line, 17, D.TYPE, 340), D.TYPE, FADED, 1)
     end
 end
 
@@ -2045,22 +2130,19 @@ local function draw_board()
         end
         draw_book()
         if name then
-            D.button(116, 806, "A", say("more"), LIGHT)
+            D.button(116, 802, "A", say("more"), LIGHT)
         end
         return
     elseif PAGES[page_now] == "map" then
         draw_places()
-        return
-    elseif PAGES[page_now] == "help" then
-        draw_help()
         return
     end
     local soon = refresh_left()
     local function ask(x: number): number
         if soon > 0 then
             local w = say("fresh_soon", math.ceil(soon / 60))
-            D.text(x, 809, w, 17, D.TYPE, LIGHT, 0.65)
-            return x + D.width(w, 17, D.TYPE)
+            plate(x - 10, 802, w, 17, 0)
+            return x + D.width(w, 17, D.TYPE) + 6
         end
         return D.button(x, 802, "Y", say("fresh_notes"), LIGHT)
     end
@@ -2071,9 +2153,9 @@ local function draw_board()
     end
     sel = math.clamp(sel, 1, #list)
     plate(tabs_end + 22, 118, say("accepted", count(true), SET.taken), 19, 0)
-    local x = ask(D.button(116, 802, "A", say("open"), LIGHT) + 30)
+    local x = ask(D.button(116, 802, "A", say("open"), LIGHT) + 34)
     local how = say(if count(true) == 0 then "how_first" else "how")
-    plate(x + 24, 802, how, D.fit(how, 17, D.TYPE, 930 - x), 0)
+    plate(x + 24, 802, how, D.fit(how, 17, D.TYPE, 916 - x), 0)
     -- up to six notes: three offers and three accepted ones
     local rows = if #list > 3 then 2 else 1
     for pass = 1, 2 do -- (the chosen one last, it lies on top)
@@ -2092,7 +2174,7 @@ end
 
 function app.draw()
     draw_board()
-    app.draw_watch(1000)
+    app.draw_watch(986)
 end
 
 return app

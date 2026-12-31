@@ -10,7 +10,7 @@ type Note = { n: number, best: number, trophy: boolean, hour: number?, how: stri
 local Book: any = {}
 
 -- must be the version of the script: a file left over from an older version is noticed
-Book.version = "1.8.1"
+Book.version = "1.9.0"
 
 local STR: { [string]: { [string]: string } } = {
     app = { en = "Fish Book", de = "Fischbuch", es = "Libro de peces" },
@@ -48,6 +48,56 @@ local STR: { [string]: { [string]: string } } = {
     no_pics = { en = "This app can't be drawn next to frame generation. Close the game and run the Fish Basket installer, or set frame_gen_compat = off in vise.ini",
         de = "Diese App lässt sich neben Frame Generation nicht zeichnen. Spiel beenden und den Fish-Basket-Installer starten, oder in vise.ini frame_gen_compat = off setzen",
         es = "Esta app no se puede dibujar junto con la generación de fotogramas. Cierra el juego y ejecuta el instalador de Fish Basket, o pon frame_gen_compat = off en vise.ini" },
+    gear = { en = "Equipment", de = "Ausrüstung", es = "Equipo" },
+    gear_both = { en = "Rod and harpoon", de = "Rute und Harpune", es = "Caña y arpón" },
+    gear_rod = { en = "Fishing rod", de = "Angelrute", es = "Caña de pescar" },
+    gear_harpoon = { en = "Harpoon", de = "Harpune", es = "Arpón" },
+    gear_rod_more = { en = "For lakes, rivers and the pier", de = "Für Seen, Flüsse und den Steg", es = "Para lagos, ríos y el muelle" },
+    gear_harpoon_more = { en = "%d spears, with or without rope", de = "%d Pfeile, mit oder ohne Seil", es = "%d arpones, con o sin cuerda" },
+    gear_harpoon_with = { en = "%d spears, with rope", de = "%d Pfeile, mit Seil", es = "%d arpones, con cuerda" },
+    gear_harpoon_without = { en = "%d spears, without rope", de = "%d Pfeile, ohne Seil", es = "%d arpones, sin cuerda" },
+    rope_ask = { en = "Rope: ask every time", de = "Seil: jedes Mal fragen", es = "Cuerda: preguntar siempre" },
+    rope_with = { en = "Rope: always", de = "Seil: immer", es = "Cuerda: siempre" },
+    rope_without = { en = "Rope: never", de = "Seil: nie", es = "Cuerda: nunca" },
+    gear_spear = { en = "1 spear left", de = "Noch 1 Pfeil", es = "Te queda 1 arpón" },
+    gear_spears = { en = "%d spears left", de = "Noch %d Pfeile", es = "Te quedan %d arpones" },
+    gear_held = { en = "In your hands", de = "In deiner Hand", es = "En tus manos" },
+    gear_take = { en = "Take it", de = "Nehmen", es = "Tomar" },
+    gear_car = { en = "Get out first", de = "Steig zuerst aus", es = "Sal primero" },
+    gear_cooler = { en = "Put the cooler down first", de = "Stell zuerst die Kühlbox ab", es = "Deja primero la nevera" },
+    gear_water = { en = "Not in the water", de = "Nicht im Wasser", es = "En el agua no" },
+    gear_not_here = { en = "You can't hold it here. Try again a bit further away", de = "Hier kannst du es nicht in die Hand nehmen. Versuch es ein Stück weiter weg",
+        es = "Aquí no puedes sacarlo. Inténtalo un poco más lejos" },
+    gear_no_room = { en = "You can't carry any more weapons. Put one away first", de = "Du kannst keine Waffe mehr tragen. Leg zuerst eine ab",
+        es = "No puedes llevar más armas. Guarda una primero" },
+    settings = { en = "Settings", de = "Einstellungen", es = "Ajustes" },
+    set_keys = { en = "Keys", de = "Tasten", es = "Teclas" },
+    set_change = { en = "Change", de = "Ändern", es = "Cambiar" },
+    set_reset = { en = "Reset", de = "Zurücksetzen", es = "Restablecer" },
+    set_all = { en = "All to default", de = "Alle auf Standard", es = "Todas por defecto" },
+    set_sure = { en = "Press again: reset all keys", de = "Nochmals drücken: alle zurücksetzen", es = "Pulsa otra vez: restablecer todas" },
+    set_all_done = { en = "All keys are back to default", de = "Alle Tasten sind auf Standard", es = "Todas las teclas por defecto" },
+    set_no = { en = "%s belongs to the game. Another one?", de = "%s braucht das Spiel. Andere Taste?", es = "El juego usa %s. ¿Otra tecla?" },
+    set_too = { en = "Saved, but the game uses it too", de = "Gespeichert, das Spiel nutzt sie auch", es = "Guardada, el juego también la usa" },
+    set_with = { en = "Follows the basket menu key", de = "Hängt an der Taste für das Korbmenü", es = "Va con la tecla del menú de la cesta" },
+    set_cancel = { en = "Cancel", de = "Abbrechen", es = "Cancelar" },
+    set_press = { en = "Press the new key", de = "Neue Taste drücken", es = "Pulsa la nueva tecla" },
+    set_swapped = { en = "Swapped with \"%s\"", de = "Getauscht mit «%s»", es = "Cambiada con «%s»" },
+    set_done = { en = "Saved", de = "Gespeichert", es = "Guardado" },
+    set_look = { en = "%s prompts", de = "%s-Symbole", es = "Botones de %s" },
+    k_basket = { en = "Basket menu", de = "Korbmenü", es = "Menú de la cesta" },
+    k_eat = { en = "Eat a fish", de = "Fisch essen", es = "Comer un pez" },
+    k_keep = { en = "Keep the fish", de = "Fisch behalten", es = "Quedarse el pez" },
+    k_act = { en = "Reel in, turn the fish", de = "Einholen, Fisch wenden", es = "Recoger, girar el pez" },
+    k_cooler = { en = "Into the cooler", de = "In die Kühlbox", es = "A la nevera" },
+    k_loose = { en = "Let the fish go", de = "Fisch loslassen", es = "Soltar el pez" },
+    k_trunk = { en = "Cooler in or out of the trunk", de = "Kühlbox in den Kofferraum", es = "Nevera en el maletero" },
+    k_own = { en = "Own spot, grill here", de = "Eigener Platz, hier grillen", es = "Lugar propio, asar aquí" },
+    pad_down = { en = "D-pad down", de = "Steuerkreuz runter", es = "cruceta abajo" },
+    pad_left = { en = "D-pad left", de = "Steuerkreuz links", es = "cruceta izquierda" },
+    pad_right = { en = "D-pad right", de = "Steuerkreuz rechts", es = "Cruceta derecha" },
+    pad_up = { en = "D-pad up, 2 s", de = "Steuerkreuz hoch, 2 s", es = "cruceta arriba, 2 s" },
+    cross = { en = "Cross", de = "Kreuz", es = "Equis" }, circle = { en = "Circle", de = "Kreis", es = "Círculo" }, triangle = { en = "Triangle", de = "Dreieck", es = "Triángulo" },
     stop_first = { en = "Stop driving first", de = "Halte zuerst an", es = "Para primero" },
 }
 
@@ -337,6 +387,8 @@ local BLOCK_GAME = string.split("ENTER VEH_EXIT CONTEXT CONTEXT_A CONTEXT_B CONT
     .. "SELECT_NEXT_WEAPON SELECT_PREV_WEAPON OPEN_WHEEL_MENU CHARACTER_WHEEL SPECIAL_ABILITY HUD_SPECIAL LOOK_BEHIND NEXT_CAMERA VEH_HORN "
     .. "VEH_HANDBRAKE VEH_HEADLIGHT VEH_NEXT_RADIO VEH_PREV_RADIO VEH_ATTACK VEH_ATTACK2 VEH_AIM VEH_SELECT_NEXT_WEAPON VEH_SELECT_PREV_WEAPON", " ")
 
+-- K.show_gear = the page with rod and harpoon, K.carries() = the cooler is in his hands,
+-- K.rope(on) = harpoon with a rope: "ask", "with", "without" (on = the next one), nil = never a rope at all.
 -- K.show_book = false leaves the book out, K.orders is the file with the second app (or nil).
 -- K is what the script lends: K.vise, K.call, K.log, K.species, K.name(species), K.rarity(1..4),
 -- K.kg(grams), K.lang(), K.unit(), K.busy() and K.notes (what was caught, by the fish's key).
@@ -344,6 +396,15 @@ function Book.start(K: any): any
 local vise, call, log = K.vise, K.call, K.log
 local SPECIES: { any } = K.species
 local ui = vise.ui
+local CJK = K.cjk -- Chinese: the characters (nil = the files aren't there), K.cn = the texts
+for lang, ZH in K.cn or {} do
+    for id, entry in STR do
+        entry[lang] = ZH.book.strings[id]
+    end
+    for id, entry in FACT do
+        entry[lang] = ZH.book.facts[id]
+    end
+end
 local game_buttons: { number } = {}
 for _, name in BLOCK_GAME do
     table.insert(game_buttons, vise.joaat("INPUT_" .. name))
@@ -368,7 +429,7 @@ local open, opened_at, clock = false, -99.0, 0.0
 local block_until = -99.0
 local HOLD = 0.55 -- seconds: Circle held that long closes everything and puts the phone away
 local held_at: number? = nil -- since when Circle is held
-local away: { at: number, try: number, frames: number }? = nil -- the phone is being put away
+local away: { at: number, try: number, frames: number, quick: boolean? }? = nil -- the phone is being put away
 -- what "back" is called in the game's menus and on the phone; then the phone button itself
 local CANCEL = { { 0x308588E6, 0x156F7119, 0x22A3B800 }, { 0x4CF871D0 } }
 local letting_go = false -- closed with Circle: the phone gets the button back once it is let go
@@ -456,8 +517,14 @@ local function show(app: App)
     log(app.id .. ": opened, overlay " .. (if ok then "ok" else tostring(err)))
 end
 
+-- the name on the phone's own screen
+local ENGLISH: { [string]: string } = { patasnijak_fish_book = "Fish Book", patasnijak_fish_orders = "Fish Orders", patasnijak_fish_gear = "Equipment" }
+local function phone_name(app: App): string
+    return if CJK then CJK.for_game(app.label(), ENGLISH[app.id] or "Fish Basket") else app.label()
+end
+
 local function add_icon(app: App, dt: number)
-    if app.number ~= nil and app.shown_as ~= app.label() then -- the game's language changed
+    if app.number ~= nil and app.shown_as ~= phone_name(app) then -- the game's language changed
         phone.app_remove(app.number)
         app.number, app.tries, app.wait = nil, 0, 0
     end
@@ -487,7 +554,7 @@ local function add_icon(app: App, dt: number)
         end
         app.key = key
     end
-    app.shown_as = app.label()
+    app.shown_as = phone_name(app)
     local id, err = phone.app_add(app.id, app.shown_as, app.key)
     if type(id) == "number" then
         app.number = id
@@ -627,7 +694,7 @@ local function put_away()
             away = nil
             log("phone: could not be put away")
         end
-    elseif clock - a.at > 0.1 and a.frames < 3 then
+    elseif (a.quick or clock - a.at > 0.1) and a.frames < 3 then
         a.frames += 1
         for _, control in CANCEL[a.try] do
             call("PAD::SET_CONTROL_VALUE_NEXT_FRAME", "i32,u32,f32->b", 0, control, 1.0)
@@ -635,6 +702,7 @@ local function put_away()
     end
 end
 
+Book.no_pause = -9.0
 function Book.tick(dt: number)
     clock += dt
     hud_frames = 0
@@ -647,17 +715,23 @@ function Book.tick(dt: number)
             local presses = phone.app_poll(app.number)
             if type(presses) == "number" and presses > 0 then
                 press = nil
-                if not open then
+                if not open and not Book.taking then
                     show(app)
                 end
             end
         end
     end
-    if type(phone) == "table" and type(phone.is_open) == "function" and not open and not letting_go then -- (no phone in VISE: no apps, nothing to press)
+    if type(phone) == "table" and type(phone.is_open) == "function" and not open and not letting_go and not Book.taking then -- (no phone in VISE: no apps, nothing to press)
         own_press()
     end
     if type(phone) == "table" and type(phone.is_open) == "function" then
         put_away()
+    end
+    if Book.gear_tick then
+        Book.gear_tick()
+    end
+    if letting_go and Book.taking and (pad("A") or vise.input.is_down("ENTER")) then
+        block_until = clock + 0.05 -- the press that chose something must not reach the phone, it would open the app again
     end
     if letting_go and clock >= block_until and not pad("B") then
         letting_go = false
@@ -669,6 +743,12 @@ function Book.tick(dt: number)
         for _, control in game_buttons do
             call("PAD::DISABLE_CONTROL_ACTION", "i32,u32,b->", 0, control, true)
             call("PAD::DISABLE_CONTROL_ACTION", "i32,u32,b->", 2, control, true)
+        end
+    end
+    if clock < Book.no_pause then -- a new key is being pressed: P or M would open the pause menu
+        for _, name in { "INPUT_FRONTEND_PAUSE", "INPUT_FRONTEND_PAUSE_ALTERNATE" } do
+            call("PAD::DISABLE_CONTROL_ACTION", "i32,u32,b->", 0, vise.joaat(name), true)
+            call("PAD::DISABLE_CONTROL_ACTION", "i32,u32,b->", 2, vise.joaat(name), true)
         end
     end
     if not open then
@@ -703,10 +783,11 @@ end
 local OX, OY, U = 0.0, 0.0, 1.0 -- its top left corner and the size of one unit, in pixels
 local INK, FADED, RED = { 0.23, 0.15, 0.09 }, { 0.36, 0.27, 0.19 }, { 0.66, 0.23, 0.14 }
 -- the four handwritings: line height and height above the baseline, for a size of 1
-local HAND = { file = PIC .. "book_hand.ttf", tall = 1.26, up = 0.96 }
-local NOTE = { file = PIC .. "book_note.ttf", tall = 1.594, up = 1.063 }
-local BOLD = { file = PIC .. "book_bold.ttf", tall = 1.594, up = 1.063 }
-local TYPE = { file = PIC .. "book_type.ttf", tall = 1.0, up = 0.703 }
+-- (cn = how big a Chinese character is beside them)
+local HAND = { file = PIC .. "book_hand.ttf", tall = 1.26, up = 0.96, cn = 0.88 }
+local NOTE = { file = PIC .. "book_note.ttf", tall = 1.594, up = 1.063, cn = 1.0 }
+local BOLD = { file = PIC .. "book_bold.ttf", tall = 1.594, up = 1.063, cn = 1.0 }
+local TYPE = { file = PIC .. "book_type.ttf", tall = 1.0, up = 0.703, cn = 1.0 }
 
 local function image(file: string, x: number, y: number, w: number, h: number, r: number, g: number, b: number, a: number)
     ui.draw_image(PIC .. file .. ".png", OX + x * U, OY + y * U, w * U, h * U, r, g, b, a)
@@ -751,6 +832,11 @@ end
 -- (in units, not in pixels)
 local function width(s: string, size: number, style: any): number
     local font = font_of(style, size)
+    if font and CJK and CJK.on and CJK.has(s) then
+        return CJK.wide(s, size * U * style.cn, function(t: string): number
+            return (ui.measure_text(t, font))
+        end) / U
+    end
     return if font then (ui.measure_text(s, font)) / U else 0
 end
 
@@ -763,7 +849,16 @@ local function text(x: number, y: number, s: string, size: number, style: any, i
     if align then
         x -= width(s, size, style) * (if align == 2 then 1 else align / 2)
     end
-    ui.draw_text(math.floor(OX + x * U + 0.5), math.floor(OY + y * U - px / style.tall * style.up + 0.5), s, ink[1], ink[2], ink[3], a, font)
+    local left, top = math.floor(OX + x * U + 0.5), math.floor(OY + y * U - px / style.tall * style.up + 0.5)
+    if CJK and CJK.on and CJK.has(s) then
+        CJK.write(ui, s, left, OY + y * U, size * U * style.cn, ink[1], ink[2], ink[3], a, style == BOLD, function(t: string): number
+            return (ui.measure_text(t, font))
+        end, function(t: string, at: number)
+            ui.draw_text(math.floor(at + 0.5), top, t, ink[1], ink[2], ink[3], a, font)
+        end)
+        return
+    end
+    ui.draw_text(left, top, s, ink[1], ink[2], ink[3], a, font)
 end
 
 -- The size that makes it fit
@@ -771,6 +866,9 @@ local function fit(s: string, size: number, style: any, wide: number): number
     local w = width(s, size, style)
     if w <= wide then
         return size
+    end
+    if CJK and CJK.on and CJK.has(s) then
+        return size * wide / w * 0.99
     end
     local _, px = font_of(style, size)
     return rung(px * wide / w, true) / (U * style.tall) -- (down to the next step, so that it does fit)
@@ -785,6 +883,12 @@ local function lines(s: string, size: number, style: any, wide: number): { strin
     end
     if width("Fish", size, style) <= 0 then
         return {} -- the font isn't there yet
+    end
+    if CJK and CJK.on and CJK.has(s) then
+        wrapped[id] = CJK.lines(s, function(t: string): boolean
+            return width(t, size, style) <= wide
+        end)
+        return wrapped[id]
     end
     local out, row = {}, ""
     for word in string.gmatch(s, "%S+") do
@@ -801,15 +905,12 @@ local function lines(s: string, size: number, style: any, wide: number): { strin
     return out
 end
 
-local ps = pcall(require, "Patasnijak_FishBasket_ps") -- (there = PlayStation prompts are set)
+local show_pad = false -- the controller's buttons, also while he uses the keyboard
 local function pad_kind(): string
-    if not K.pad() then
+    if not K.pad() and not show_pad then
         return "keys"
     end
-    if K.buttons == "A" or K.buttons == "X" then
-        return if K.buttons == "A" then "xbox" else "ps" -- (TURN_BUTTON in Patasnijak_FishBasket.luau)
-    end
-    return if ps or vise.input.pad_type() ~= "xbox" then "ps" else "xbox"
+    return if K.xbox() then "xbox" else "ps"
 end
 
 -- A button with its letters on it, x = its middle
@@ -824,10 +925,21 @@ local function key(x: number, y: number, s: string, ink: { number }, at: number)
     return w
 end
 
--- Button A (or Y) and what it does, starting at x
+-- Something dark behind the light buttons at the bottom of a page, so that they can be read on any board
+local function draw_plate(from: number, to: number, y: number)
+    ui.draw_rect(OX + from * U, OY + (y - 24) * U, (to - from) * U, 48 * U, 0.13, 0.07, 0.03, 0.62, 10 * U)
+end
+-- What button A, X or Y is called
+local function button_name(kind: string, which: string): string
+    return if kind == "xbox" then which elseif which == "A" then "Enter" elseif which == "X" then "T" else "X" -- (not M: that is the game's own map and pause)
+end
+-- Button A (or Y) and what it does, starting at x. The next one: 34 further than what comes back
 local function draw_button(x: number, y: number, which: string, label: string, ink: { number }): number
     local kind = pad_kind()
-    local w = 36
+    local w = if kind == "ps" then 36 else math.max(width(button_name(kind, which), 17, TYPE) + 18, 34)
+    if ink[1] > 0.6 then
+        draw_plate(x - 10, x + w + 24 + width(label, 25, BOLD), y)
+    end
     local green = if ink[1] > 0.6 then { 0.45, 0.88, 0.70 } else { 0.13, 0.48, 0.38 }
     local blue = if ink[1] > 0.6 then { 0.62, 0.80, 1 } else { 0.18, 0.37, 0.66 }
     if kind == "ps" then
@@ -847,9 +959,7 @@ local function draw_button(x: number, y: number, which: string, label: string, i
             ui.draw_line(mx - r * 1.15, my + r * 0.8, mx, my - r * 1.2, green[1], green[2], green[3], 1, thick)
         end
     else
-        local s = if kind == "xbox" then which elseif which == "A" then "Enter" elseif which == "X" then "M" else "X"
-        w = math.max(width(s, 17, TYPE) + 18, 34)
-        key(x + w / 2, y, s, ink, -9)
+        key(x + w / 2, y, button_name(kind, which), ink, -9)
     end
     text(x + w + 10, y + 8, label, 25, BOLD, ink, 1)
     return x + w + 10 + width(label, 25, BOLD)
@@ -860,6 +970,9 @@ local function draw_close(x: number, y: number, ink: { number }?, other: string?
     local col, dot = ink or FADED, ink or RED
     local label, kind = other or say(if home and home.sub then "back" else "close"), pad_kind()
     local lx = x - width(label, 21, TYPE)
+    if ink then
+        draw_plate(lx - (if kind == "ps" then 53 else 20 + math.max(width(if kind == "xbox" then "B" else "Backspace", 17, TYPE) + 18, 34)), x + 14, y)
+    end
     text(lx, y + 7, label, 21, TYPE, col, 1)
     if kind == "ps" then
         local bx = lx - 27
@@ -885,11 +998,15 @@ local function where(n: Note): string?
         end
     end
     if best_d < 700 then
-        return best
+        return if CJK and CJK.on then CJK.place[best] or best else best
     end
     local far = if K.unit() == "lb" then string.format("%.1f mi", best_d / 1609) else string.format("%.1f km", best_d / 1000)
-    if K.lang() ~= "en" then
+    if K.lang() == "de" or K.lang() == "es" then
         far = (string.gsub(far, "%.", ","))
+    end
+    if CJK and CJK.on then
+        far = string.gsub(string.gsub(far, " mi", " 英里"), " km", " 公里")
+        best = CJK.place[best] or best
     end
     return say("from", far, best)
 end
@@ -1174,22 +1291,459 @@ if K.orders then
     table.insert(apps, Book.orders)
 end
 
--- One icon on the phone for both: a page to choose from, and Circle leads back to it.
+-- The third page: the rod and the harpoon, to be taken at any time. They are only ever asked for in the
+-- two ways in which the game never swaps or drops a weapon he carries.
+if K.show_gear then
+    type Tool = { id: string, hash: number, sign: number }
+    local TOOLS: { Tool } = { { id = "rod", hash = 0xCCCA787D, sign = 417 }, { id = "harpoon", hash = 0x9C7767FE, sign = 1085 } }
+    local SPEARS = 10 -- the most he can carry
+    -- where everything lies on the page: x, y, width, height
+    local AT: { [string]: { number } } = {
+        board = { 17.4, 13.3, 1465.2, 857.0 }, ring = { 549.3, 63.8, 409.6, 470.4 }, sign = { 463.3, 1.5, 573.3, 121.5 },
+        tag_1 = { 186.3, 584.4, 462.2, 159.3 }, tag_2 = { 853.7, 584.4, 462.2, 158.5 },
+        tagglow_1 = { 175.7, 562.9, 482.9, 180.0 }, tagglow_2 = { 842.9, 562.9, 484.3, 180.0 },
+        rod = { 160.3, 338.1, 621.3, 275.7 }, rodglow = { 122.6, 299.4, 676.6, 325.0 },
+        harpoon = { 837.7, 352.5, 547.4, 237.8 }, harpoonglow = { 807.0, 321.1, 591.4, 277.1 }, oars = { -140.3, 36.5, 261.8, 856.1 },
+    }
+    local roped, roped_at = 1, -9.0 -- 1 = the harpoon is drawn with its rope
+    local LIGHT = { 1, 0.95, 0.84 }
+    local at, at_time = 1, -9.0
+    local why: string?, why_at = nil, -9.0 -- what is in the way, shown for a moment
+    type Take = { tool: Tool, since: number, way: number?, asked: number, drawn: number?, next: number, held: number?, new: boolean, gone: number? }
+    local take: Take? = nil
+
+    local function me(): string?
+        local ok, ped = call("PLAYER::PLAYER_PED_ID", "->h")
+        return if ok and ped and vise.native.handle_valid(ped) then ped else nil
+    end
+    local function has(ped: string, tool: Tool): boolean
+        local ok, got = call("WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", ped, tool.hash, 0, false)
+        return ok and got == true
+    end
+    local function holds(ped: string, tool: Tool): boolean
+        local ok, w = call("WEAPON::GET_SELECTED_PED_WEAPON", "h->u32", ped)
+        return ok and w == tool.hash
+    end
+    local function spears(ped: string): (number?, number?)
+        local ok, kind = call("WEAPON::GET_PED_AMMO_TYPE_FROM_WEAPON", "h,u32->u32", ped, TOOLS[2].hash)
+        if not ok or type(kind) ~= "number" or kind == 0 then
+            return nil, nil
+        end
+        local okn, n = call("WEAPON::GET_PED_AMMO_BY_TYPE", "h,u32->i32", ped, kind)
+        return if okn and type(n) == "number" then n else nil, kind
+    end
+    local function ask(ped: string, t: Take, way: number)
+        local ok, answer = call("VISE::_GIVE_ITEM_TO_PED", "h,u32,i32,i32->i32", ped, t.tool.hash, 1, way)
+        log(string.format("gear: %s asked for, way %d: %s", t.tool.id, way, string.sub(tostring(answer), 1, 120)))
+        t.way, t.asked, t.new = way, clock, true
+    end
+    -- nil = it can be taken now, else the reason
+    local function hindered(ped: string, tool: Tool): string?
+        local okc, inside = call("PED::IS_PED_IN_ANY_VEHICLE", "h,b,b,b->b", ped, true, false, false)
+        if okc and inside == true then
+            return "gear_car"
+        elseif K.carries() then
+            return "gear_cooler"
+        end
+        if tool.id == "rod" then
+            local oks, swims = call("PED::IS_PED_SWIMMING", "h->b", ped)
+            if oks and swims == true then
+                return "gear_water"
+            end
+        end
+        return nil
+    end
+
+    -- The phone goes away, and at the same time he is given what he hasn't got. Nothing waits longer than it must.
+    Book.gear_tick = function()
+        local t = take
+        Book.taking = t ~= nil
+        if not t then
+            return
+        end
+        local ped = me()
+        if not ped then
+            take = nil
+            return
+        end
+        local tool = t.tool
+        if t.gone == nil then -- first the phone (with something in his hands he would keep it)
+            if type(phone) == "table" and type(phone.is_open) == "function" and phone.is_open() then
+                if clock - t.since > 5 then
+                    take = nil
+                    log("gear: " .. tool.id .. ": the phone stayed open")
+                end
+                return
+            end
+            t.gone = clock
+        end
+        if not has(ped, tool) then
+            if t.way == nil then
+                ask(ped, t, 0)
+            elseif t.way == 0 and clock - t.asked > 1.2 then
+                ask(ped, t, 3)
+            elseif t.way == 3 and clock - t.asked > 4.5 then
+                take = nil
+                log("gear: " .. tool.id .. ": the game gave nothing")
+                K.later(say("gear_no_room"))
+            end
+            return
+        end
+        if t.drawn == nil then
+            t.drawn, t.next = clock, clock
+            if tool.id == "harpoon" then
+                local n, kind = spears(ped)
+                if kind and (t.new or n == 0) and (n or 0) < SPEARS then
+                    call("WEAPON::SET_PED_AMMO_BY_TYPE", "h,u32,i32,u32->", ped, kind, SPEARS, 0)
+                end
+            end
+        end
+        if holds(ped, tool) then
+            t.held = t.held or clock
+            if clock - (t.held :: number) > 0.5 then -- (the game leaves it there)
+                take = nil
+                log(string.format("gear: %s in his hands%s, %.2f s after the press, phone gone after %.2f s", tool.id, if t.new then " (new)" else "",
+                    (t.held :: number) - t.since, (t.gone :: number) - t.since))
+            end
+            return
+        end
+        t.held = nil
+        if clock - (t.drawn :: number) > 2.5 then
+            take = nil
+            log("gear: " .. tool.id .. ": not into his hands here")
+            K.later(say("gear_not_here"))
+        elseif clock >= t.next then
+            t.next = clock + 0.12
+            call("WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", ped, tool.hash, true, 0, false, false, 4)
+        end
+    end
+
+    table.insert(apps, {
+        id = "patasnijak_fish_gear", icon = "home_gear",
+        label = function() return say("gear") end,
+        opened = function()
+            at_time, why = clock, nil
+        end,
+        input = function(h: any, t: any)
+            local way = (if h("DPAD_RIGHT") or t("RIGHT") or h("R1") or t("E") then 1 else 0) - (if h("DPAD_LEFT") or t("LEFT") or h("L1") or t("Q") then 1 else 0)
+            local to = math.clamp(at + way, 1, #TOOLS)
+            if to ~= at then
+                at, at_time, why = to, clock, nil
+            elseif h("Y") or t("X") then
+                if K.rope(true) and at ~= 2 then
+                    at, at_time, why = 2, clock, nil -- (it is about the harpoon)
+                end
+            elseif h("A") or t("ENTER") then
+                local ped = me()
+                if not ped then
+                    return
+                end
+                why, why_at = hindered(ped, TOOLS[at]), clock
+                if why then
+                    log("gear: " .. TOOLS[at].id .. " not now, " .. why)
+                    return
+                end
+                take = { tool = TOOLS[at], since = clock, asked = clock, next = clock, new = false }
+                Book.taking = true
+                close("taking the " .. TOOLS[at].id)
+                held_at, away = nil, { at = clock, try = 1, frames = 0, quick = true }
+                block_until = clock + 0.05
+            end
+        end,
+        draw = function()
+            local function part(name: string, a: number)
+                local q = AT[name]
+                if name == "harpoon" or name == "harpoonglow" then -- (with its rope or without, fading over)
+                    image("gear_" .. name .. "_free", q[1], q[2], q[3], q[4], 1, 1, 1, a * (1 - roped))
+                    a *= roped
+                end
+                image("gear_" .. name, q[1], q[2], q[3], q[4], 1, 1, 1, a)
+            end
+            local ped = me()
+            local lit = math.clamp((clock - at_time) / 0.16, 0, 1)
+            local now = if K.rope() == "with" or K.rope() == "ask" then 1 else 0
+            if clock - roped_at > 0.3 then
+                roped = now -- (just opened)
+            end
+            roped = if now > roped then math.min(now, roped + (clock - roped_at) / 0.18) else math.max(now, roped - (clock - roped_at) / 0.18)
+            roped_at = clock
+            part("board", 1)
+            part("ring", 1)
+            part("sign", 1)
+            text(750, 74, say("gear"), 60, HAND, LIGHT, 1, 1)
+            for i, tool in TOOLS do
+                local on = i == at
+                if on then
+                    part("tagglow_" .. i, lit)
+                end
+                part("tag_" .. i, 1)
+                if on then
+                    part(tool.id .. "glow", lit * (0.86 + 0.14 * math.sin(clock * 3)))
+                end
+                part(tool.id, 1)
+                local name = say("gear_" .. tool.id)
+                text(tool.sign, 650, name, fit(name, 50, HAND, 400), HAND, INK, 1, 1)
+                local line, colour = "", FADED
+                if ped and holds(ped, tool) then
+                    line, colour = say("gear_held"), { 0.17, 0.35, 0.20 }
+                elseif tool.id == "harpoon" then
+                    local n = if ped and has(ped, tool) then spears(ped) else nil
+                    line = if n == nil or n == 0 then say("gear_harpoon_" .. (if K.rope() == "with" then "with" elseif K.rope() == "ask" then "more" else "without"), SPEARS) elseif n == 1 then say("gear_spear") else say("gear_spears", n)
+                else
+                    line = say("gear_rod_more")
+                end
+                if on and why and clock - why_at < 2.5 then
+                    line, colour = say(why :: string), RED
+                end
+                text(tool.sign, 690, line, fit(line, 20, TYPE, 400), TYPE, colour, 1, 1)
+            end
+            part("oars", 1)
+            local rope = K.rope()
+            local after = draw_button(116, 802, "A", say("gear_take"), LIGHT)
+            if rope then
+                draw_button(after + 34, 802, "Y", say("rope_" .. rope), LIGHT)
+            end
+            draw_close(1376, 802, LIGHT)
+        end,
+    } :: any)
+end
+
+-- One icon on the phone for all of them: a page to choose from, and Circle leads back to it.
 if #apps > 1 then
-    local book, orders = apps[1], apps[2]
+    local pages: { any } = {} -- from left to right: orders, book, equipment
+    local number: { [string]: number } = {}
+    for _, name in { "orders", "book", "gear" } do
+        for _, app in apps do
+            if app.id == "patasnijak_fish_" .. name then
+                table.insert(pages, app)
+                number[name] = #pages
+            end
+        end
+    end
+    local watch = Book.orders
     local WOOD = { 1, 0.95, 0.84 }
+    local gear_on = false -- the gear wheel at the top is chosen
+    local AMBER = { 1, 0.83, 0.36 }
+
+    -- The settings: every key on the keyboard, to be changed here (the controller stands there to be read only)
+    local GREEN_INK = { 0.17, 0.35, 0.20 }
+    local settings: any = { id = "patasnijak_fish_settings" }
+    do
+        local ROWS = { { "basket", "L1", "pad_down" }, { "eat", "L1", "pad_left" }, { "keep", "A" }, { "act", "A" }, { "cooler", "Y" }, { "loose", "B" },
+            { "trunk", nil :: any, "pad_right" }, { "own", "L1", "pad_up" } }
+        local row, row_at = 1, -9.0
+        local waits: number? = nil -- since when it waits for the new key
+        local told: string?, told_at, told_ink = nil, -9.0, GREEN_INK
+        local no: string?, no_at = nil, -9.0 -- a key that cannot be had
+        local sure_at, all_at = -9.0, -9.0 -- all to default: asked, done
+
+        local function on_pad(r: { any }): string? -- the same on the controller, in words
+            if not vise.input.pad_connected() then
+                return nil
+            end
+            local xbox = K.xbox()
+            local first = r[2]
+            if first == "L1" then
+                first = if xbox then "LB" else "L1"
+            elseif first and not xbox then
+                first = say(if first == "A" then "cross" elseif first == "B" then "circle" else "triangle")
+            end
+            return if first and r[3] then first .. " + " .. say(r[3]) elseif first then first else say(r[3])
+        end
+        -- a key of a keyboard, right = its right side
+        local function key_width(s: string, size: number): number
+            return math.max(if size < 23 then 60 else 72, width(s, size, TYPE) + (if size < 23 then 28 else 40))
+        end
+        local function draw_key(right: number, y: number, s: string, on: boolean, ask: boolean, small: boolean?)
+            local size = if small then 18 else 23
+            local w = key_width(s, size)
+            local x = right - w
+            local function box(dx: number, dy: number, ww: number, h: number, c: { number }, a: number, round: number)
+                ui.draw_rect(OX + (x + dx) * U, OY + (y + dy) * U, ww * U, h * U, c[1], c[2], c[3], a, round * U)
+            end
+            if on then
+                box(-5, -5, w + 10, 80, AMBER, 1, 15)
+            end
+            box(2, 6, w, 70, { 0, 0, 0 }, 0.28, 13)
+            box(0, 0, w, 70, { 0.33, 0.29, 0.21 }, 1, 12)
+            box(0, 0, w, 65, { 0.62, 0.56, 0.44 }, 1, 12)
+            local k = if ask then 0.93 + 0.07 * math.sin(clock * 6) else 1
+            box(6, 3, w - 12, 55, if ask then { 0.94 * k, 0.72 * k, 0.24 * k } else { 0.88, 0.83, 0.71 }, 1, 9)
+            box(6, 3, w - 12, 46, if ask then { 1 * k, 0.83 * k, 0.36 * k } else { 0.95, 0.92, 0.84 }, 1, 9)
+            text(x + w / 2, y + 38 - (23 - size) * 0.4, s, size, TYPE, INK, 1, 1)
+        end
+
+        -- which button symbols are shown, with two of them
+        local function draw_symbols(on: boolean)
+            local function box(x: number, y: number, w: number, h: number, c: { number }, a: number, round: number)
+                ui.draw_rect(OX + x * U, OY + y * U, w * U, h * U, c[1], c[2], c[3], a, round * U)
+            end
+            if on then
+                box(1041, 91, 353, 54, AMBER, math.clamp((clock - row_at) / 0.12, 0, 1), 12)
+            end
+            box(1046, 96, 343, 44, { 0.97, 0.93, 0.84 }, 1, 8)
+            local s = say("set_look", if K.keys.symbols() == "A" then "Xbox" else "PlayStation")
+            text(1060, 124, s, fit(s, 20, TYPE, 236), TYPE, INK, 1)
+            show_pad = true
+            draw_button(1306, 118, "A", "", INK)
+            draw_button(1346, 118, "Y", "", INK)
+            show_pad = false
+        end
+
+        local tab, turned, turned_at = 1, 1, -9.0 -- the keys, or the help
+        settings.opened = function()
+            tab, turned_at = 1, -9
+            row, row_at, waits, told, sure_at, all_at = 1, clock, nil, nil, -9, -9
+        end
+        settings.back = function(): boolean
+            if waits then
+                waits = nil
+                return true
+            end
+            return false
+        end
+        settings.input = function(h: any, t: any)
+            if waits then
+                Book.no_pause = clock + 0.6
+                local key, bad = K.keys.pressed(), K.keys.refused()
+                if bad then
+                    waits, no, no_at = clock, bad, clock
+                    log("key: " .. bad .. " belongs to the game")
+                elseif key and clock - waits > 0.12 then
+                    local other = K.keys.set(ROWS[row][1], key)
+                    local too = K.keys.shared(ROWS[row][1])
+                    waits, told, told_at = nil, if too then say("set_too") elseif other then say("set_swapped", say("k_" .. other)) else say("set_done"), clock
+                    told_ink = if too then RED else GREEN_INK
+                elseif clock - waits > 10 then
+                    waits = nil
+                end
+                return
+            end
+            local left, right = h("L1") or t("Q"), h("R1") or t("E")
+            if watch and (left or right) then
+                tab, turned, turned_at, told, sure_at = 3 - tab, if right then 1 else -1, clock, nil, -9
+                log("settings: " .. (if tab == 1 then "keys" else "help"))
+                return
+            elseif tab == 2 then
+                watch.help_input(h, t)
+                return
+            end
+            if h("X") or t("T") then
+                if clock - sure_at < 3 then
+                    K.keys.reset()
+                    sure_at, all_at, told = -9, clock, nil
+                else
+                    sure_at, all_at = clock, -9
+                end
+                return
+            end
+            local dx = (if h("DPAD_RIGHT") or t("RIGHT") then 1 else 0) - (if h("DPAD_LEFT") or t("LEFT") then 1 else 0)
+            local dy = (if h("DPAD_DOWN") or t("DOWN") then 1 else 0) - (if h("DPAD_UP") or t("UP") then 1 else 0)
+            if dx ~= 0 or dy ~= 0 or h("A") or t("ENTER") or h("Y") or t("X") then
+                sure_at, all_at = -9, -9 -- (something else: not meant)
+            end
+            local to = row
+            if dx > 0 and row % 2 == 1 or dx < 0 and row % 2 == 0 then
+                to = row + dx
+            elseif dy ~= 0 then
+                to = row + dy * 2
+            end
+            if row ~= 9 and to > 8 then -- (the last row stays the last one)
+                to = row
+            end
+            if row == 9 then -- (the button symbols, above the keys)
+                to = if dy > 0 then 2 else 9
+                if h("A") or t("ENTER") or dx ~= 0 then
+                    K.keys.symbols(true)
+                end
+            elseif row <= 2 and dy < 0 then
+                to = 9
+            end
+            if to ~= row and to >= 1 and to <= 9 then
+                row, row_at, told = to, clock, nil
+            elseif row == 9 then
+                return
+            elseif row == 8 then -- (no key of its own)
+                if h("A") or t("ENTER") or h("Y") or t("X") then
+                    told, told_at, told_ink = say("set_with"), clock, RED
+                end
+            elseif h("A") or t("ENTER") then
+                waits, told, no = clock, nil, nil
+            elseif h("Y") or t("X") then
+                local other = K.keys.set(ROWS[row][1], nil)
+                told_ink = GREEN_INK
+                told, told_at = if other then say("set_swapped", say("k_" .. other)) else say("set_done"), clock
+            end
+        end
+        settings.draw = function()
+            image("order_board", 0, 0, 1500, 860, 1, 1, 1, 1)
+            text(750, 74, say("settings"), 60, HAND, WOOD, 1, 1)
+            if watch then
+                watch.draw_tabs({ say("set_keys"), watch.help_name() }, tab, turned, turned_at)
+                if tab == 2 then
+                    watch.draw_help()
+                    draw_close(1376, 802, WOOD)
+                    return
+                end
+            end
+            draw_symbols(row == 9)
+            for i, r in ROWS do
+                local x, y = if i % 2 == 1 then 112 else 764, 162 + (i - 1) // 2 * 140
+                local on, last = i == row, i == 8
+                local ask = on and waits ~= nil
+                if on then
+                    local k = math.clamp((clock - row_at) / 0.12, 0, 1)
+                    ui.draw_rect(OX + (x - 6) * U, OY + (y - 6) * U, 636 * U, 128 * U, AMBER[1], AMBER[2], AMBER[3], k, 9 * U)
+                end
+                image("keys_strip_" .. (if (i + (i - 1) // 2) % 2 == 0 then 2 else 1), x - 12, y - 6, 652, 146, 1, 1, 1, 1)
+                -- the key first: the name gets the room that is left
+                local label = K.keys.label(K.keys.get(if last then "basket" else r[1]))
+                local room = 560 - key_width(label, if last then 18 else 23)
+                if last then -- Shift and the one of the basket menu
+                    local left = x + 598 - key_width(label, 18)
+                    draw_key(x + 598, y + 22, label, false, false, true)
+                    text(left - 15, y + 61, "+", 24, TYPE, FADED, 1, 1)
+                    draw_key(left - 30, y + 22, "Shift", false, false, true)
+                    room -= 30 + key_width("Shift", 18)
+                else
+                    draw_key(x + 598, y + 22, if ask then "?" else label, on, ask)
+                end
+                local name = say("k_" .. r[1])
+                text(x + 28, y + 56, name, fit(name, 40, HAND, room), HAND, INK, 1)
+                local line, colour = on_pad(r) or "", FADED
+                if ask then
+                    line, colour = if no and clock - no_at < 4 then say("set_no", no) else say("set_press"), RED
+                elseif on and told and clock - told_at < 5 then
+                    line, colour = told :: string, told_ink
+                end
+                text(x + 30, y + 90, line, fit(line, 19, TYPE, room), TYPE, colour, 1)
+            end
+            if not waits then
+                local bx = draw_button(116, 802, "A", say("set_change"), WOOD)
+                if row ~= 9 then
+                    bx = draw_button(bx + 34, 802, "Y", say("set_reset"), WOOD)
+                end
+                local sure, done = clock - sure_at < 3, clock - all_at < 3
+                draw_button(bx + 34, 802, "X", say(if sure then "set_sure" elseif done then "set_all_done" else "set_all"),
+                    if sure then { 1, 0.80, 0.36 } else WOOD)
+            end
+            draw_close(1376, 802, WOOD, if waits then say("set_cancel") else nil)
+        end
+    end
     local at, at_time = 1, -9.0
     home = {
         id = "patasnijak_fish_basket", icon = "basket_icon",
         label = function() return say("home") end,
         opened = function()
-            home.sub = nil
-            Book.orders.turn_watch(true) -- (it starts with the game's time)
-            if Book.last then
-                at = 2 -- a fish was caught: the book first, unless an order is ready
+            home.sub, gear_on = nil, false
+            if watch then
+                watch.turn_watch(true) -- (it starts with the game's time)
             end
-            if Book.orders.news().ready > 0 then
-                at = 1
+            if Book.last and number.book then
+                at = number.book -- a fish was caught: the book first, unless an order is ready
+            end
+            if watch and watch.news().ready > 0 then
+                at = number.orders
             end
             at_time = clock
         end,
@@ -1206,24 +1760,36 @@ if #apps > 1 then
             return true
         end,
         input = function(h: any, t: any)
-            if home.sub ~= book and (h("X") or t("M")) then
-                Book.orders.turn_watch()
+            if watch and (home.sub == nil or home.sub == watch) and (h("X") or t("T")) then
+                watch.turn_watch()
                 return
             end
             if home.sub then
                 home.sub.input(h, t)
                 return
             end
-            if h("Y") or t("X") then
-                Book.orders.next_watch()
+            if watch and (h("Y") or t("X")) then
+                watch.next_watch()
                 return
             end
             local way = (if h("DPAD_RIGHT") or t("RIGHT") or h("R1") or t("E") then 1 else 0) - (if h("DPAD_LEFT") or t("LEFT") or h("L1") or t("Q") then 1 else 0)
-            local to = math.clamp(at + way, 1, 2)
+            if h("DPAD_UP") or t("UP") then
+                gear_on, at_time = true, clock
+                return
+            elseif gear_on and (way ~= 0 or h("DPAD_DOWN") or t("DOWN")) then
+                gear_on, at_time = false, clock
+                return
+            elseif gear_on and (h("A") or t("ENTER")) then
+                home.sub = settings
+                settings.opened()
+                log("settings opened")
+                return
+            end
+            local to = math.clamp(at + way, 1, #pages)
             if to ~= at then
                 at, at_time = to, clock
             elseif h("A") or t("ENTER") then
-                home.sub = if at == 1 then orders else book
+                home.sub = pages[at]
                 home.sub.opened()
                 log(home.sub.id .. ": opened from the start page")
             end
@@ -1241,35 +1807,61 @@ if #apps > 1 then
                     caught += 1
                 end
             end
-            local news = Book.orders.news()
             local last = nil
             for _, s in SPECIES do
                 if s.key == Book.last then
                     last = K.name(s)
                 end
             end
-            for i, card in { { "home_orders", orders.label(), news.text, news.ready > 0 }, { "home_book", book.label(), if last then say("newest", last) else say("of_all", caught, all), last ~= nil } } do
-                local on = i == at
+            local cards: { any } = {} -- picture, name, line below, green line?
+            for _, app in pages do
+                if app == watch then
+                    local news = watch.news()
+                    table.insert(cards, { "home_orders_2", app.label(), news.text, news.ready > 0 })
+                elseif app.id == "patasnijak_fish_book" then
+                    table.insert(cards, { "home_book_3", app.label(), if last then say("newest", last) else say("of_all", caught, all), last ~= nil })
+                else
+                    table.insert(cards, { "home_gear", app.label(), say("gear_both"), false })
+                end
+            end
+            -- two big ones, or three a bit smaller
+            local three = #cards > 2
+            local big, wide = if three then 322 else 390, if three then 194 else 214
+            local low = if three then 20 else 0 -- (below the watch)
+            for i, card in cards do
+                local on = i == at and not gear_on
                 local grow = if on then math.clamp((clock - at_time) / 0.14, 0, 1) else 0
-                local size = 390 + 34 * grow
-                local cx, cy = if i == 1 then 440 else 1060, 372
+                local size = big + 34 * grow
+                local cx, cy = if three then 744 + (i - 2) * 424 else 750 + (i - 1.5) * 620, if three then 410 else 372
                 if on then
                     local g = size + 26
-                    ui.draw_rect(OX + (cx - g / 2) * U, OY + (cy - g / 2) * U, g * U, g * U, 1, 0.83, 0.36, 0.85 * grow, 104 * U)
+                    ui.draw_rect(OX + (cx - g / 2) * U, OY + (cy - g / 2) * U, g * U, g * U, 1, 0.83, 0.36, 0.85 * grow, 0.231 * g * U)
                 end
                 local tone = if on then 1 else 0.72
                 image(card[1] :: string, cx - size / 2, cy - size / 2, size, size, tone, tone, tone, 1)
                 -- its name on a paper sign
-                ui.draw_rect(OX + (cx - 210) * U, OY + 612 * U, 420 * U, 122 * U, 0, 0, 0, 0.35, 10 * U)
-                ui.draw_rect(OX + (cx - 214) * U, OY + 606 * U, 428 * U, 122 * U, 0.97 * tone, 0.93 * tone, 0.84 * tone, 1, 10 * U)
-                text(cx, 660, card[2] :: string, fit(card[2] :: string, 50, HAND, 396), HAND, INK, 1, 1)
+                ui.draw_rect(OX + (cx - wide + 4) * U, OY + (612 + low) * U, (wide * 2 - 8) * U, 122 * U, 0, 0, 0, 0.35, 10 * U)
+                ui.draw_rect(OX + (cx - wide) * U, OY + (606 + low) * U, wide * 2 * U, 122 * U, 0.97 * tone, 0.93 * tone, 0.84 * tone, 1, 10 * U)
+                text(cx, 660 + low, card[2] :: string, fit(card[2] :: string, 50, HAND, wide * 2 - 32), HAND, INK, 1, 1)
                 local line = card[3] :: string
-                text(cx, 706, line, fit(line, 21, TYPE, 396), TYPE, if card[4] then { 0.17, 0.35, 0.20 } else FADED, 1, 1)
+                text(cx, 706 + low, line, fit(line, 21, TYPE, wide * 2 - 32), TYPE, if card[4] then { 0.17, 0.35, 0.20 } else FADED, 1, 1)
             end
-            draw_button(116, 802, "A", say("choose"), WOOD)
+            -- the small ship's wheel: settings
+            local g = if gear_on then math.clamp((clock - at_time) / 0.14, 0, 1) else 0
+            local name = say("settings")
+            local wide_ = width(name, 26, BOLD)
+            if gear_on then
+                ui.draw_rect(OX + 131 * U, OY + 96.8 * U, (140 + wide_) * U, 72 * U, AMBER[1], AMBER[2], AMBER[3], 0.95 * g, 36 * U)
+            end
+            ui.draw_rect(OX + 136 * U, OY + 101.8 * U, (130 + wide_) * U, 62 * U, 0.13, 0.07, 0.03, 0.78, 31 * U)
+            image("settings_wheel", 84.6 - 6 * g, 67.5 - 6 * g, 130.6 + 12 * g, 130.6 + 12 * g, 1, 1, 1, 1)
+            text(234, 141.8, name, 26, BOLD, if gear_on then AMBER else WOOD, 1)
+            local bx = draw_button(116, 802, "A", say("choose"), WOOD) + 34
             draw_close(1376, 802, WOOD, say("hold"))
-            draw_button(270, 802, "Y", Book.orders.watch_label(), WOOD)
-            Book.orders.draw_watch(690)
+            if watch then
+                bx = draw_button(bx, 802, "Y", watch.watch_label(), WOOD) + 34
+                watch.draw_watch(bx)
+            end
         end,
     }
     apps = { home }

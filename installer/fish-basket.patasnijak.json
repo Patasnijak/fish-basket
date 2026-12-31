@@ -1,7 +1,7 @@
 {
   "id": "fish-basket",
   "name": "Fish Basket",
-  "version": "1.8.1",
+  "version": "1.9.0",
   "files": [
     {
       "source": "Patasnijak_FishBasket_text.luau",
@@ -25,6 +25,24 @@
       "source": "Patasnijak_FishBasket_orders.luau",
       "folder": "scripts/lib",
       "name": "Patasnijak_FishBasket_orders.luau",
+      "old_names": []
+    },
+    {
+      "source": "Patasnijak_FishBasket_cjk.luau",
+      "folder": "scripts/lib",
+      "name": "Patasnijak_FishBasket_cjk.luau",
+      "old_names": []
+    },
+    {
+      "source": "Patasnijak_FishBasket_zh.luau",
+      "folder": "scripts/lib",
+      "name": "Patasnijak_FishBasket_zh.luau",
+      "old_names": []
+    },
+    {
+      "source": "Patasnijak_FishBasket_zht.luau",
+      "folder": "scripts/lib",
+      "name": "Patasnijak_FishBasket_zht.luau",
       "old_names": []
     },
     {
@@ -1078,20 +1096,6 @@
       "quiet": true
     },
     {
-      "source": "Patasnijak_FishBasket/home_book.png",
-      "folder": "scripts/Patasnijak_FishBasket",
-      "name": "home_book.png",
-      "old_names": [],
-      "quiet": true
-    },
-    {
-      "source": "Patasnijak_FishBasket/home_orders.png",
-      "folder": "scripts/Patasnijak_FishBasket",
-      "name": "home_orders.png",
-      "old_names": [],
-      "quiet": true
-    },
-    {
       "source": "Patasnijak_FishBasket/basket_icon.png",
       "folder": "scripts/Patasnijak_FishBasket",
       "name": "basket_icon.png",
@@ -1221,6 +1225,402 @@
       "source": "Patasnijak_FishBasket/order_strip.png",
       "folder": "scripts/Patasnijak_FishBasket",
       "name": "order_strip.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/book_stamp_zh_1.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "book_stamp_zh_1.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/book_stamp_zh_2.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "book_stamp_zh_2.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/book_stamp_zh_3.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "book_stamp_zh_3.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/book_stamp_zh_4.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "book_stamp_zh_4.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/book_stamp_zht_1.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "book_stamp_zht_1.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/book_stamp_zht_2.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "book_stamp_zht_2.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/book_stamp_zht_3.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "book_stamp_zht_3.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/book_stamp_zht_4.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "book_stamp_zht_4.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/gear_board.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "gear_board.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/gear_harpoon.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "gear_harpoon.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/gear_harpoon_free.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "gear_harpoon_free.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/gear_harpoonglow.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "gear_harpoonglow.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/gear_harpoonglow_free.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "gear_harpoonglow_free.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/gear_oars.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "gear_oars.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/gear_ring.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "gear_ring.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/gear_rod.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "gear_rod.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/gear_rodglow.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "gear_rodglow.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/gear_sign.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "gear_sign.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/gear_tag_1.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "gear_tag_1.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/gear_tag_2.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "gear_tag_2.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/gear_tagglow_1.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "gear_tagglow_1.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/gear_tagglow_2.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "gear_tagglow_2.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/help_app.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "help_app.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/help_book.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "help_book.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/help_catch.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "help_catch.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/help_cooler.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "help_cooler.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/help_fresh.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "help_fresh.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/help_gear.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "help_gear.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/help_grill.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "help_grill.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/help_harpoon.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "help_harpoon.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/help_lure.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "help_lure.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/help_orders.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "help_orders.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/help_own.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "help_own.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/help_sell.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "help_sell.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/help_start.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "help_start.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/home_book_3.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "home_book_3.png",
+      "old_names": [
+        "home_book.png"
+      ],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/home_gear.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "home_gear.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/home_orders_2.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "home_orders_2.png",
+      "old_names": [
+        "home_orders.png"
+      ],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/keys_strip_1.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "keys_strip_1.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/keys_strip_2.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "keys_strip_2.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/order_stamp_zh_paid.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "order_stamp_zh_paid.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/order_stamp_zh_ready.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "order_stamp_zh_ready.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/order_stamp_zh_taken.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "order_stamp_zh_taken.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/order_stamp_zht_paid.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "order_stamp_zht_paid.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/order_stamp_zht_ready.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "order_stamp_zht_ready.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/order_stamp_zht_taken.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "order_stamp_zht_taken.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/settings_wheel.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "settings_wheel.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/stamp_zh.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "stamp_zh.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/stamp_zht.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "stamp_zht.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/zh_big_aa8f.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "zh_big_aa8f.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/zh_bold_aa8f.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "zh_bold_aa8f.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/zh_font-license.txt",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "zh_font-license.txt",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/zh_small_aa8f.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "zh_small_aa8f.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/zht_big_4715.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "zht_big_4715.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/zht_bold_4715.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "zht_bold_4715.png",
+      "old_names": [],
+      "quiet": true
+    },
+    {
+      "source": "Patasnijak_FishBasket/zht_small_4715.png",
+      "folder": "scripts/Patasnijak_FishBasket",
+      "name": "zht_small_4715.png",
       "old_names": [],
       "quiet": true
     }

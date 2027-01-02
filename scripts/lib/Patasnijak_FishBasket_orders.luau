@@ -14,7 +14,7 @@ type Order = {
 local Orders: any = {}
 
 -- must be the version of the script: a file left over from an older version is noticed
-Orders.version = "1.9.0"
+Orders.version = "2.0.0"
 
 local SET = {
     taken = 3,          -- so many at once
@@ -37,6 +37,7 @@ local KIND: { [string]: { chance: number, pay: number, time: number } } = {
     big = { chance = 2, pay = 1.5, time = 9000 },
     spear = { chance = 1.5, pay = 1.3, time = 9000 },
     night = { chance = 1.5, pay = 1.4, time = 9000 },
+    bulk = { chance = 0, pay = 1.5, time = 14400 }, -- only after a full stamp card: many fish
 }
 -- ... and how many times the normal price: common, uncommon, rare, legendary fish
 local RARE_PAY = { 1.1, 1.3, 2.2, 3.0 }
@@ -46,10 +47,17 @@ local WAY_PAY, FAR_PAY, WAY_MAX = 12, 30, 300 -- for the way to the buyer: dolla
 local NEAR = 5000 -- metres; closer than this is close by (at least the three closest are)
 -- Regular customers: after so many orders he gives a star, and each star is worth more pay
 local STARS, STAR_PAY = { 3, 8, 15 }, 0.05
+-- Our stamp card: ten stamps, and the delivery after them (the red field) is cheaper for him. Counted with the deliveries.
+local CARD, CARD_OFF = 11, 0.10
 local HISTORY = 10 -- so many deliveries are kept in the order book
 local KINDS = { "plain", "fresh", "big", "spear", "night" }
 
 local SAY: { [string]: { [string]: { string } } } = {
+    bulk = {
+        en = { "Your card is full, and so are my tables. Bring me plenty!", "You never let me down. This is a big one, and I pay for it.", "Big party, and there is only one person I'd ask." },
+        de = { "Deine Karte ist voll, und mein Laden auch. Bring mir viel!", "Auf dich ist Verlass. Das hier ist gross, und ich zahle gut.", "Grosses Fest, und da frage ich nur einen." },
+        es = { "Tu tarjeta está llena y mi local también. ¡Trae mucho!", "Nunca me fallas. Esto es grande, y lo pago bien.", "Gran fiesta, y solo hay una persona a quien preguntar." },
+    },
     plain = {
         en = { "Full house tonight. I need fish, and I need it soon!", "My supplier let me down. Can you help me out?", "Regulars keep asking for this. Bring me some, please.", "Nothing special, just good fish. I pay well." },
         de = { "Heute Abend ist volles Haus. Ich brauche Fisch, und zwar bald!", "Mein Lieferant lässt mich hängen. Kannst du aushelfen?", "Meine Stammgäste fragen ständig danach. Bring mir welche.", "Nichts Besonderes, einfach guter Fisch. Ich zahle gut." },
@@ -146,6 +154,16 @@ local THANKS_SHOP: { [string]: { string } } = {
     es = { "Perfecto. ¡Directo a la vitrina!", "¡Voy a necesitar una nevera más grande!", "Vendido antes de esta noche, te lo prometo." },
 }
 -- Stands and trucks have no house that could be full: this instead of the first line of SAY.plain
+-- Every customer has a sign (sign_*.png) and an emblem for his stamp card (brand_*.png): the same in every language
+local BRAND: { [string]: string } = {
+    ["Peterson Fisheries"] = "peterson", ["Fish Bits Seafood Processing"] = "fishbits", ["Paul Fisher & Sons"] = "paul", ["Shrimp & Save"] = "shrimp",
+    ["Cash's Crawfish"] = "cash", ["Chumbox Seafood"] = "chumbox", ["Ramon's Groceries"] = "ramon", ["Valentín's Cuban Cuisine"] = "valentin",
+    ["Grassrivers Cafe & Deli"] = "grass", ["Mariana's Caféteria"] = "mariana", ["La Medusa"] = "medusa", ["The Rusty Anchor"] = "anchor",
+    ["The Cheeky Mutineer"] = "mutineer", ["Tiki Touchdown"] = "tiki", ["Skeeter's"] = "skeeter", ["LaDonna's Soul Food"] = "ladonna",
+    ["Paradise RV Park Bar"] = "paradise", ["Nate's Bar"] = "nate", ["Jim's Mini Mart"] = "jim", ["Poppers Convenience Store"] = "poppers",
+    ["Chang Thai & Sushi"] = "chang", ["Calypso's Crab House"] = "calypso", ["Craw Mama!"] = "mama", ["Claws N' All"] = "claws",
+    ["Sugar Hook'd"] = "sugar", ["Tasty Temaki Tequesta"] = "temaki", ["Tasty Temaki Ocean Beach"] = "temaki", ["Tasty Temaki Waning Sands"] = "temaki",
+}
 local STAND = { ["Cash's Crawfish"] = true, ["Chumbox Seafood"] = true, ["LaDonna's Soul Food"] = true, ["Claws N' All"] = true, ["Sugar Hook'd"] = true }
 local QUEUE: { [string]: string } = {
     en = "The queue goes round the corner. I need fish, and I need it soon!",
@@ -153,7 +171,7 @@ local QUEUE: { [string]: string } = {
     es = "La cola da la vuelta a la esquina. ¡Necesito pescado, y pronto!",
 }
 local function words_of(from: string, kind: string, lang: string): { string }
-    local all = (if TRADE[from] then SAY_TRADE elseif SHOP[from] then SAY_SHOP else SAY)[kind] or SAY.plain
+    local all = (if TRADE[from] then SAY_TRADE elseif SHOP[from] then SAY_SHOP else SAY)[kind] or (if kind == "bulk" then SAY.bulk else SAY.plain)
     local words = all[lang] or all.en
     if STAND[from] and all == SAY.plain then
         words = table.clone(words)
@@ -215,6 +233,11 @@ local STR: { [string]: { [string]: string } } = {
     n_notes = { en = "Notes on the board: %d", de = "Zettel an der Pinnwand: %d", es = "Notas en el tablón: %d" },
     r_next = { en = "%d more for the next star", de = "Noch %d bis zum nächsten Stern", es = "%d más para la próxima estrella" },
     r_star = { en = "New star: +%d%% pay!", de = "Neuer Stern: +%d %% Lohn!", es = "¡Nueva estrella: +%d %%!" },
+    card_full = { en = "Card full! Now he has a big order for you", de = "Karte voll! Jetzt hat er einen Grossauftrag", es = "¡Tarjeta llena! Ahora tiene un gran pedido" },
+    c_bulk = { en = "Big order: 50% more pay", de = "Grossauftrag: 50 % mehr Lohn", es = "Gran pedido: un 50 % más" },
+    bulk_new = { en = "%s has a big order for you. It pays 50%% more!", de = "%s hat einen Grossauftrag für dich: 50 %% mehr Lohn!", es = "%s tiene un gran pedido para ti: ¡paga un 50 %% más!" },
+    card_due = { en = "Card full: %d%% off", de = "Karte voll: %d %% Rabatt", es = "Tarjeta llena: -%d %%" },
+    card_hint = { en = "Every %dth delivery: %d%% off, then a big order", de = "Jede %d. Lieferung: %d %% Rabatt, dann Grossauftrag", es = "Cada %d entregas: %d %% menos y un gran pedido" },
     r_all = { en = "Your best customer", de = "Dein bester Kunde", es = "Tu mejor cliente" },
     app = { en = "Fish Orders", de = "Fischaufträge", es = "Pedidos" },
     accepted = { en = "%d of %d accepted", de = "%d von %d angenommen", es = "%d de %d aceptados" },
@@ -316,6 +339,7 @@ local me: any = nil -- where he is, looked up once a second
 local me_wait, goal_now, riding = 0.0, nil :: any, false
 local show_until = -9.0 -- the small note at the side, after a catch
 local receipt: any = nil -- what was just delivered
+local CARD_STAMP = 3.7 -- ... and the one on the stamp card
 local STAMP = 1.3 -- seconds until the stamp hits it
 -- how long ago, by the computer's own clock: every picture gets a new step (the script itself runs less often)
 local function age(r: any): number
@@ -562,6 +586,54 @@ local function invent(avoid: { [string]: boolean }?): Order?
     return o
 end
 
+-- Has he all ten stamps, so that the next delivery is the cheaper one? Then his notes cost less (o.full = the price without that)
+local function card_due(buyer: string): boolean
+    local c = customers[buyer]
+    return c ~= nil and c.n % CARD == CARD - 1
+end
+local function card_prices()
+    for _, v in list do
+        local o = v :: any
+        local due = card_due(o.from)
+        if due and not o.full then
+            o.full = o.pay
+            o.pay = round_to(o.full * (1 - CARD_OFF), 5)
+        elseif not due and o.full then
+            o.pay, o.full = o.full, nil
+        end
+    end
+end
+
+-- The thanks for a full card: many fish of one or two kinds he knows, none too rare, with a lot of time and good pay
+local function big_order(from: string): Order?
+    local notes, good, any = K.notes(), {}, {}
+    for _, s in known() do
+        if notes[s.key] then
+            table.insert(if s.rarity <= 2 then good else any, s)
+        end
+    end
+    local o: Order = { from = from, kind = "bulk", items = {}, pay = 0, left = KIND.bulk.time, taken = false, text = math.random(#SAY.bulk.en) }
+    local worth = 0
+    if #good == 0 then
+        good = any
+    end
+    if #good == 0 then
+        return nil
+    end
+    for i, want in if #good > 1 then { 3, 2 } else { 4 } do
+        local s = table.remove(good, math.random(#good)) :: any
+        worth += K.price({ key = s.key, grams = (s.min + (s.max - s.min) * 0.35) * 1000 }) * want * RARE_PAY[s.rarity]
+        table.insert(o.items, { key = s.key, want = want })
+    end
+    local way, me, to = 0, K.pos(), K.places[from]
+    if me and to then
+        local d = math.sqrt((me.x - to.x) ^ 2 + (me.y - to.y) ^ 2)
+        way = math.min((math.min(d, NEAR) * WAY_PAY + math.max(d - NEAR, 0) * FAR_PAY) / 1000, WAY_MAX)
+    end
+    o.pay = round_to((worth * KIND.bulk.pay + 15 + way) * (1 + STAR_PAY * stars(from)), 5)
+    return o
+end
+
 local function at_hand(): { { any } }
     return { K.basket(), K.cooler_fish() }
 end
@@ -576,14 +648,14 @@ local function refresh()
     end
     local old: { [string]: boolean }, n = {}, 0
     for i = #list, 1, -1 do
-        if not list[i].taken then
+        if not list[i].taken and list[i].kind ~= "bulk" then
             old[list[i].from] = true
             table.remove(list, i)
             n += 1
         end
     end
     local made = 0
-    for _ = 1, SET.offers do
+    for _ = 1, SET.offers - count(false) do -- (a big order stays)
         -- (somebody else than before; with few fish known only the nearest ask, so they may come again)
         local o = (if #known() >= SET.species then invent(old) else nil) or invent()
         if o then
@@ -616,7 +688,7 @@ function app.encode(parts: { string })
         for _, item in o.items do
             table.insert(items, item.key .. "." .. item.want)
         end
-        table.insert(parts, string.format("$%s|%s|%d|%d|%d|%d|%d|%d|%s", o.from, o.kind, o.pay, math.max(o.left, 0), if o.taken then 1 else 0,
+        table.insert(parts, string.format("$%s|%s|%d|%d|%d|%d|%d|%d|%s", o.from, o.kind, (o :: any).full or o.pay, math.max(o.left, 0), if o.taken then 1 else 0,
             o.text, o.fresh or 0, o.grams or 0, table.concat(items, "+")))
     end
     -- the order book: "*b|buyer|orders|dollars|fish", "*s|dollars|buyer" (the best),
@@ -732,7 +804,7 @@ local function find_strips()
         if o.taken then
             local _, all, have = pick(o, at_hand())
             night_open = night_open or (o.night == true and not all)
-            if SET.notes == "all" or all or (clock < show_until and app.about == o) or (riding and goal_now and goal_now.order == o) then
+            if K.notes_mode() == "all" or all or (clock < show_until and app.about == o) or (riding and goal_now and goal_now.order == o) then
                 table.insert(strips, { o = o, all = all, have = have })
             end
         end
@@ -774,14 +846,16 @@ function app.tick(dt: number)
         end
     end
     local r = receipt
-    if r and not r.knocked and age(r) >= STAMP - 0.03 then
-        r.knocked = true
+    local card_hit = r and r.knocked and not r.knocked_card and age(r) >= CARD_STAMP - 0.03
+    if r and (card_hit or (not r.knocked and age(r) >= STAMP - 0.03)) then
+        r.knocked, r.knocked_card = true, card_hit or nil
         if SET.knock > 0 then
             pcall(function()
                 K.vise.audio.play_at("Patasnijak_FishBasket/stamp.wav", 0, 0, 0, { volume = SET.knock })
             end)
         end
     end
+    card_prices()
     wait -= dt
     me_wait -= dt
     if me_wait <= 0 then
@@ -908,17 +982,34 @@ function app.done(o: Order, fish: { any })
     while #history > HISTORY do
         table.remove(history)
     end
-    receipt = { from = o.from, pay = o.pay, rows = rows, at = clock, stars = stars(o.from), new = stars(o.from) > before, n = c.n,
+    receipt = { from = o.from, pay = o.pay, rows = rows, at = clock, stars = stars(o.from), new = stars(o.from) > before, n = c.n, card = true,
         thanks = thanks_of(o) }
     if stars(o.from) > before then
         K.later(say("star", o.from, math.floor(stars(o.from) * STAR_PAY * 100 + 0.5)))
         K.log(string.format("orders: star %d from %s", stars(o.from), o.from))
+    end
+    if c.n % CARD == 0 then
+        local b = big_order(o.from)
+        if b then
+            if count(false) >= SET.offers then
+                for n = 1, #list do
+                    if not list[n].taken and list[n].kind ~= "bulk" then
+                        table.remove(list, n)
+                        break
+                    end
+                end
+            end
+            table.insert(list, b)
+            K.later(say("bulk_new", o.from))
+            K.log(string.format("orders: card full, big order from %s, $%d", o.from, b.pay))
+        end
     end
     me_wait = 0
     local i = table.find(list, o)
     if i then
         table.remove(list, i)
     end
+    card_prices()
     wait = math.max(wait, 30)
     K.log(string.format("orders: delivered to %s (%s), $%d", o.from, o.kind, o.pay))
 end
@@ -1205,10 +1296,11 @@ function app.input(hit: any, typed: any)
     local dy = (if hit("DPAD_DOWN") or typed("DOWN") then 1 else 0) - (if hit("DPAD_UP") or typed("UP") then 1 else 0)
     if dx ~= 0 or dy ~= 0 then
         local to = math.clamp(sel + dx, 1, math.max(#list, 1))
-        if dy > 0 and sel <= 3 and #list > 3 then
-            to = math.min(sel + 3, #list)
-        elseif dy < 0 and sel > 3 then
-            to = sel - 3
+        local cols = math.max(3, math.ceil(#list / 2))
+        if dy > 0 and sel <= cols and #list > cols then
+            to = math.min(sel + cols, #list)
+        elseif dy < 0 and sel > cols then
+            to = sel - cols
         end
         if to ~= sel then
             sel, sel_at = to, clock
@@ -1238,7 +1330,11 @@ function app.input(hit: any, typed: any)
         K.log(string.format("orders: accepted from %s (%s), $%d", o.from, o.kind, o.pay))
         K.save()
     elseif o.taken and (hit("Y") or typed("X")) then
-        table.remove(list, sel)
+        if o.kind == "bulk" then -- (back on the board: he waits for it)
+            o.taken = false
+        else
+            table.remove(list, sel)
+        end
         details = false
         K.log("orders: given back to " .. o.from)
         K.save()
@@ -1248,7 +1344,7 @@ end
 -- what else the buyer asks for
 local function rule_of(o: Order): string?
     return if o.fresh then say("c_fresh", o.fresh) elseif o.grams then say("c_big", K.kg(o.grams))
-        elseif o.spear then say("c_spear") elseif o.night then say("c_night") else nil
+        elseif o.kind == "bulk" then say("c_bulk") elseif o.spear then say("c_spear") elseif o.night then say("c_night") else nil
 end
 
 local function time_text(seconds: number): string
@@ -1307,7 +1403,7 @@ end
 function app.turn_watch(back: boolean?)
     if back then
         real = false
-    elseif real_time ~= "" then
+    elseif real_time ~= "" and app.board_option.now() == 1 then
         real = not real
         K.log("watch: " .. (if real then "real time" else "game time"))
     end
@@ -1317,11 +1413,28 @@ function app.next_watch()
     pcall(K.vise.storage.set, STORAGE_WATCH, WATCH_WHEN[watch_when])
     K.log("watch: " .. WATCH_WHEN[watch_when])
 end
+app.watch_option = { id = "watch", values = WATCH_WHEN, now = function(): number
+    return watch_when
+end, set = function(n: number)
+    watch_when = n
+    pcall(K.vise.storage.set, STORAGE_WATCH, WATCH_WHEN[n])
+end }
+local hung = 1 -- 2 = no watch on the boards of the app
+do
+    local got, kept = pcall(K.vise.storage.get, "fish_basket_board")
+    hung = if got and kept == "off" then 2 else 1
+end
+app.board_option = { id = "board", values = { "on", "off" }, now = function(): number
+    return hung
+end, set = function(n: number)
+    hung, real = n, false
+    pcall(K.vise.storage.set, "fish_basket_board", if n == 2 then "off" else "on")
+end }
 function app.watch_label(): string
     return say("watch_" .. WATCH_WHEN[watch_when])
 end
 function app.draw_watch(bx: number)
-    if game_time ~= "" then
+    if game_time ~= "" and hung == 1 then
         local x, y, r = 1355, 114, 120
         local k = r / 121
         D.image("watch_links", x - 320 * k, y - 185 * k, 340 * k, 250 * k, 1, 1, 1, 1)
@@ -1338,13 +1451,119 @@ local function draw_stars(x: number, y: number, n: number, size: number)
     end
 end
 
+-- his sign, a picture with his name on it (424 x 136 with its shadow)
+local function sign_of(name: string): string?
+    local file = BRAND[name]
+    if file == "temaki" then -- (three shops of the same name)
+        file = if string.find(name, "Ocean") then "temaki_o" elseif string.find(name, "Waning") then "temaki_w" else "temaki_t"
+    end
+    return if file then "sign_" .. file else nil
+end
+-- the pin of a note once more, in front of his sign; x, y = the note
+local PIN_X, PIN_Y, PIN_BIG = { 259, 262, 263 }, { 0, 0, 1 }, { -1, 1, 3 } -- where it is in the pictures (594 wide), a bit off in the big ones
+local function pin_head(pin: number, x: number, y: number, big: boolean)
+    D.image("order_pin_" .. pin, x - 20 + (PIN_X[pin] + (if big then PIN_BIG[pin] else 0)) * 440 / 594, y - 20 + PIN_Y[pin] * 440 / 594, 72 * 440 / 594, 72 * 440 / 594, 1, 1, 1, 1)
+end
+local function sign(name: string, x: number, y: number, w: number): boolean
+    local file = sign_of(name)
+    if file then
+        D.image(file, x, y, w, w * 136 / 424, 1, 1, 1, 1)
+    end
+    return file ~= nil
+end
+
+-- the price; with a full card the old one stands above it, crossed out
+local function draw_price(o: any, x: number, y: number, size: number)
+    D.text(x, y, "$" .. o.pay, size, D.HAND, GREEN, 1)
+    if o.full then
+        local old, over = "$" .. o.full, y - size * 0.86 -- (in a line above it)
+        local w = D.width(old, size * 0.44, D.HAND)
+        D.text(x + 2, over, old, size * 0.44, D.HAND, FADED, 1)
+        D.box(x - 1, over - size * 0.15, w + 6, 2.6, RED[1], RED[2], RED[3], 1, 1)
+        D.text(x + w + 14, over, string.format("-%d%%", CARD_OFF * 100), size * 0.44, D.HAND, RED, 1)
+    end
+end
+
+-- In which order the fields of a card are stamped: any free one can be next. Always the same order for the same card of
+-- the same customer, so what is stamped stays where it is; the red field is always the last.
+local function card_dice(name: string, round: number): number
+    local v = round * 97 + 7
+    for i = 1, #name do
+        v = (v * 31 + string.byte(name, i)) % 10007
+    end
+    return v
+end
+local function card_fields(name: string, round: number): { number }
+    local fields, dice = {}, card_dice(name, round)
+    for n = 1, CARD do
+        fields[n] = n
+    end
+    for n = CARD - 1, 2, -1 do
+        dice = (dice * 73 + 41) % 10007
+        local other = dice // 7 % n + 1
+        fields[n], fields[other] = fields[other], fields[n]
+    end
+    return fields
+end
+-- where exactly the stamp lands in a field: nobody stamps exactly in the middle
+local function card_spot(name: string, round: number, field: number): (number, number, number)
+    local dice = (card_dice(name, round) * 7 + field * 389) % 10007
+    if field == CARD then
+        return 389, 94, 1
+    end
+    return 139 + (field - 1) % 5 * 48 + dice % 7 - 3, 60 + (field - 1) // 5 * 67 + dice // 7 % 7 - 3, dice // 49 % 6 + 1
+end
+
+-- His card number "round" with n stamps on it
+local function draw_card(name: string, round: number, n: number, bx: number, by: number, k: number, a: number)
+    D.image("card_blank_2", bx, by, 440 * k, 190 * k, 1, 1, 1, a)
+    if BRAND[name] then
+        D.image("brand_" .. BRAND[name], bx + 24 * k, by + 56 * k, 76 * k, 76 * k, 1, 1, 1, a)
+    end
+    local fields = card_fields(name, round)
+    for i = 1, n do
+        local field = fields[i]
+        local x, y, print = card_spot(name, round, field)
+        local size = if field == CARD then 69 else 53
+        D.image(if field == CARD then "card_fish_full" else "card_fish_" .. print, bx + (x - size / 2) * k, by + (y - size / 2) * k, size * k, size * k, 1, 1, 1, a)
+    end
+end
+
+-- The round stamp that comes down on it at CARD_STAMP seconds, like the one on the receipt
+local function draw_card_tool(name: string, round: number, n: number, since: number, by: number, a: number)
+    local after = since - CARD_STAMP
+    if after < -0.75 or after > 1 then
+        return
+    end
+    local function soft(p: number): number
+        p = math.clamp(p, 0, 1)
+        return p * p * (3 - 2 * p)
+    end
+    local field = card_fields(name, round)[n]
+    local x, y = card_spot(name, round, field)
+    local come, fall = soft((after + 0.75) / 0.6), math.clamp((after + 0.13) / 0.13, 0, 1) ^ 2
+    local lift, leave = soft((after - 0.22) / 0.35), soft((after - 0.35) / 0.65)
+    local up = if after < 0 then (40 + 80 * (1 - come)) * (1 - fall) else 34 * lift + 80 * leave
+    local side = 120 * (1 - come) + 140 * leave
+    local w = (if field == CARD then 124 else 96) * (1 + 0.16 * math.min(up / 80, 1.5))
+    local there = math.min(come * 3, 1) * math.clamp((1 - leave) * 2, 0, 1)
+    D.image("card_shadow", x - 55 + side * 0.8 + up * 0.3, by + y - 42 + up * 0.35, 112, 90, 1, 1, 1, a * there * 0.6 * (1 - math.clamp(up / 140, 0, 1)))
+    D.image(if field == CARD then "card_tool_gold" else "card_tool_blue", x - w / 2 + side, by + y - up - 262 / 360 * w, w, w, 1, 1, 1, a * there)
+end
+
 local function draw_note(o: Order, x: number, y: number, on: boolean, pin: number)
-    D.image("order_note_" .. pin, x - 20, y - 20, 440, 620, 1, 1, 1, 1)
+    D.image((if o.kind == "bulk" then "order_gold_note_" else "order_note_") .. pin, x - 20, y - 20, 440, 620, 1, 1, 1, 1)
     local left, right = x + 30, x + 370
-    D.text(left, y + 78, o.from, D.fit(o.from, 44, D.HAND, 282), D.HAND, INK, 1)
+    local low = if sign(o.from, if hung == 1 and y < 200 and x > 900 then x + 8 else x + 38, y + 12, if hung == 1 and y < 200 and x > 900 then 284 else 324) then 14 else 0
+    if low > 0 then
+        pin_head(pin, x, y, true)
+    end
+    if low == 0 then
+        D.text(left, y + 78, o.from, D.fit(o.from, 44, D.HAND, 282), D.HAND, INK, 1)
+    end
     local texts = words_of(o.from, o.kind, K.lang())
     for i, row in D.lines(texts[math.clamp(o.text, 1, #texts)], 22, D.NOTE, 310) do
-        D.text(left, y + 84 + i * 29, row, 22, D.NOTE, INK, 1)
+        D.text(left, y + 84 + low + i * 29, row, 22, D.NOTE, INK, 1)
     end
     local _, all, have = pick(o, at_hand())
     local yy = y + 214
@@ -1368,13 +1587,16 @@ local function draw_note(o: Order, x: number, y: number, on: boolean, pin: numbe
     if not o.taken and stars(o.from) > 0 then
         draw_stars(right - 84, y + 379, stars(o.from), 25)
     end
-    local far = far_text(K.places[o.from])
+    local far = if (o :: any).full then say("card_due", CARD_OFF * 100) else far_text(K.places[o.from])
     if far then
-        D.text(left, y + 398, far, 18, D.TYPE, FADED, 1)
+        D.text(left, y + (if (o :: any).full then 388 else 398), far, D.fit(far, 18, D.TYPE, if o.taken then 175 else 240), D.TYPE, if (o :: any).full then RED else FADED, 1)
     end
-    D.text(left, y + 466, "$" .. o.pay, 58, D.HAND, GREEN, 1)
+    draw_price(o, left, y + 466, 58)
     D.text(right, y + 462, time_text(if o.taken then o.left else KIND[o.kind].time), 18, D.TYPE, if o.taken and o.left < 900 then RED else FADED, 1, 2)
     D.box(left, y + 484, 340, 1.6, FADED[1], FADED[2], FADED[3], 0.5, 0)
+    if o.kind == "bulk" then
+        D.image("card_bulk", x + 280, y + 470, 112, 112, 1, 1, 1, 1)
+    end
     if o.taken then
         D.image(string.format("order_stamp_%s_%s", K.lang(), if all then "ready" else "taken"), x + 172, y + 362, 220, 90, 1, 1, 1, 1)
         if on then
@@ -1513,25 +1735,47 @@ local function draw_message(title: string, body: string)
 end
 
 -- A note on the board: only who, what and how much. Everything else when it is opened.
-local function draw_small(o: Order, x: number, y: number, on: boolean, pin: number)
+local function draw_small(o: Order, x: number, y: number, on: boolean, pin: number, more: number) -- (more: so much longer)
     if on then
-        D.box(x - 9, y - 9, 418, 308, 1, 0.83, 0.36, 0.35, 12)
-        D.box(x - 5, y - 5, 410, 300, 1, 0.83, 0.36, 1, 6)
+        D.box(x - 9, y - 9, 418, 308 + more, 1, 0.83, 0.36, 0.35, 12)
+        D.box(x - 5, y - 5, 410, 300 + more, 1, 0.83, 0.36, 1, 6)
     end
-    D.image("order_small_" .. pin, x - 20, y - 20, 440, 340, 1, 1, 1, 1)
-    D.text(x + 26, y + 68, o.from, D.fit(o.from, 42, D.HAND, if y < 200 and x > 900 then 256 else 348), D.HAND, INK, 1) -- (beside the watch)
+    local seal = if o.kind == "bulk" then 24 else 0
+    D.image((if seal > 0 then "order_gold_" else "order_") .. (if more > 0 then "tall_" else "small_") .. pin, x - 20, y - 20, 440, 340 + more, 1, 1, 1, 1)
+    if sign(o.from, if hung == 1 and y < 200 and x > 900 then x + 6 + seal * 0.7 else x + 24 + seal, y + 8, (if hung == 1 and y < 200 and x > 900 then 290 else 352) - seal) then
+        pin_head(pin, x, y, false)
+    else
+        D.text(x + 26 + seal * 0.3, y + 68, o.from, D.fit(o.from, 42, D.HAND, (if hung == 1 and y < 200 and x > 900 then 256 else 348) - seal), D.HAND, INK, 1)
+    end -- (beside the watch)
     local _, all, have = pick(o, at_hand())
     local n = #o.items
-    local w = if n == 1 then 200 else 136
+    local w = if n == 1 then (if more > 0 then 240 else 200) else 136
+    local mid = y + (if more > 0 then 196 else 160) -- the middle of the fish
     for i, item in o.items do
-        local ix = if n == 1 then x + 26 else x + 22 + (i - 1) * 184
-        D.image(item.key, ix, y + 90 + (100 - w / 2) / 2, w, w / 2, 1, 1, 1, 1)
         local s = if o.taken then string.format("%d/%d", math.min(have[i], item.want), item.want) else item.want .. "x"
-        D.text(ix + w + 2, y + 153, s, if n == 1 then 40 else 28, D.HAND, if o.taken and have[i] >= item.want then GREEN else INK, 1)
+        local size = if n == 1 then 40 else 28
+        -- (one alone stands in the middle, together with its number)
+        local ix = if n == 1 then x + 200 - (w + 8 + D.width(s, size, D.HAND)) / 2 else x + 22 + (i - 1) * (if seal > 0 then 175 else 184) -- (inside the frame)
+        D.image(item.key, ix, mid - w / 4, w, w / 2, 1, 1, 1, 1)
+        D.text(ix + w + (if n == 1 then 8 else 2), mid + (if n == 1 then 13 else 9), s, size, D.HAND, if o.taken and have[i] >= item.want then GREEN else INK, 1)
     end
-    D.text(x + 26, y + 256, "$" .. o.pay, 56, D.HAND, GREEN, 1)
+    draw_price(o, x + 26, y + more + (if (o :: any).full then 264 else 256), 56)
     if o.taken then
-        D.image(string.format("order_stamp_%s_%s", K.lang(), if all then "ready" else "taken"), x + 172, y + 186, 220, 90, 1, 1, 1, 1)
+        local stamp = string.format("order_stamp_%s_%s", K.lang(), if all then "ready" else "taken")
+        if seal == 0 then
+            D.image(stamp, x + 172, y + more + 186, 220, 90, 1, 1, 1, 1)
+        elseif more > 0 then -- (beside the seal)
+            D.image(stamp, x + 56, y + 226, 181, 74, 1, 1, 1, 1)
+        else
+            D.image(stamp, x + 136, y + 204, 156, 64, 1, 1, 1, 1)
+        end
+    end
+    if seal > 0 then
+        if more > 0 then
+            D.image("card_bulk", x + 260, y + 232, 146, 146, 1, 1, 1, 1)
+        else -- (two rows: the note is lower)
+            D.image("card_bulk", x + 294, y + 186, 112, 112, 1, 1, 1, 1)
+        end
     end
 end
 
@@ -1805,7 +2049,7 @@ local function help_key(x: number, y: number, k: string, kind: string): number
     if string.sub(k, 1, 1) == "*" then
         return D.cap(x, y, K.keys.label(K.keys.get(string.sub(k, 2))), INK)
     elseif kind == "keys" then
-        return D.cap(x, y, if k == "interact" then say("h_key") elseif k == "rmb" then say("h_rmb") else k, INK)
+        return D.cap(x, y, if string.sub(k, 1, 1) == "=" then K.keys.label(string.sub(k, 2)) elseif k == "interact" then say("h_key") elseif k == "rmb" then say("h_rmb") else k, INK)
     elseif HELP_KEYS[k] then
         return D.dpad(x, y, k, INK)
     elseif #k == 1 then
@@ -1820,12 +2064,23 @@ function app.draw_help()
     local kind, lang = D.kind(), K.lang()
     D.image("order_sheet", 81, 128, 372, 676, 1, 1, 1, 1)
     D.image("order_sheet", 452, 128, 988, 676, 1, 1, 1, 1)
-    for i, s in K.help do
-        local y, on, name = 132 + i * 48, i == subject, s[lang] or s.en
-        if on then
-            D.box(101, y - 31, 332, 44, AMBER[1], AMBER[2], AMBER[3], 0.55 * math.clamp((clock - subject_at) / 0.12, 0.2, 1), 6)
+    -- (thirteen subjects at a time, a small arrow where there are more)
+    local first = math.clamp(subject - 7, 0, math.max(0, #K.help - 13))
+    for k = 0, 4 do
+        if first > 0 then
+            D.box(264 - k * 3, 151 + k * 1.8, 6 * k + 3, 2.2, FADED[1], FADED[2], FADED[3], 1, 0)
         end
-        local big = if on then 50 else 44
+        if first + 13 < #K.help then
+            D.box(264 - k * 3, 761 - k * 1.8, 6 * k + 3, 2.2, FADED[1], FADED[2], FADED[3], 1, 0)
+        end
+    end
+    for i = first + 1, math.min(first + 13, #K.help) do
+        local s = K.help[i]
+        local y, on, name = 150 + (i - first) * 45, i == subject, s[lang] or s.en
+        if on then
+            D.box(101, y - 30, 332, 42, AMBER[1], AMBER[2], AMBER[3], 0.55 * math.clamp((clock - subject_at) / 0.12, 0.2, 1), 6)
+        end
+        local big = if on then 47 else 42
         D.image("help_" .. s.pic, 133 - big / 2, y - 9 - big / 2, big, big, 1, 1, 1, if on then 1 else 0.88)
         D.text(167, y, name, D.fit(name, 25, D.NOTE, 258), D.NOTE, if on then INK else FADED, 1)
     end
@@ -1833,41 +2088,48 @@ function app.draw_help()
     local L, y = 494, 194
     D.image("help_" .. s.pic, L - 12, 141, 84, 84, 1, 1, 1, 1)
     D.text(L + 86, y + 3, s[lang] or s.en, 44, D.HAND, GREEN, 1)
+    D.text(1402, y - 8, subject .. " / " .. #K.help, 20, D.TYPE, FADED, 1, 2)
     y += 16
     local column = if kind == "keys" then 0 else 122 -- as wide as the widest buttons of this page
     if kind == "keys" then
         for _, r in s.rows do
             local w = 0
             for i, k in r.key or {} do
-                local label = if string.sub(k, 1, 1) == "*" then K.keys.label(K.keys.get(string.sub(k, 2))) elseif k == "interact" then say("h_key") elseif k == "rmb" then say("h_rmb") else k
+                local label = if string.sub(k, 1, 1) == "*" then K.keys.label(K.keys.get(string.sub(k, 2))) elseif string.sub(k, 1, 1) == "=" then K.keys.label(string.sub(k, 2)) elseif k == "interact" then say("h_key") elseif k == "rmb" then say("h_rmb") else k
                 w += math.max(D.width(label, 17, D.TYPE) + 18, 34) + (if i > 1 then 22 else 0)
             end
             column = math.max(column, w + 18)
         end
     end
+    -- first the lines of all rows, so that it is known how much room there is
+    local shown: { any }, high = {}, 0
     for _, r in s.rows do
         local keys: { string }? = if kind == "keys" then r.key else r.pad
         if keys or not (r.key or r.pad) then
-            y += 51
-            local x = L
-            if keys then
-                local kx = L
-                for i, k in keys do
-                    if i > 1 then
-                        D.text(kx + 11, y - 1, if r.either then "/" else "+", 22, D.TYPE, FADED, 1, 1)
-                        kx += 22
-                    end
-                    kx += help_key(kx, y - 8, k, kind)
+            local x = L + (if keys then column else 28)
+            local list = D.lines(r[lang] or r.en, 25, D.NOTE, 1402 - x)
+            table.insert(shown, { keys = keys, either = r.either, x = x, list = list })
+            high += 51 + 32 * (#list - 1)
+        end
+    end
+    local near = math.clamp(536 / math.max(high, 1), 0.8, 1)
+    for _, r in shown do
+        y += 51 * near
+        if r.keys then
+            local kx = L
+            for i, k in r.keys do
+                if i > 1 then
+                    D.text(kx + 11, y - 1, if r.either then "/" else "+", 22, D.TYPE, FADED, 1, 1)
+                    kx += 22
                 end
-                x += column
-            else
-                D.dot(L + 8, y - 8, 4.5, RED, 1)
-                x += 28
+                kx += help_key(kx, y - 8, k, kind)
             end
-            for i, row in D.lines(r[lang] or r.en, 25, D.NOTE, 1402 - x) do
-                y += if i > 1 then 32 else 0
-                D.text(x, y, row, 25, D.NOTE, INK, 1)
-            end
+        else
+            D.dot(L + 8, y - 8, 4.5, RED, 1)
+        end
+        for i, row in r.list do
+            y += if i > 1 then 32 * near else 0
+            D.text(r.x, y, row, 25, D.NOTE, INK, 1)
         end
     end
 end
@@ -1888,8 +2150,13 @@ local function draw_receipt(r: any, since: number, a: number, bx: number, by: nu
     end
     image("order_receipt", 0, 0, 440, 480, a)
     text(220, 85, say("delivered"), 42, D.HAND, LIGHT, 1, 200)
-    text(220, 143, r.from, 38, D.HAND, INK, 1, 340)
-    text(220, 170, r.thanks, 20, D.NOTE, FADED, 1, 344)
+    local board = sign_of(r.from)
+    if board then
+        image(board, 120, 94, 200, 200 * 136 / 424, a)
+    else
+        text(220, 143, r.from, 38, D.HAND, INK, 1, 340)
+    end
+    text(220, if board then 174 else 170, r.thanks, 20, D.NOTE, FADED, 1, 344)
     -- the fish beside each other, one alone is bigger
     local n = math.min(#r.rows, 3)
     local wide = 348 / math.max(n, 1)
@@ -1914,8 +2181,9 @@ local function draw_receipt(r: any, since: number, a: number, bx: number, by: nu
         image(if i <= r.stars then "order_star" else "order_star_off", 62 + (i - 1) * 29 - size / 2, 353 - size / 2, size, size, a)
     end
     local next_star = STARS[r.stars + 1]
-    local line = if r.new then say("r_star", math.floor(STAR_PAY * r.stars * 100 + 0.5)) elseif next_star then say("r_next", next_star - r.n) else say("r_all")
-    text(146, 359, line, 19, D.NOTE, if r.new then RED else FADED, nil, 246)
+    local filled = r.card and r.n % CARD == 0
+    local line = if filled then say("card_full") elseif r.new then say("r_star", math.floor(STAR_PAY * r.stars * 100 + 0.5)) elseif next_star then say("r_next", next_star - r.n) else say("r_all")
+    text(146, 359, line, 19, D.NOTE, if r.new or filled then RED else FADED, nil, 246)
     -- the money counts up, then it is stamped
     text(50, 427, "+$" .. math.floor(r.pay * math.clamp((since - 0.2) / 0.7, 0, 1) + 0.5), 60, D.HAND, GREEN)
     if after >= 0 then
@@ -1961,7 +2229,7 @@ local function draw_delivery(h: Done, number: number)
             D.text(L, y, row, 23, D.NOTE, INK, 1)
         end
     end
-    local rule = if h.kind == "spear" then say("c_spear") elseif h.kind == "night" then say("c_night") else nil
+    local rule = if h.kind == "bulk" then say("c_bulk") elseif h.kind == "spear" then say("c_spear") elseif h.kind == "night" then say("c_night") else nil
     if rule then
         y += 38
         D.text(L, y, rule, D.fit(rule, 19, D.TYPE, 340), D.TYPE, RED, 1)
@@ -1992,7 +2260,9 @@ local function draw_customer(name: string)
     D.image("order_note_2", 495, 112, 510, 719, 1, 1, 1, 1) -- (the same shape as the picture)
     local L, R = 556, 944
     local c, k = customers[name], stars(name)
-    D.text(750, 226, name, D.fit(name, 54, D.HAND, 388), D.HAND, INK, 1, 1)
+    if not sign(name, 596, 142, 308) then
+        D.text(750, 226, name, D.fit(name, 54, D.HAND, 388), D.HAND, INK, 1, 1)
+    end
     for i = 1, #STARS do
         D.image(if i <= k then "order_star" else "order_star_off", 750 - 66 + (i - 1) * 46, 244, 40, 40, 1, 1, 1, 1)
     end
@@ -2015,7 +2285,7 @@ local function draw_customer(name: string)
         D.text(L, 462, say("s_last"), 34, D.HAND, INK, 1)
         local y = 462
         for _, h in history do
-            if h.from == name and y < 640 then
+            if h.from == name and y < 540 then
                 y += 50
                 local x = L
                 for _, item in h.items do
@@ -2030,10 +2300,13 @@ local function draw_customer(name: string)
             end
         end
     end
+    draw_card(name, if c then c.n // CARD else 0, if c then c.n % CARD else 0, 574, 566, 0.8, 1)
+    local hint = say("card_hint", CARD, CARD_OFF * 100)
+    D.text(750, 737, hint, D.fit(hint, 18, D.TYPE, 388), D.TYPE, FADED, 1, 1)
     for _, o in list do
         if o.from == name then
             local w = say(if o.taken then "waits" else "offers", o.pay)
-            D.text(750, 742, w, D.fit(w, 19, D.TYPE, 388), D.TYPE, RED, 1, 1)
+            D.text(750, 765, w, D.fit(w, 19, D.TYPE, 388), D.TYPE, RED, 1, 1)
             break
         end
     end
@@ -2070,12 +2343,23 @@ function app.hud(sw: number, sh: number)
         local a = math.clamp(since / 0.25, 0, 1) * math.clamp((9 - since) / 0.4, 0, 1)
         local u = sh * 0.45 / 480
         D.place(sw - 462 * u + (1 - a) * 60 * u, sh * 0.17, u)
+        local out, hit = math.clamp((since - 2.4) / 0.45, 0, 1), since - CARD_STAMP
+        local round, n = (r.n - 1) // CARD, (r.n - 1) % CARD + 1
+        local card_y = 300 + 176 * (1 - (1 - out) ^ 3)
+        if out > 0 then -- (behind the receipt at first)
+            if hit > 0 and hit < 0.5 then
+                card_y += 3.5 * math.exp(-hit * 13) * math.cos(hit * 62)
+            end
+            draw_card(r.from, round, if hit >= 0 then n else n - 1, 0, card_y, 1, a)
+        end
         draw_receipt(r, since, a, 0, 0, 1)
+        draw_card_tool(r.from, round, n, since, card_y, a)
         return
     end
     if #strips > 0 then -- a delivery is near: the pictures for it are loaded now, not in the middle of it
         D.place(0, 0, 1)
-        for _, file in { "order_receipt", "stamp_shadow", "stamp_" .. K.lang(), "order_stamp_" .. K.lang() .. "_paid" } do
+        for _, file in { "order_receipt", "stamp_shadow", "stamp_" .. K.lang(), "order_stamp_" .. K.lang() .. "_paid", "card_blank_2", "card_shadow", "card_tool_blue",
+            "card_tool_gold", "card_fish_1", "card_fish_2", "card_fish_3", "card_fish_4", "card_fish_5", "card_fish_6", "card_fish_full" } do
             D.image(file, -20, -20, 4, 4, 1, 1, 1, 0)
         end
     end
@@ -2157,16 +2441,17 @@ local function draw_board()
     local how = say(if count(true) == 0 then "how_first" else "how")
     plate(x + 24, 802, how, D.fit(how, 17, D.TYPE, 916 - x), 0)
     -- up to six notes: three offers and three accepted ones
-    local rows = if #list > 3 then 2 else 1
+    local rows, cols = if #list > 3 then 2 else 1, math.max(3, math.ceil(#list / 2))
+    local step = math.min(438, 920 / (cols - 1)) -- (more than three: they lie over each other a little)
     for pass = 1, 2 do -- (the chosen one last, it lies on top)
         for i, o in list do
             local on = i == sel
             if on == (pass == 2) then
-                local row = (i - 1) // 3
-                local in_row = math.min(#list - row * 3, 3)
-                local nx = 750 - (in_row * 438 - 38) / 2 + (i - 1) % 3 * 438
-                local ny = if rows == 1 then 290 else 156 + row * 312
-                draw_small(o, nx, ny - (if on then 6 * math.clamp((clock - sel_at) / 0.15, 0, 1) else 0), on, (i - 1) % 3 + 1)
+                local row = (i - 1) // cols
+                local in_row = math.min(#list - row * cols, cols)
+                local nx = 550 - (in_row - 1) * step / 2 + (i - 1) % cols * step
+                local ny = if rows == 1 then 250 else 156 + row * 312
+                draw_small(o, nx, ny - (if on then 6 * math.clamp((clock - sel_at) / 0.15, 0, 1) else 0), on, (i - 1) % 3 + 1, if rows == 1 then 80 else 0)
             end
         end
     end
@@ -2180,4 +2465,5 @@ end
 return app
 end
 
+Orders.notes_first = SET.notes
 return Orders

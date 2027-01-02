@@ -13,7 +13,7 @@ type Species = any
 local Parts = {}
 
 -- must be the version of the script: a file left over from an older version is noticed
-Parts.version = "1.9.0"
+Parts.version = "2.0.0"
 
 function Parts.draw(K: any): any
     local GLOW_DARK = K.GLOW_DARK
@@ -54,6 +54,7 @@ local lure_state: () -> string? -- "water" = the line is out, "rod" = the rod is
 local update_flames: (string, number, { string }, number, boolean, { [string]: number }) -> () -- small flames on the grate of this grill
 local fire_cost: (number?) -> string?
 local show_button: (({ number })?, string?) -> (boolean, boolean?) -- the button over the grill, this tick; false = VISE can't draw it
+local knob: (string, number, number, number, number, number) -> number
 local fish_len: { [string]: number } = {} -- how long each fish on the grate lies there, by its bones
 local check_drawing: () -> () -- tells the player when the dot and the fire can't be drawn
 do -- (a block: Luau allows 200 locals at the top level)
@@ -110,7 +111,7 @@ check_drawing = function()
         -- on screen only once: some play with frame generation on purpose
         if vise.storage.get("draw_hint") == nil then
             vise.storage.set("draw_hint", "1")
-            notify(tr("draw_title"), tr("draw_off"), 4)
+            notify(tr("draw_title"), tr("draw_off"), 4, false, true)
         end
     end
 end
@@ -1129,7 +1130,7 @@ local function wide(letter: string?, size: number, px: number): number -- how mu
     return if letter and #letter > 2 then math.max(0, #letter * px * 0.6 + px - size) else 0
 end
 local function draw_knob(pic: string, letter: string?, x: number, y: number, size: number, a: number, px: number)
-    local tri = pic == "tri"
+    local tri = pic == "tri" or pic == "square" or pic == "up" or pic == "down" -- (drawn here, no picture)
     local more = wide(letter, size, px)
     if letter and more > 0 then
         local h = size * 0.86
@@ -1157,12 +1158,27 @@ local function draw_knob(pic: string, letter: string?, x: number, y: number, siz
     end
     if letter then
         text_px(x, y - px * 0.6, letter, px, 0.04, 0.04, 0.04, a, 2, 1)
+    elseif pic == "square" then
+        local d = size * 0.19
+        vise.ui.draw_rect_outline(x - d, y - d, d * 2, d * 2, 0.04, 0.04, 0.04, a, 0, size * 0.09)
+    elseif pic == "up" or pic == "down" then
+        local d, s = size * 0.22, if pic == "up" then -1 else 1
+        vise.ui.draw_line(x, y - d * s, x, y + d * s, 0.04, 0.04, 0.04, a, size * 0.09)
+        vise.ui.draw_line(x, y + d * s, x - d * 0.75, y + d * 0.25 * s, 0.04, 0.04, 0.04, a, size * 0.09)
+        vise.ui.draw_line(x, y + d * s, x + d * 0.75, y + d * 0.25 * s, 0.04, 0.04, 0.04, a, size * 0.09)
     elseif tri then
         local d, t, b = size * 0.24, y - size * 0.25, y + size * 0.16
         vise.ui.draw_line(x, t, x + d, b, 0.04, 0.04, 0.04, a, size * 0.09)
         vise.ui.draw_line(x + d, b, x - d, b, 0.04, 0.04, 0.04, a, size * 0.09)
         vise.ui.draw_line(x - d, b, x, t, 0.04, 0.04, 0.04, a, size * 0.09)
     end
+end
+
+-- mark = a picture, "tri", "square", "up", "down", or a letter; says how much wider than a round button it is
+knob = function(mark: string, x: number, y: number, size: number, a: number, px: number): number
+    local drawn = mark == "tri" or mark == "square" or mark == "up" or mark == "down" or string.find(mark, ".png", 1, true) ~= nil
+    draw_knob(if drawn then mark else BUTTON_CROSS, if drawn then nil else mark, x, y, size, a, px)
+    return if drawn then 0 else wide(mark, size, px)
 end
 
 local function draw_button(w: number, h: number)
@@ -1482,7 +1498,7 @@ pcall(vise.ui.on_hud, function()
     cost_hud_n, cost_hud_ms = cost_hud_n + 1, cost_hud_ms + vise.perf.now_ms() - t0
 end)
 end
-    return { update_glow = update_glow, lure_state = lure_state, update_flames = update_flames, fire_cost = fire_cost, show_button = show_button, fish_len = fish_len, check_drawing = check_drawing }
+    return { update_glow = update_glow, lure_state = lure_state, update_flames = update_flames, fire_cost = fire_cost, show_button = show_button, knob = knob, fish_len = fish_len, check_drawing = check_drawing }
 end
 
 function Parts.spear(K: any): any
@@ -2263,6 +2279,19 @@ do
                     SPEAR.no_rope, SPEAR.asked = SPEAR.mode == "without", nil -- (a loaded save can say something else)
                     save()
                 end
+                if SPEAR.changed and (SPEAR.mode ~= "ask" or has ~= true) then
+                    SPEAR.changed = nil
+                elseif SPEAR.changed and SPEAR.changed() then
+                    SPEAR.changed = nil
+                    note("rope: asked again, changed in the app")
+                    if SPEAR.no_rope then
+                        SPEAR.no_rope = false
+                        save()
+                    end
+                    if not wet then
+                        SPEAR.asked, SPEAR.ask_left = K.clock, SPEAR.ask_for
+                    end
+                end
                 if has == true and SPEAR.gear == false and SPEAR.mode ~= "ask" then
                     note("a harpoon, " .. SPEAR.mode .. " rope as chosen in the app")
                 elseif has == true and SPEAR.gear == false and not wet then
@@ -2608,6 +2637,26 @@ function Parts.staff(K: any): any
         words = s
     end
 
+    -- The buyer he called: "Calm down" sells as well if he is cross, and he can't be insulted
+    local DEFUSE, INSULT = vise.joaat("INTERACT_DEFUSE"), vise.joaat("INPUT_CONTEXT_X")
+    local soft: string? = nil
+    local function only_sell(s: string?)
+        if GameUI.is_menu_open() then
+            soft = nil -- (the list borrows this label, and gives it back empty)
+            return
+        end
+        if s ~= soft then
+            soft = s
+            if s then
+                local b = buffer.create(#s + 1)
+                buffer.writestring(b, 0, s)
+                call("VISE::_SET_TEXT_LABEL", "u32,buf->b", DEFUSE, b)
+            else
+                call("VISE::_CLEAR_TEXT_LABEL", "u32->b", DEFUSE)
+            end
+        end
+    end
+
     local function yes(name: string, e: string): boolean
         local ok, r = call(name, "h->b", e)
         return ok and r == true
@@ -2685,7 +2734,7 @@ function Parts.staff(K: any): any
 
     local function what_to_say(c: Clerk): string?
         local lists = { K.basket, if K.cooler and cooler_at_hand(K.cooler) then K.cooler.fish else {} }
-        local raw = false
+        local raw = place_of(c).temp == true -- (who was called always asks for fish; if there is none, he says so)
         for _, list in { K.basket, if K.cooler then K.cooler.fish else {} } do -- (a cooler left in the car: his menu says so)
             for _, f in list do
                 raw = raw or is_raw(f)
@@ -2697,10 +2746,10 @@ function Parts.staff(K: any): any
         if BOOK.app and BOOK.app.orders then
             local order, _, all = BOOK.app.orders.at(place_of(c).name, lists)
             if order and all then
-                return tr("staff_order")
+                return if TEXT.cjk and TEXT.cjk.on and not TEXT.cjk.game then TEXT.strings.staff_order.en else tr("staff_order")
             end
         end
-        return if TEXT.cjk and TEXT.cjk.on then TEXT.strings.prompt_sell.en else tr("prompt_sell") -- (in the game's own menu)
+        return if TEXT.cjk and TEXT.cjk.on and not TEXT.cjk.game then TEXT.strings.staff_sell.en else tr("staff_sell") -- (in the game's own menu: its letters)
     end
 
     -- Where he stood when he spoke to somebody: there is the button when nobody is there
@@ -2735,7 +2784,7 @@ function Parts.staff(K: any): any
     -- Is there a button near this member of the staff?
     local function has_button(c: Clerk): boolean
         for _, s in K.shops do
-            if s.kind == "sell" and (s.x - c.x) ^ 2 + (s.y - c.y) ^ 2 + (s.z - c.z) ^ 2 < 12 * 12 then
+            if s.kind == "sell" and not s.quiet and (s.x - c.x) ^ 2 + (s.y - c.y) ^ 2 + (s.z - c.z) ^ 2 < 12 * 12 then
                 return true
             end
         end
@@ -2867,6 +2916,7 @@ function Parts.staff(K: any): any
         end,
         stop = function()
             call("VISE::_CLEAR_TEXT_LABEL", "u32->b", GREET)
+            only_sell(nil)
         end,
         tick = function(ped: string, dt: number)
             if not STAFF.on or not able then
@@ -2875,6 +2925,7 @@ function Parts.staff(K: any): any
             if not started then
                 started = true
                 call("VISE::_CLEAR_TEXT_LABEL", "u32->b", GREET) -- (left from before a reload)
+                call("VISE::_CLEAR_TEXT_LABEL", "u32->b", DEFUSE)
             end
             look_around(dt)
             local px, py, pz = coords(ped)
@@ -2893,7 +2944,7 @@ function Parts.staff(K: any): any
                             local d = if x then math.sqrt((x - px) ^ 2 + (y - py) ^ 2 + (z - pz) ^ 2) else math.huge
                             -- (no question for a scenario: a barkeeper who walks to the next guest has none)
                             if x and d < 14 and not yes("ENTITY::IS_ENTITY_DEAD", e) then
-                                table.insert(clerks, { e = e, kind = kind, x = x, y = y, z = z, d = d })
+                                if not (K.FRESH and K.FRESH.keepers and K.FRESH.keepers[e]) then table.insert(clerks, { e = e, kind = kind, x = x, y = y, z = z, d = d }) end
                             end
                         end
                     end
@@ -2946,6 +2997,15 @@ function Parts.staff(K: any): any
                 end
             end
             say_in_menu(if new then text else nil)
+            local called = clerk ~= nil and place_of(clerk).temp == true
+            if target == nil then
+                for _, c in clerks do
+                    called = called or (c.d < 7 and place_of(c).temp == true)
+                end
+            elseif called then
+                call("PAD::DISABLE_CONTROL_ACTION", "i32,u32,b->", 0, INSULT, true)
+            end
+            only_sell(if called then words else nil)
             if clerk and noted ~= clerk.e then
                 noted = clerk.e
                 log(string.format("staff: spoken to (%s, %.1f m, scenario %s), menu says %s", clerk.kind, clerk.d,

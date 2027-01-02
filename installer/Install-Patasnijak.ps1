@@ -305,9 +305,11 @@ function Get-ViseVersion([string]$Dir) {
 
 function Test-GameRunning([string]$Dir) {
     $root = $Dir.TrimEnd('\', '/').ToLower()
+    $sep = [System.IO.Path]::DirectorySeparatorChar
     foreach ($p in Get-Process -ErrorAction SilentlyContinue) {
         try {
-            if ($p.Path -and ([System.IO.Path]::GetDirectoryName($p.Path).ToLower() -eq $root)) { return $p.ProcessName }
+            if (-not $p.Path -or $p.ProcessName -match 'launcher|setup|webview|crash') { continue }
+            if (([System.IO.Path]::GetDirectoryName($p.Path) + $sep).ToLower().StartsWith($root + $sep)) { return $p.ProcessName }
         } catch { }
     }
     return $null
@@ -415,6 +417,24 @@ function Read-ViseIni([string]$Runner) {
     return $text
 }
 
+# Vodka Continued and VODKA can keep bindings.ini somewhere else, often in the game's folder: the launcher's settings name it
+function Get-BindingsFiles([string]$Runner) {
+    $list = @((Join-Path $Runner "bindings.ini"))
+    $configs = @((Join-Path $Runner "launcher-config.json"))
+    if ($env:APPDATA) { $configs += (Join-Path $env:APPDATA "app.skuza.vodka/launcher-config.json") }
+    foreach ($c in $configs) {
+        if (-not (Test-Path -LiteralPath $c -PathType Leaf)) { continue }
+        try {
+            $paths = (Get-Content -LiteralPath $c -Raw -Encoding UTF8 | ConvertFrom-Json).paths
+            $exe = [string]$paths.larpExe
+            if ($exe -and ([System.IO.Path]::GetDirectoryName($exe) -ne $Runner.TrimEnd('\', '/'))) { continue }
+            if ($paths.bindings) { $list += [string]$paths.bindings }
+            elseif ($paths.gameDir) { $list += (Join-Path ([string]$paths.gameDir) "bindings.ini") }
+        } catch { }
+    }
+    return $list
+}
+
 # A file can depend on a setting of the runner: "only_if": { "file", "key", "value" }
 function Test-FileWanted([string]$Runner, $File) {
     if (-not $File.PSObject.Properties["only_if"]) { return $true }
@@ -422,7 +442,10 @@ function Test-FileWanted([string]$Runner, $File) {
     if ($File.only_if.PSObject.Properties["also"]) { $rules += @($File.only_if.also) }
     foreach ($r in $rules) {
         $ini = Join-Path $Runner $r.file
-        if (-not (Test-Path -LiteralPath $ini -PathType Leaf)) { continue }
+        if ($r.file -eq "bindings.ini") {
+            $ini = Get-BindingsFiles $Runner | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf -ErrorAction SilentlyContinue } | Select-Object -Last 1
+        }
+        if (-not $ini -or -not (Test-Path -LiteralPath $ini -PathType Leaf)) { continue }
         $value = ""
         foreach ($l in Get-Content -LiteralPath $ini) {
             $t = ($l -replace '[#;].*$', '').Trim()

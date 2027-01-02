@@ -6,7 +6,7 @@
 local Text = {}
 
 -- must be the version of the script: a file left over from an older version is noticed
-Text.version = "1.9.0"
+Text.version = "2.0.0"
 
 -- What the game calls its language: the joaat hash of a code (German: joaat("de") = 1691048154,
 -- seen in game) or the small numbers of GTA V. Everything else gets English.
@@ -102,9 +102,9 @@ Text.strings = {
     kept_title = { en = "Fish kept", de = "Fisch behalten", es = "Captura guardada" },
     spear_cooler_full = { en = "Basket and cooler are full. Let the fish go to get your spear back.", de = "Korb und Kühlbox sind voll. Lass den Fisch los, dann kommt der Pfeil zurück.", es = "La cesta y la nevera están llenas. Suelta el pez para recuperar el arpón." },
     spear_cooler_away = { en = "The basket is full and your cooler is in the car. Let the fish go to get your spear back.", de = "Der Korb ist voll und deine Kühlbox ist im Auto. Lass den Fisch los, dann kommt der Pfeil zurück.", es = "La cesta está llena y la nevera está en el vehículo. Suelta el pez para recuperar el arpón." },
-    cooler_in_boat = { en = "Your cooler with %d fish is on the boat.", de = "Deine Kühlbox mit %d Fischen steht im Boot.", es = "Tu nevera está en el barco. Peces dentro: %d." },
+    cooler_in_boat = { en = "Your cooler is on the boat. Fish in it: %d", de = "Deine Kühlbox steht im Boot. Fische darin: %d", es = "Tu nevera está en el barco. Peces dentro: %d" },
     spear_cooler_wait = { en = "Your cooler with %d fish comes once you are on land.", de = "Deine Kühlbox mit %d Fischen kommt, sobald du an Land bist.", es = "La nevera aparecerá al llegar a tierra. Peces dentro: %d." },
-    spear_cooler_new = { en = "Your cooler with %d fish stands next to you.", de = "Deine Kühlbox mit %d Fischen steht bei dir.", es = "La nevera está a tu lado. Peces dentro: %d." },
+    spear_cooler_new = { en = "Fish in your cooler: %d. The basket menu brings it to you", de = "Fische in deiner Kühlbox: %d. Das Korbmenü holt sie her", es = "Peces en tu nevera: %d. Tráela desde el menú de la cesta" },
     in_basket = { en = " · In basket: %d/%d", de = " · Im Korb: %d/%d", es = " · Cesta: %d/%d" },
     keep_label = { en = "Keep", de = "Behalten", es = "Guardar" }, -- beside the button over a catch
     prompt_keep = { en = "KEEP FISH", de = "FISCH BEHALTEN", es = "GUARDAR PEZ" },
@@ -164,6 +164,8 @@ Text.strings = {
     row_basket_eat = { en = "Eat a fish", de = "Fisch essen", es = "Comer pescado" },
     row_basket_drop = { en = "Throw a fish away", de = "Fisch wegwerfen", es = "Tirar un pez" },
     row_close = { en = "Close", de = "Schliessen", es = "Cerrar" },
+    eat_grilled = { en = "Grilled (%d)", de = "Gegrillt (%d)", es = "Asados (%d)" },
+    eat_raw = { en = "Raw (%d), can make you sick", de = "Roh (%d), davon kann dir schlecht werden", es = "Crudos (%d), pueden sentarte mal" },
     which_eat = { en = "Which fish do you want to eat?", de = "Welchen Fisch essen?", es = "¿Qué pescado quieres comer?" },
     which_drop = { en = "Which fish do you want to throw away?", de = "Welchen Fisch wegwerfen?", es = "¿Qué pez quieres tirar?" },
     dropped = { en = "%s thrown away.", de = "%s weggeworfen.", es = "Has tirado esta captura: %s." },
@@ -175,6 +177,30 @@ Text.strings = {
     ate_grilled = { en = "Ate %s: +%d %% health.", de = "%s gegessen: +%d %% Lebensenergie.", es = "Has comido %s. Salud: +%d%%." },
     ate_raw_title = { en = "Eaten raw", de = "Roh gegessen", es = "Pescado crudo" },
     ate_raw = { en = "%s: +%d %% health. Hm, that tasted odd …", de = "%s: +%d %% Lebensenergie. Hm, schmeckt komisch …", es = "%s. Salud: +%d%%. Mmm… sabía raro." },
+    grilled_top = { en = "%s (perfect)", de = "%s (perfekt)", es = "%s (perfecto)" },
+    grilled_bad = { en = "%s (badly grilled)", de = "%s (schlecht gegrillt)", es = "%s (mal asado)" },
+    grill_serve_stop = { en = "Serve (hold: stop)", de = "Servieren (halten: Stopp)", es = "Servir (mantener: parar)" },
+    grill_stopped = { en = "The fish are back in the basket, still raw.", de = "Die Fische sind wieder im Korb, noch roh.", es = "Los peces vuelven a la cesta, aún crudos." },
+    grill_serve = { en = "Serve", de = "Servieren", es = "Servir" },
+    grill_trick = { en = "Trick", de = "Kunststück", es = "Truco" },
+    grill_press = { en = "Press", de = "Andrücken", es = "Presionar" },
+    grill_raw = { en = "Raw", de = "Roh", es = "Crudo" },
+    grill_good = { en = "Good", de = "Gut", es = "Bien" },
+    grill_perfect = { en = "Perfect", de = "Perfekt", es = "Perfecto" },
+    grill_burning = { en = "Burning!", de = "Verbrennt!", es = "¡Se quema!" },
+    grill_bite = { en = "Bite (hold: eat it all)", de = "Abbeissen (halten: aufessen)", es = "Morder (mantener: toda)" },
+    grill_eat = { en = "Eat", de = "Essen", es = "Comer" },
+    grill_basket = { en = "Into the basket", de = "In den Korb", es = "A la cesta" },
+    grill_again = { en = "Another one", de = "Noch einen", es = "Otro" },
+    grill_pack = { en = "Pack up", de = "Einpacken", es = "Guardar" },
+    grill_golden = { en = "Perfect! Full health.", de = "Perfekt! Volle Gesundheit.", es = "¡Perfecto! Salud al máximo." },
+    grill_burnt = { en = "Burnt", de = "Verbrannt", es = "Quemado" },
+    grill_top = { en = "All six sides perfect! These fish fill you up far better.", de = "Alle sechs Seiten perfekt! Diese Fische machen viel satter.", es = "¡Los seis lados perfectos! Estos peces recuperan mucha más salud." },
+    grill_fine = { en = "Well done. Perfect sides: %d of 6.", de = "Gut gemacht. Perfekte Seiten: %d von 6.", es = "Bien hecho. Lados perfectos: %d de 6." },
+    grill_bad = { en = "Raw or burnt sides: %d of 6. These fish fill you up less.", de = "Rohe oder verbrannte Seiten: %d von 6. Diese Fische machen weniger satt.", es = "Lados crudos o quemados: %d de 6. Estos peces recuperan menos salud." },
+    grill_still_raw = { en = "Still raw! The fish are back in the basket.", de = "Noch roh! Die Fische sind wieder im Korb.", es = "¡Aún están crudos! Los peces vuelven a la cesta." },
+    grill_hurt = { en = "You were hurt.", de = "Du wurdest verletzt.", es = "Te han herido." },
+    grill_keys = { en = "Cross / A (or E): turn. Circle / B (or Backspace): serve.", de = "X / A (oder E): wenden. Kreis / B (oder Rücktaste): servieren.", es = "Cruz / A (o E): dar la vuelta. Círculo / B (o Retroceso): servir." },
     grill_cancelled = { en = "Grilling cancelled", de = "Grillen abgebrochen", es = "Cocción cancelada" },
     eat_cancelled = { en = "Eating cancelled", de = "Essen abgebrochen", es = "Comida cancelada" },
     not_on_foot = { en = "You're no longer on foot.", de = "Du bist nicht mehr zu Fuss.", es = "Ya no vas a pie." },
@@ -185,6 +211,8 @@ Text.strings = {
     better_title = { en = "Feeling better", de = "Geht wieder", es = "Ya te sientes mejor" },
     better_body = { en = "The nausea is gone. Grill it next time!", de = "Die Übelkeit ist vorbei. Nächstes Mal lieber grillen!", es = "Ya no tienes náuseas. ¡La próxima vez, cocina el pescado!" },
     prompt_grill = { en = "START GRILL", de = "GRILL STARTEN", es = "ENCENDER PARRILLA" },
+    how_keep_only = { en = "Interact", de = "Interagieren", es = "Interactuar" },
+    staff_sell = { en = "SELL FISH", de = "FISCH VERKAUFEN", es = "VENDER PESCADO" }, -- (in the game's own menu, at the staff)
     prompt_sell = { en = "SELL FISH", de = "FISCH VERKAUFEN", es = "VENDER PESCADO" },
     blip_grill = { en = "Grill spot", de = "Grillplatz", es = "Zona de parrilla" },
     blip_cooler = { en = "Your cooler", de = "Deine Kühlbox", es = "Tu nevera" },
@@ -196,6 +224,17 @@ Text.strings = {
     row_own_grill = { en = "Grill spot here", de = "Grillplatz hier", es = "Zona de parrilla" },
     row_grill_here = { en = "Grill here (just now)", de = "Hier grillen (nur jetzt)", es = "Asar aquí solo esta vez" },
     temp_grill = { en = "Grill", de = "Grill", es = "Parrilla" },
+    row_stand_here = { en = "Fish buyer (just now)", de = "Fischhändler (nur jetzt)", es = "Pescadero solo esta vez" },
+    stand_hint = { en = "Talk to him to sell your fish.", de = "Sprich ihn an, um deine Fische zu verkaufen.", es = "Habla con él para vender tu pescado." },
+    stand_wait = { en = "He restocks. You can call him again in %s.", de = "Er füllt auf. Du kannst ihn in %s wieder rufen.", es = "Está reponiendo. Puedes llamarlo de nuevo en %s." },
+    stand_no_space = { en = "Not enough room for his stand here. Go a few steps further.", de = "Hier ist zu wenig Platz für seinen Stand. Geh ein paar Schritte weiter.", es = "No hay sitio para su puesto. Camina unos pasos." },
+    stand_indoors = { en = "He only comes outdoors.", de = "Er kommt nur im Freien.", es = "Solo viene al aire libre." },
+    stand_no_fish = { en = "You have no fresh fish to sell.", de = "Du hast keinen frischen Fisch zum Verkaufen.", es = "No tienes pescado fresco para vender." },
+    stand_name = { en = "Fish stand", de = "Fischstand", es = "Puesto de pescado" },
+    stand_no_room = { en = "There is no firm ground for his stand here.", de = "Hier ist kein fester Boden für seinen Stand.", es = "Aquí no hay suelo firme para su puesto." },
+    row_own_remove_grill = { en = "Remove this grill", de = "Diesen Grill entfernen", es = "Quitar esta parrilla" },
+    row_own_remove_sell = { en = "Remove this buyer", de = "Diese Verkaufsstelle entfernen", es = "Quitar este comprador" },
+    own_near = { en = "too close", de = "zu nah", es = "muy cerca" },
     own_grill_added = { en = "You can grill fish here now.", de = "Hier kannst du jetzt Fische grillen.", es = "Ya puedes asar pescado aquí." },
     grill_too_close = { en = "The next grill (%s) is only %d m away. A new grill spot needs %d m.", de = "Der nächste Grill (%s) ist nur %d m entfernt. Ein neuer Grillplatz braucht %d m Abstand.", es = "La parrilla más cercana (%s) está a %d m. La distancia mínima es de %d m." },
     own_sell_added = { en = "You can sell fish here now.", de = "Hier kannst du jetzt Fische verkaufen.", es = "Ya puedes vender pescado aquí." },
@@ -211,7 +250,7 @@ Text.strings = {
     cooler_put_prompt = { en = "INTO THE COOLER", de = "IN DIE KÜHLBOX", es = "PASAR A LA NEVERA" },
     basket_put_prompt = { en = "INTO THE BASKET", de = "IN DEN KORB", es = "PASAR A LA CESTA" },
     draw_title = { en = "Fish Basket: drawing is off", de = "Fish Basket: Zeichnen ist aus", es = "Cesta de pesca: efectos desactivados" },
-    draw_off = { en = "Glowing lure, grill fire and smoke can't be shown. Close the game, run the Fish Basket installer, or add to vise.ini under [vise]: frame_gen_compat = off", de = "Leuchtköder, Grillfeuer und Rauch werden nicht angezeigt. Spiel beenden und den Fish-Basket-Installer starten, oder in vise.ini unter [vise]: frame_gen_compat = off", es = "No se ven el brillo del señuelo, el fuego ni el humo. Cierra el juego y ejecuta el instalador de Fish Basket o añade frame_gen_compat = off en [vise] de vise.ini." },
+    draw_off = { en = "The glowing lure and the grill's fire and smoke can't be shown. Please turn off frame generation and restart the game.", de = "Leuchtköder, Grillfeuer und Rauch können nicht angezeigt werden. Bitte schalte Frame Generation aus und starte das Spiel neu.", es = "No se pueden mostrar el señuelo brillante ni el fuego y el humo de la parrilla. Desactiva la generación de fotogramas y reinicia el juego." },
     first_catch = { en = "%s is in your basket (%d of %d). Once it's full, a cooler appears behind you.", de = "%s ist im Korb (%d von %d). Ist er voll, erscheint hinter dir eine Kühlbox.", es = "En la cesta: %s (%d de %d). Cuando se llene, aparecerá una nevera detrás de ti." },
     cooler_started = { en = "Basket full (%d). Further catches go into the cooler.", de = "Korb voll (%d). Weitere Fänge kommen in die Kühlbox.", es = "Cesta llena (%d). Las próximas capturas irán a la nevera." },
     cooler_catch = { en = "%s: Circle to throw it back.", de = "%s: Kreis zum Zurückwerfen.", es = "%s. Pulsa círculo para devolver el pez al agua." },
@@ -266,7 +305,7 @@ Text.strings = {
     cooler_carry_other = { en = "You can't take the cooler with a bag. Put the bag down first.", de = "Mit einer Tasche kannst du die Kühlbox nicht nehmen. Leg zuerst die Tasche ab.", es = "No puedes coger la nevera con una bolsa. Deja primero la bolsa en el suelo." },
     cooler_on_foot = { en = "Cooler: stand up or get out to use it.", de = "Kühlbox: Steh auf oder steig aus, um sie zu benutzen.", es = "Nevera: levántate o baja del vehículo para usarla." },
     row_cooler_inside = { en = "Cooler: only outside", de = "Kühlbox: nur draussen", es = "Nevera: solo fuera" },
-    row_cooler_waits = { en = "Cooler: comes once you are outside on land", de = "Kühlbox: kommt draussen an Land", es = "Nevera: vendrá al salir a tierra" },
+    row_cooler_waits = { en = "Cooler: only out of the water", de = "Kühlbox: nur ausserhalb des Wassers", es = "Nevera: solo fuera del agua" },
     row_cooler_here = { en = "Bring the cooler here", de = "Kühlbox hierher holen", es = "Traer la nevera aquí" },
     cooler_no_place = { en = "There is no room for the cooler here.", de = "Hier ist kein Platz für die Kühlbox.", es = "Aquí no cabe la nevera." },
     row_toss = { en = "Throw the rotten fish away", de = "Verdorbene Fische wegwerfen", es = "Tirar el pescado podrido" },
@@ -311,55 +350,55 @@ Text.strings = {
 
 -- The fish: model hash, name (German / English), weight min/max in kg, rarity 1..4
 Text.species = {
-    { key = "barracuda", model = "0x7F9C9A53448B095E", name = "Grosser Barrakuda", en = "Great Barracuda", min = 2, max = 25, rarity = 2 }, -- vise-validate: model-hash
-    { key = "bass_lm", model = "0x763AEC56FEF02612", name = "Forellenbarsch", en = "Largemouth Bass", min = 0.5, max = 5, rarity = 1 }, -- vise-validate: model-hash
-    { key = "bass_sr", model = "0x394D5729078711DB", name = "Felsenbarsch", en = "Rock Sea Bass", min = 0.3, max = 2, rarity = 1 }, -- vise-validate: model-hash
-    { key = "bass_st", model = "0x31A72D634EE06CFC", name = "Streifenbarsch", en = "Striped Bass", min = 1, max = 15, rarity = 2 }, -- vise-validate: model-hash
-    { key = "bluegill", model = "0x7EFE132328B8A025", name = "Blauer Sonnenbarsch", en = "Bluegill", min = 0.1, max = 0.6, rarity = 1 }, -- vise-validate: model-hash
+    { key = "barracuda", model = "0x7F9C9A53448B095E", name = "Grosser Barrakuda", en = "Great Barracuda", min = 5, max = 8, rarity = 2 }, -- vise-validate: model-hash
+    { key = "bass_lm", model = "0x763AEC56FEF02612", name = "Forellenbarsch", en = "Largemouth Bass", min = 0.4, max = 1.2, rarity = 1 }, -- vise-validate: model-hash
+    { key = "bass_sr", model = "0x394D5729078711DB", name = "Felsenbarsch", en = "Rock Sea Bass", min = 0.25, max = 1, rarity = 1 }, -- vise-validate: model-hash
+    { key = "bass_st", model = "0x31A72D634EE06CFC", name = "Streifenbarsch", en = "Striped Bass", min = 2.25, max = 4, rarity = 2 }, -- vise-validate: model-hash
+    { key = "bluegill", model = "0x7EFE132328B8A025", name = "Blauer Sonnenbarsch", en = "Bluegill", min = 0.25, max = 1, rarity = 1 }, -- vise-validate: model-hash
     { key = "koi", model = "0x7EB1764F767D6DB6", name = "Koi", en = "Koi", min = 1, max = 10, rarity = 3 }, -- vise-validate: model-hash
-    { key = "catfish", model = "0x7DB8AF74BA896E37", name = "Getüpfelter Gabelwels", en = "Channel Catfish", min = 1, max = 12, rarity = 1 }, -- vise-validate: model-hash
-    { key = "chubsucker", model = "0xF2ECFE4F3DADC788", name = "Seesauger", en = "Lake Chubsucker", min = 0.2, max = 1, rarity = 1 }, -- vise-validate: model-hash
-    { key = "cobia", model = "0x14DD6EE78894DBED", name = "Offiziersbarsch", en = "Cobia", min = 5, max = 40, rarity = 2 }, -- vise-validate: model-hash
+    { key = "catfish", model = "0x7DB8AF74BA896E37", name = "Getüpfelter Gabelwels", en = "Channel Catfish", min = 1.75, max = 3.25, rarity = 1 }, -- vise-validate: model-hash
+    { key = "chubsucker", model = "0xF2ECFE4F3DADC788", name = "Seesauger", en = "Lake Chubsucker", min = 0.25, max = 1, rarity = 1 }, -- vise-validate: model-hash
+    { key = "cobia", model = "0x14DD6EE78894DBED", name = "Offiziersbarsch", en = "Cobia", min = 6, max = 10, rarity = 2 }, -- vise-validate: model-hash
     { key = "damsel", model = "0xF91F69A1FA7E3482", name = "Gelbschwanz-Riffbarsch", en = "Yellowtail Damselfish", min = 0.05, max = 0.2, rarity = 1 }, -- vise-validate: model-hash
-    { key = "mahi", model = "0x7443A70527844EB4", name = "Goldmakrele", en = "Mahi-Mahi", min = 3, max = 25, rarity = 2 }, -- vise-validate: model-hash
-    { key = "drum", model = "0x590C4FEC573771A1", name = "Schwarzer Trommler", en = "Black Drum", min = 2, max = 30, rarity = 2 }, -- vise-validate: model-hash
-    { key = "eel", model = "0xA6DA38950FE0CD06", name = "Amerikanischer Aal", en = "American Eel", min = 0.5, max = 4, rarity = 1 }, -- vise-validate: model-hash
-    { key = "moray_g", model = "0x3483B991545EB8C3", name = "Grüne Muräne", en = "Green Moray", min = 3, max = 25, rarity = 3 }, -- vise-validate: model-hash
-    { key = "moray_s", model = "0xE07715A62483A78F", name = "Gefleckte Muräne", en = "Spotted Moray", min = 1, max = 6, rarity = 2 }, -- vise-validate: model-hash
-    { key = "salt", model = "0x9C2151090FF80B2A", name = "Salzfisch", en = "Salt Fish", min = 0.2, max = 1.5, rarity = 1 }, -- vise-validate: model-hash
-    { key = "sweet", model = "0x0B135E2D42816BCB", name = "Candyfisch", en = "Candy Fish", min = 0.2, max = 1.5, rarity = 3 }, -- vise-validate: model-hash
+    { key = "mahi", model = "0x7443A70527844EB4", name = "Goldmakrele", en = "Mahi-Mahi", min = 6, max = 10, rarity = 2 }, -- vise-validate: model-hash
+    { key = "drum", model = "0x590C4FEC573771A1", name = "Schwarzer Trommler", en = "Black Drum", min = 6, max = 10, rarity = 2 }, -- vise-validate: model-hash
+    { key = "eel", model = "0xA6DA38950FE0CD06", name = "Amerikanischer Aal", en = "American Eel", min = 1.5, max = 2.75, rarity = 1 }, -- vise-validate: model-hash
+    { key = "moray_g", model = "0x3483B991545EB8C3", name = "Grüne Muräne", en = "Green Moray", min = 6, max = 10, rarity = 3 }, -- vise-validate: model-hash
+    { key = "moray_s", model = "0xE07715A62483A78F", name = "Gefleckte Muräne", en = "Spotted Moray", min = 1.75, max = 3.25, rarity = 2 }, -- vise-validate: model-hash
+    { key = "salt", model = "0x9C2151090FF80B2A", name = "Salzfisch", en = "Salt Fish", min = 2.25, max = 4, rarity = 1 }, -- vise-validate: model-hash
+    { key = "sweet", model = "0x0B135E2D42816BCB", name = "Candyfisch", en = "Candy Fish", min = 6, max = 10, rarity = 3 }, -- vise-validate: model-hash
     { key = "franken", model = "0x0D8BB09A64DBF5F9", name = "Schlangenkopffisch", en = "Northern Snakehead", min = 1, max = 8, rarity = 3 }, -- vise-validate: model-hash
-    { key = "gar", model = "0xB6E532E2CA5A44DB", name = "Florida-Knochenhecht", en = "Florida Gar", min = 1, max = 6, rarity = 2 }, -- vise-validate: model-hash
-    { key = "grouper_b", model = "0x6BF3296CA050F086", name = "Schwarzer Zackenbarsch", en = "Black Grouper", min = 5, max = 50, rarity = 3 }, -- vise-validate: model-hash
+    { key = "gar", model = "0xB6E532E2CA5A44DB", name = "Florida-Knochenhecht", en = "Florida Gar", min = 1.75, max = 3.25, rarity = 2 }, -- vise-validate: model-hash
+    { key = "grouper_b", model = "0x6BF3296CA050F086", name = "Schwarzer Zackenbarsch", en = "Black Grouper", min = 1.75, max = 3.25, rarity = 3 }, -- vise-validate: model-hash
     { key = "goliath", model = "0x5BA85D8A8C5DF8FF", name = "Goliath-Zackenbarsch", en = "Atlantic Goliath Grouper", min = 30, max = 300, rarity = 4 }, -- vise-validate: model-hash
-    { key = "grouper_t", model = "0xB6A3DAC55A48CBAF", name = "Tiger-Zackenbarsch", en = "Tiger Grouper", min = 2, max = 10, rarity = 2 }, -- vise-validate: model-hash
-    { key = "grunt", model = "0x20A01E0A3DFB74DF", name = "Blaustreifen-Grunzer", en = "Bluestriped Grunt", min = 0.2, max = 1, rarity = 1 }, -- vise-validate: model-hash
-    { key = "herring", model = "0xD2EB9FFBE65A59E4", name = "Fadenhering", en = "Atlantic Thread Herring", min = 0.05, max = 0.3, rarity = 1 }, -- vise-validate: model-hash
-    { key = "hogfish", model = "0xF9E6D0D00315F95F", name = "Schweinslippfisch", en = "Hogfish", min = 0.5, max = 8, rarity = 2 }, -- vise-validate: model-hash
-    { key = "amberjack", model = "0x5768F373FBEB1D09", name = "Grosse Bernsteinmakrele", en = "Greater Amberjack", min = 5, max = 60, rarity = 3 }, -- vise-validate: model-hash
-    { key = "lionfish", model = "0x43593B465A4CAEE5", name = "Rotfeuerfisch", en = "Red Lionfish", min = 0.2, max = 1.2, rarity = 2 }, -- vise-validate: model-hash
-    { key = "mackerel", model = "0xC70D3751ADB2F360", name = "Spanische Makrele", en = "Spanish Mackerel", min = 0.5, max = 5, rarity = 1 }, -- vise-validate: model-hash
-    { key = "parrot", model = "0x55583DCC6F7F4F4D", name = "Grüner Papageifisch", en = "Stoplight Parrotfish", min = 0.5, max = 2.5, rarity = 2 }, -- vise-validate: model-hash
-    { key = "permit", model = "0x8D8BB9C60CC63D76", name = "Pompano", en = "Permit", min = 2, max = 20, rarity = 3 }, -- vise-validate: model-hash
-    { key = "pickerel", model = "0x04739EA95782A9C9", name = "Rotflossen-Hecht", en = "Redfin Pickerel", min = 0.1, max = 0.5, rarity = 1 }, -- vise-validate: model-hash
-    { key = "porgy", model = "0x4B600D7CC43F914B", name = "Kleinkopf-Meerbrasse", en = "Littlehead Porgy", min = 0.2, max = 1, rarity = 1 }, -- vise-validate: model-hash
+    { key = "grouper_t", model = "0xB6A3DAC55A48CBAF", name = "Tiger-Zackenbarsch", en = "Tiger Grouper", min = 1.75, max = 3.25, rarity = 2 }, -- vise-validate: model-hash
+    { key = "grunt", model = "0x20A01E0A3DFB74DF", name = "Blaustreifen-Grunzer", en = "Bluestriped Grunt", min = 0.25, max = 1, rarity = 1 }, -- vise-validate: model-hash
+    { key = "herring", model = "0xD2EB9FFBE65A59E4", name = "Fadenhering", en = "Atlantic Thread Herring", min = 0.2, max = 0.8, rarity = 1 }, -- vise-validate: model-hash
+    { key = "hogfish", model = "0xF9E6D0D00315F95F", name = "Schweinslippfisch", en = "Hogfish", min = 2.25, max = 4, rarity = 2 }, -- vise-validate: model-hash
+    { key = "amberjack", model = "0x5768F373FBEB1D09", name = "Grosse Bernsteinmakrele", en = "Greater Amberjack", min = 6, max = 10, rarity = 3 }, -- vise-validate: model-hash
+    { key = "lionfish", model = "0x43593B465A4CAEE5", name = "Rotfeuerfisch", en = "Red Lionfish", min = 1.75, max = 3.25, rarity = 2 }, -- vise-validate: model-hash
+    { key = "mackerel", model = "0xC70D3751ADB2F360", name = "Spanische Makrele", en = "Spanish Mackerel", min = 0.4, max = 1.2, rarity = 1 }, -- vise-validate: model-hash
+    { key = "parrot", model = "0x55583DCC6F7F4F4D", name = "Grüner Papageifisch", en = "Stoplight Parrotfish", min = 0.4, max = 1.2, rarity = 2 }, -- vise-validate: model-hash
+    { key = "permit", model = "0x8D8BB9C60CC63D76", name = "Pompano", en = "Permit", min = 6, max = 10, rarity = 3 }, -- vise-validate: model-hash
+    { key = "pickerel", model = "0x04739EA95782A9C9", name = "Rotflossen-Hecht", en = "Redfin Pickerel", min = 0.2, max = 0.6, rarity = 1 }, -- vise-validate: model-hash
+    { key = "porgy", model = "0x4B600D7CC43F914B", name = "Kleinkopf-Meerbrasse", en = "Littlehead Porgy", min = 0.25, max = 1, rarity = 1 }, -- vise-validate: model-hash
     { key = "eagleray", model = "0x69013EA33CA9D767", name = "Gefleckter Adlerrochen", en = "Spotted Eagle Ray", min = 10, max = 150, rarity = 3 }, -- vise-validate: model-hash
     { key = "sailfish", model = "0x04018E13211264C8", name = "Atlantischer Fächerfisch", en = "Atlantic Sailfish", min = 20, max = 60, rarity = 4 }, -- vise-validate: model-hash
-    { key = "blacktip", model = "0x3C01CDE11F3550CE", name = "Schwarzspitzenhai", en = "Blacktip Shark", min = 10, max = 60, rarity = 3 }, -- vise-validate: model-hash
-    { key = "bullshark", model = "0x849096680F879F41", name = "Bullenhai", en = "Bull Shark", min = 50, max = 230, rarity = 4 }, -- vise-validate: model-hash
-    { key = "hammer", model = "0x617DEE7EADF9B4E4", name = "Grosser Hammerhai", en = "Great Hammerhead", min = 100, max = 450, rarity = 4 }, -- vise-validate: model-hash
-    { key = "nurse", model = "0x4014084A72F4F532", name = "Ammenhai", en = "Nurse Shark", min = 30, max = 110, rarity = 3 }, -- vise-validate: model-hash
-    { key = "tiger", model = "0xCBA36F16F60127AB", name = "Tigerhai", en = "Tiger Shark", min = 100, max = 600, rarity = 4 }, -- vise-validate: model-hash
-    { key = "snapper_r", model = "0x150551C453EA7AF1", name = "Roter Schnapper", en = "Northern Red Snapper", min = 1, max = 12, rarity = 2 }, -- vise-validate: model-hash
-    { key = "snapper_y", model = "0x16F688DD327AB1AF", name = "Gelbschwanz-Schnapper", en = "Yellowtail Snapper", min = 0.3, max = 2.5, rarity = 1 }, -- vise-validate: model-hash
-    { key = "snook", model = "0x8B19306E7F81E808", name = "Snook", en = "Common Snook", min = 1, max = 20, rarity = 2 }, -- vise-validate: model-hash
-    { key = "spade", model = "0xC141C11066A12B8F", name = "Atlantischer Spatenfisch", en = "Atlantic Spadefish", min = 0.5, max = 6, rarity = 1 }, -- vise-validate: model-hash
+    { key = "blacktip", model = "0x3C01CDE11F3550CE", name = "Schwarzspitzenhai", en = "Blacktip Shark", min = 100, max = 125, rarity = 3 }, -- vise-validate: model-hash
+    { key = "bullshark", model = "0x849096680F879F41", name = "Bullenhai", en = "Bull Shark", min = 300, max = 500, rarity = 4 }, -- vise-validate: model-hash
+    { key = "hammer", model = "0x617DEE7EADF9B4E4", name = "Grosser Hammerhai", en = "Great Hammerhead", min = 600, max = 800, rarity = 4 }, -- vise-validate: model-hash
+    { key = "nurse", model = "0x4014084A72F4F532", name = "Ammenhai", en = "Nurse Shark", min = 200, max = 300, rarity = 3 }, -- vise-validate: model-hash
+    { key = "tiger", model = "0xCBA36F16F60127AB", name = "Tigerhai", en = "Tiger Shark", min = 300, max = 500, rarity = 4 }, -- vise-validate: model-hash
+    { key = "snapper_r", model = "0x150551C453EA7AF1", name = "Roter Schnapper", en = "Northern Red Snapper", min = 1.75, max = 3.25, rarity = 2 }, -- vise-validate: model-hash
+    { key = "snapper_y", model = "0x16F688DD327AB1AF", name = "Gelbschwanz-Schnapper", en = "Yellowtail Snapper", min = 0.4, max = 1.2, rarity = 1 }, -- vise-validate: model-hash
+    { key = "snook", model = "0x8B19306E7F81E808", name = "Snook", en = "Common Snook", min = 1.75, max = 3.25, rarity = 2 }, -- vise-validate: model-hash
+    { key = "spade", model = "0xC141C11066A12B8F", name = "Atlantischer Spatenfisch", en = "Atlantic Spadefish", min = 1.75, max = 3.25, rarity = 1 }, -- vise-validate: model-hash
     { key = "stingray", model = "0x16D9C21E0562FBFB", name = "Atlantischer Stechrochen", en = "Atlantic Stingray", min = 0.5, max = 5, rarity = 2 }, -- vise-validate: model-hash
-    { key = "sunfish", model = "0xA7CF530F0F0C474F", name = "Rotbrust-Sonnenbarsch", en = "Redbreast Sunfish", min = 0.1, max = 0.5, rarity = 1 }, -- vise-validate: model-hash
+    { key = "sunfish", model = "0xA7CF530F0F0C474F", name = "Rotbrust-Sonnenbarsch", en = "Redbreast Sunfish", min = 0.2, max = 0.8, rarity = 1 }, -- vise-validate: model-hash
     { key = "sword", model = "0xA81503572F836490", name = "Schwertfisch", en = "Swordfish", min = 40, max = 300, rarity = 4 }, -- vise-validate: model-hash
-    { key = "tarpon", model = "0x00A7CA802D95CF65", name = "Atlantischer Tarpon", en = "Atlantic Tarpon", min = 10, max = 100, rarity = 3 }, -- vise-validate: model-hash
+    { key = "tarpon", model = "0x00A7CA802D95CF65", name = "Atlantischer Tarpon", en = "Atlantic Tarpon", min = 6, max = 10, rarity = 3 }, -- vise-validate: model-hash
     { key = "bluefin", model = "0x60484B4C8192A3B9", name = "Blauflossen-Thun", en = "Bluefin Tuna", min = 50, max = 500, rarity = 4 }, -- vise-validate: model-hash
-    { key = "yellowfin", model = "0xE3B9AC6FEE19E020", name = "Gelbflossen-Thun", en = "Yellowfin Tuna", min = 10, max = 100, rarity = 3 }, -- vise-validate: model-hash
+    { key = "yellowfin", model = "0xE3B9AC6FEE19E020", name = "Gelbflossen-Thun", en = "Yellowfin Tuna", min = 6, max = 10, rarity = 3 }, -- vise-validate: model-hash
 }
 
 local function picture(ui: any, name: string, ...: number): boolean
@@ -526,6 +565,8 @@ Text.can_be_key = string.split("B C E F G H I J K L N O Q R T U V X Y Z 0 1 2 3 
     .. "PAGEUP PAGEDOWN HOME END INSERT DELETE TAB CAPSLOCK COMMA PERIOD MINUS MMB MOUSE4 MOUSE5 MULTIPLY ADD SUBTRACT DIVIDE DECIMAL "
     .. "NUMPAD0 NUMPAD1 NUMPAD2 NUMPAD3 NUMPAD4 NUMPAD5 NUMPAD6 NUMPAD7 NUMPAD8 NUMPAD9", " ")
 local PRINTED: { [string]: { en: string, de: string, es: string } } = {
+    DOWN = { en = "Arrow down", de = "Pfeil ab", es = "Flecha abajo" }, UP = { en = "Arrow up", de = "Pfeil auf", es = "Flecha arriba" },
+    LEFT = { en = "Arrow left", de = "Pfeil links", es = "Flecha izq." }, RIGHT = { en = "Arrow right", de = "Pfeil rechts", es = "Flecha der." },
     PAGEUP = { en = "Page Up", de = "Bild auf", es = "Re Pág" }, PAGEDOWN = { en = "Page Down", de = "Bild ab", es = "Av Pág" },
     HOME = { en = "Home", de = "Pos1", es = "Inicio" }, END = { en = "End", de = "Ende", es = "Fin" },
     INSERT = { en = "Insert", de = "Einfg", es = "Insert" }, DELETE = { en = "Delete", de = "Entf", es = "Supr" },
@@ -612,7 +653,7 @@ function Text.far(metres: number, unit: string): string -- " (1.2 km)"
     return if unit == "lb" then string.format(" (%.1f mi)", metres / 1609) else string.format(" (%.1f km)", metres / 1000)
 end
 
--- The help in the app (Settings, second tab). One entry = one subject: its picture (help_….png), its name, then the rows. A row with pad / key
+-- The help in the app (Settings, third tab). One entry = one subject: its picture (help_….png), its name, then the rows. A row with pad / key
 -- begins with buttons: on a controller, on the keyboard ("*basket" = the key chosen for it; left out = no such row there).
 -- either = one or the other. D U L R = D-pad, "interact" = the game's own key, "rmb" = right mouse button.
 Text.help = {
@@ -621,16 +662,27 @@ Text.help = {
         { en = "6 fish fit into your basket, which you always have on you. After that a cooler for 20 more stands behind you.", de = "In deinen Korb passen 6 Fische, du hast ihn immer dabei. Danach steht eine Kühlbox für 20 weitere hinter dir.", es = "En la cesta caben 6 peces y siempre la llevas contigo. Después aparece detrás de ti una nevera para 20 más." },
         { en = "Sell the fish to a buyer, or bring somebody exactly what he ordered: that pays more.", de = "Verkauf die Fische einem Händler oder bring jemandem genau das, was er bestellt hat: Das bringt mehr.", es = "Vende el pescado a un comprador o lleva a alguien justo lo que ha pedido: eso paga más." },
         { en = "Or grill them and eat them: that gives you health back.", de = "Oder grill sie und iss sie: Das gibt dir Lebensenergie zurück.", es = "O ásalos y cómetelos: así recuperas salud." },
+        { en = "All of it is in the app \"Fish Basket\" on Jason's phone: basket, orders, fish book, equipment, settings and this help.", de = "Alles steckt in der App «Fischkorb» auf Jasons Handy: Korb, Aufträge, Fischbuch, Ausrüstung, Einstellungen und diese Hilfe.", es = "Todo está en la app «Cesta de pesca» del móvil de Jason: cesta, pedidos, libro de peces, equipo, ajustes y esta ayuda." },
         { en = "Basket and cooler are part of your saved game. So save before you quit.", de = "Korb und Kühlbox gehören zu deinem Spielstand. Speichere also, bevor du aufhörst.", es = "La cesta y la nevera forman parte de tu partida. Guarda antes de salir." },
     } },
-    { pic = "catch", en = "Catch and basket", de = "Fang und Korb", es = "Captura y cesta", rows = {
+    { pic = "keep", en = "Your catch", de = "Dein Fang", es = "Tu captura", rows = {
         { pad = { "A" }, key = { "*act" }, en = "Put your catch into the basket", de = "Den Fang in den Korb legen", es = "Meter la captura en la cesta" },
         { pad = { "Y" }, key = { "*cooler" }, en = "Put it straight into the cooler", de = "Ihn direkt in die Kühlbox legen", es = "Meterla directamente en la nevera" },
         { pad = { "B" }, en = "Throw it back", de = "Ihn zurückwerfen", es = "Devolverla al agua" },
         { key = { "*keep" }, en = "Keep it at once, before the button shows", de = "Ihn sofort behalten, bevor die Taste erscheint", es = "Quedártela enseguida, antes de que salga el botón" },
-        { pad = { "L1", "D" }, key = { "*basket" }, en = "Open the basket: look inside, eat, throw fish away, set up the cooler or move fish into it", de = "Korb öffnen: hineinschauen, essen, Fische wegwerfen, Kühlbox aufstellen oder Fische hineinlegen", es = "Abrir la cesta: mirar, comer, tirar peces, colocar la nevera o pasar peces a ella" },
-        { en = "In the picture you see weight, price and freshness of every fish.", de = "Im Bild siehst du Gewicht, Preis und Frische von jedem Fisch.", es = "En la imagen ves el peso, el precio y la frescura de cada pez." },
+        { en = "Nothing happens by itself: look at your catch as long as you like.", de = "Von selbst passiert nichts: Schau dir deinen Fang an, so lange du willst.", es = "Nada pasa solo: mira tu captura todo el tiempo que quieras." },
+        { en = "When the basket is full, the next 20 fish go into the cooler. When you fish with the rod it comes by itself. After diving you bring it with the basket menu.", de = "Ist der Korb voll, kommen die nächsten 20 Fische in die Kühlbox. Beim Angeln kommt sie von selbst. Nach dem Tauchen holst du sie mit dem Korbmenü.", es = "Con la cesta llena, los 20 siguientes van a la nevera. Con la caña aparece sola. Después de bucear, tráela con el menú de la cesta." },
         { en = "A golden name is a trophy: extra heavy and worth 20 % more.", de = "Ein goldener Name ist eine Trophäe: besonders schwer und 20 % mehr wert.", es = "Un nombre dorado es un trofeo: muy pesado y vale un 20 % más." },
+    } },
+    { pic = "catch", en = "The basket", de = "Der Korb", es = "La cesta", rows = {
+        { pad = { "L1", "D" }, key = { "*basket" }, en = "Open the basket, or choose \"Open the basket\" in the app, page Basket", de = "Korb öffnen, oder in der App, Seite Korb: «Korb öffnen»", es = "Abrir la cesta, o «Abrir la cesta» en la app, página Cesta" },
+        { en = "In the picture you see weight, price and freshness of every fish.", de = "Im Bild siehst du Gewicht, Preis und Frische von jedem Fisch.", es = "En la imagen ves el peso, el precio y la frescura de cada pez." },
+        { en = "\"Eat a fish\": first grilled or raw, if you have both, then which one. It works even with full health.", de = "«Fisch essen»: zuerst gegrillt oder roh, wenn du beides hast, dann welchen. Das geht auch bei voller Gesundheit.", es = "«Comer pescado»: primero asado o crudo, si tienes ambos, y luego cuál. También con la salud al máximo." },
+        { en = "\"Throw a fish away\": one you choose, or all rotten ones at once.", de = "«Fisch wegwerfen»: einen bestimmten oder alle verdorbenen auf einmal.", es = "«Tirar un pez»: uno a tu elección o todos los podridos a la vez." },
+        { en = "\"Fish into the cooler\": one by one or all that fit.", de = "«Fische in die Kühlbox»: einzeln oder alle, die passen.", es = "«Pasar peces a la nevera»: uno a uno o todos los que quepan." },
+        { en = "\"Set up the cooler\", or \"Bring the cooler here\" when it is far away, even out of a car.", de = "«Kühlbox aufstellen» oder «Kühlbox hierher holen», wenn sie weit weg ist, sogar aus einem Auto.", es = "«Colocar la nevera», o «Traer la nevera aquí» si está lejos, incluso desde un coche." },
+        { en = "With a harpoon you also switch the rope on or off here.", de = "Mit einer Harpune schaltest du hier auch das Seil ein oder aus.", es = "Con un arpón, aquí también pones o quitas la cuerda." },
+        { pad = { "B" }, key = { "Backspace" }, en = "One menu back", de = "Ein Menü zurück", es = "Un menú atrás" },
     } },
     { pic = "cooler", en = "Cooler", de = "Kühlbox", es = "Nevera", rows = {
         { pad = { "Y" }, key = { "interact" }, en = "At the cooler: look inside, carry it, move fish into the basket, put it away", de = "Bei der Kühlbox: hineinschauen, tragen, Fische in den Korb legen, wegräumen", es = "Junto a la nevera: mirar dentro, llevarla, pasar peces a la cesta, recogerla" },
@@ -640,6 +692,8 @@ Text.help = {
         { en = "It stays where you leave it, and the map shows where. Too far away? Bring it to you in the basket menu.", de = "Sie bleibt, wo du sie abstellst, und die Karte zeigt wo. Zu weit weg? Hol sie im Korbmenü zu dir.", es = "Se queda donde la dejas y el mapa muestra dónde. ¿Está lejos? Tráela desde el menú de la cesta." },
         { en = "On a boat it stands on the deck and rides along. On a kayak or a jet ski there is no room for it.", de = "Auf einem Boot steht sie auf dem Deck und fährt mit. Auf Kajak und Jetski hat sie keinen Platz.", es = "En un barco va en la cubierta. En un kayak o una moto de agua no hay sitio." },
         { en = "Jason needs free hands: put away rod, weapon or stash bag first.", de = "Jason braucht freie Hände: Leg Rute, Waffe oder Tasche zuerst weg.", es = "Jason necesita las manos libres: guarda antes la caña, el arma o la bolsa." },
+        { en = "After diving it goes onto the deck of your boat. On land it waits until you call it with the basket menu.", de = "Nach dem Tauchen kommt sie auf das Deck deines Boots. An Land wartet sie, bis du sie mit dem Korbmenü holst.", es = "Después de bucear va a la cubierta de tu barco. En tierra espera hasta que la llames con el menú de la cesta." },
+        { en = "You can put it away with its fish and set it up again somewhere else.", de = "Du kannst sie samt Fischen wegräumen und anderswo wieder aufstellen.", es = "Puedes guardarla con sus peces y volver a colocarla en otro sitio." },
     } },
     { pic = "fresh", en = "Freshness", de = "Frische", es = "Frescura", rows = {
         { en = "A fish just caught pays 20 % more. After half an hour it is down to the normal price.", de = "Frisch gefangener Fisch bringt 20 % mehr. Nach einer halben Stunde gilt der normale Preis.", es = "El pescado recién capturado vale un 20 % más. A la media hora baja al precio normal." },
@@ -647,14 +701,34 @@ Text.help = {
         { en = "In the cooler all of this takes 8 times as long.", de = "In der Kühlbox dauert das alles 8-mal so lange.", es = "En la nevera todo esto tarda 8 veces más." },
         { en = "Grilled fish counts as fresh again and keeps 4 times as long.", de = "Gegrillter Fisch gilt wieder als frisch und hält 4-mal so lange.", es = "El pescado asado vuelve a contar como fresco y dura 4 veces más." },
         { en = "Only the time you play counts, not the clock in the game.", de = "Es zählt nur die Zeit, die du spielst, nicht die Uhr im Spiel.", es = "Solo cuenta el tiempo que juegas, no el reloj del juego." },
+        { en = "You get a message when a fish starts to go off. Then sell it soon, eat it, or put it into the cooler.", de = "Du bekommst eine Meldung, wenn ein Fisch alt wird. Dann bald verkaufen, essen oder in die Kühlbox legen.", es = "Recibes un aviso cuando un pez empieza a estropearse. Véndelo pronto, cómelo o mételo en la nevera." },
     } },
     { pic = "sell", en = "Selling", de = "Verkaufen", es = "Vender", rows = {
         { pad = { "Y" }, key = { "interact" }, en = "At a buyer or at the till: sell fish", de = "Beim Händler oder an der Kasse: Fische verkaufen", es = "Junto a un comprador o en la caja: vender pescado" },
         { pad = { "L2" }, key = { "rmb" }, en = "Hold it at somebody who works in a restaurant, a shop or a bar: there \"Sell fish\" shows up", de = "Bei Leuten halten, die in Restaurant, Laden oder Bar arbeiten: Dort erscheint «Fisch verkaufen»", es = "Mantenlo ante alguien que trabaje en un restaurante, tienda o bar: ahí aparece «Vender pescado»" },
+        { en = "Choose single fish, sell all of them, or only the common ones.", de = "Wähle einzelne Fische, verkaufe alle oder nur die gewöhnlichen.", es = "Elige peces sueltos, véndelos todos o solo los comunes." },
         { en = "You sell from the basket and from the cooler, if you carry it or it stands within 15 metres.", de = "Du verkaufst aus dem Korb und aus der Kühlbox, wenn du sie trägst oder sie höchstens 15 Meter weit weg steht.", es = "Vendes de la cesta y de la nevera, si la llevas o está a menos de 15 metros." },
+        { en = "Nobody buys grilled or rotten fish.", de = "Gegrillte und verdorbene Fische kauft niemand.", es = "Nadie compra peces asados ni podridos." },
+        { en = "The money goes straight into your wallet.", de = "Das Geld kommt direkt ins Portemonnaie.", es = "El dinero va directo a tu cartera." },
+        { en = "All buyers are on the map in Fish Orders. On the game's map they show near by, if you have raw fish.", de = "Alle Händler stehen auf der Karte bei den Fischaufträgen. Auf der Karte des Spiels siehst du sie in der Nähe, wenn du rohen Fisch hast.", es = "Todos los compradores están en el mapa de Pedidos. En el mapa del juego salen de cerca, si llevas pescado crudo." },
+    } },
+    { pic = "pay", en = "What a fish pays", de = "Was ein Fisch bringt", es = "Cuánto vale un pez", rows = {
+        { en = "Size and rarity count most: common, uncommon, rare, legendary.", de = "Am meisten zählen Grösse und Seltenheit: gewöhnlich, ungewöhnlich, selten, legendär.", es = "Lo que más cuenta es el tamaño y la rareza: común, poco común, raro, legendario." },
+        { en = "Just caught: 20 % more. A trophy: another 20 % more.", de = "Frisch gefangen: 20 % mehr. Trophäe: nochmals 20 % mehr.", es = "Recién pescado: un 20 % más. Trofeo: otro 20 % más." },
+        { en = "Shops and fish buyers by the water pay the normal price.", de = "Läden und Fischhändler am Wasser zahlen den normalen Preis.", es = "Las tiendas y los pescaderos junto al agua pagan el precio normal." },
         { en = "Restaurants pay 10 % more, bars 10 % less. Big and rare fish bring the most.", de = "Restaurants zahlen 10 % mehr, Bars 10 % weniger. Grosse und seltene Fische bringen am meisten.", es = "Los restaurantes pagan un 10 % más y los bares un 10 % menos. Los peces grandes y raros valen más." },
         { en = "Palmer Fisheries is guarded, and they shoot. It pays 25 % more, and 50 % more if nobody sees you.", de = "Palmer Fisheries wird bewacht, und die schiessen. Dafür gibt es 25 % mehr, ungesehen sogar 50 %.", es = "Palmer Fisheries está vigilado y disparan. Paga un 25 % más, y un 50 % si nadie te ve." },
-        { en = "All buyers are on the map in Fish Orders. On the game's map they show near by, if you have raw fish.", de = "Alle Händler stehen auf der Karte bei den Fischaufträgen. Auf der Karte des Spiels siehst du sie in der Nähe, wenn du rohen Fisch hast.", es = "Todos los compradores están en el mapa de Pedidos. En el mapa del juego salen de cerca, si llevas pescado crudo." },
+        { en = "The buyer you call to you pays 40 % less.", de = "Der Händler, den du rufst, zahlt 40 % weniger.", es = "El pescadero al que llamas paga un 40 % menos." },
+        { en = "An order pays more than selling. Look at the board first!", de = "Ein Auftrag bringt mehr als der Verkauf. Schau zuerst an die Pinnwand!", es = "Un pedido paga más que vender. ¡Mira antes el tablón!" },
+    } },
+    { pic = "stand", en = "Fish stand", de = "Fischstand", es = "Puesto de pescado", rows = {
+        { en = "In the app, page Basket: \"Call a fish buyer\". He comes to you with his stand.", de = "In der App, Seite Korb: «Fischhändler rufen». Er kommt mit seinem Stand zu dir.", es = "En la app, página Cesta: «Llamar a un pescadero». Viene a ti con su puesto." },
+        { pad = { "L1", "U" }, key = { "Shift", "*basket" }, en = "Without the app: hold for 2 seconds and choose \"Fish buyer (just now)\"", de = "Ohne App: 2 Sekunden halten und «Fischhändler (nur jetzt)» wählen", es = "Sin la app: mantén 2 segundos y elige «Pescadero solo esta vez»" },
+        { pad = { "L2" }, key = { "rmb" }, en = "Hold it at him and choose \"Sell fish\"", de = "Bei ihm halten und «Fisch verkaufen» wählen", es = "Mantén sobre él y elige «Vender pescado»" },
+        { en = "He pays 40 % less than a buyer in town, because he comes to you.", de = "Er zahlt 40 % weniger als ein Händler in der Stadt, weil er zu dir kommt.", es = "Paga un 40 % menos que un comprador de la ciudad, porque viene a ti." },
+        { en = "You need a fresh fish, in the basket or in the cooler near by. He doesn't buy grilled ones.", de = "Du brauchst einen frischen Fisch, im Korb oder in der Kühlbox in der Nähe. Gegrillte kauft er nicht.", es = "Necesitas un pescado fresco, en la cesta o en la nevera cercana. Los asados no los compra." },
+        { en = "His stand needs about 3 x 3 metres of level ground. He doesn't come into houses or onto boats.", de = "Sein Stand braucht etwa 3 x 3 Meter ebenen Boden. In Häuser und auf Boote kommt er nicht.", es = "Su puesto necesita unos 3 x 3 metros de suelo llano. No entra en casas ni sube a barcos." },
+        { en = "Close his menu and he leaves. If you sold him something, you can call him again after 10 minutes.", de = "Schliess sein Menü, und er geht. Hast du ihm etwas verkauft, kannst du ihn nach 10 Minuten wieder rufen.", es = "Cierra su menú y se va. Si le vendiste algo, puedes llamarlo de nuevo a los 10 minutos." },
     } },
     { pic = "orders", en = "Fish orders", de = "Fischaufträge", es = "Pedidos", rows = {
         { pad = { "A" }, key = { "Enter" }, en = "Open a note on the board and accept it, up to 3 at a time", de = "Zettel an der Pinnwand öffnen und annehmen, bis zu 3 gleichzeitig", es = "Abrir una nota del tablón y aceptarla, hasta 3 a la vez" },
@@ -662,23 +736,64 @@ Text.help = {
         { en = "Some want fresh fish, big ones, only from the harpoon, or caught at night between 22:00 and 5:00.", de = "Manche wollen frischen Fisch, grosse, nur mit der Harpune oder nachts gefangene, zwischen 22 und 5 Uhr.", es = "Algunos lo quieren fresco, grande, solo con arpón o pescado de noche, entre las 22:00 y las 5:00." },
         { en = "Got everything? Go to him and choose \"Deliver order\". It pays more than selling, and a long way pays extra.", de = "Alles da? Geh hin und wähle «Auftrag liefern». Das bringt mehr als Verkaufen, und ein weiter Weg gibt extra.", es = "¿Lo tienes todo? Ve allí y elige «Entregar pedido». Paga más que vender, y un camino largo da un extra." },
         { en = "Small notes at the edge of the screen show what is missing and how much time is left. A pink marker means: complete.", de = "Kleine Zettel am Bildschirmrand zeigen, was fehlt und wie viel Zeit bleibt. Eine rosa Markierung heisst: komplett.", es = "Las notas al borde de la pantalla muestran lo que falta y el tiempo que queda. Marca rosa: completo." },
-        { en = "After 3, 8 and 15 orders a customer gives you a star. Each star brings 5 % more.", de = "Nach 3, 8 und 15 Aufträgen gibt dir ein Kunde einen Stern. Jeder Stern bringt 5 % mehr.", es = "Tras 3, 8 y 15 pedidos el cliente te da una estrella. Cada una paga un 5 % más." },
-        { en = "The other pages: the order book with receipts and customers, and the map with navigation to every buyer.", de = "Die anderen Seiten: das Auftragsbuch mit Quittungen und Kunden, und die Karte mit Navi zu jedem Händler.", es = "Las otras páginas: el libro con recibos y clientes, y el mapa con navegación a cada comprador." },
+        { en = "Time up, or given back? It costs you nothing, the order is just gone.", de = "Zeit abgelaufen oder zurückgegeben? Das kostet nichts, der Auftrag ist einfach weg.", es = "¿Se acabó el tiempo o lo devolviste? No cuesta nada, solo pierdes el pedido." },
+        { en = "For a night order the time only starts at 22:00.", de = "Bei einem Nachtauftrag läuft die Zeit erst ab 22 Uhr.", es = "En un pedido nocturno el tiempo empieza a las 22:00." },
     } },
-    { pic = "grill", en = "Grilling and eating", de = "Grillen und essen", es = "Asar y comer", rows = {
-        { pad = { "Y" }, key = { "interact" }, en = "At a grill: one fish, the smallest, the biggest or all", de = "Am Grill: einen Fisch, den kleinsten, den grössten oder alle", es = "En la parrilla: un pez, el más pequeño, el más grande o todos" },
-        { pad = { "A" }, key = { "*act" }, en = "Turn the fish when the button shows. You don't have to", de = "Fische wenden, wenn die Taste erscheint. Du musst aber nicht", es = "Girar los peces cuando salga el botón. No es obligatorio" },
-        { pad = { "L1", "L" }, key = { "*eat" }, en = "Eat a fish. If it is raw, press twice", de = "Fisch essen. Ist er roh, zweimal drücken", es = "Comer un pez. Si está crudo, pulsa dos veces" },
-        { pad = { "L1", "U" }, key = { "Shift", "*basket" }, en = "Hold for 2 seconds and choose \"Grill here\": a grill appears right where you are", de = "2 Sekunden halten und «Hier grillen» wählen: Ein Grill erscheint, wo du gerade bist", es = "Mantén 2 segundos y elige «Asar aquí»: aparece una parrilla donde estás" },
-        { en = "Only fish from the basket can be grilled and eaten. Grilled fish can't be sold.", de = "Nur Fische aus dem Korb kannst du grillen und essen. Gegrillte kannst du nicht verkaufen.", es = "Solo se pueden asar y comer los peces de la cesta. Los asados no se venden." },
-        { en = "The bigger the fish, the more health. Raw fish gives little and usually makes you sick.", de = "Je grösser der Fisch, desto mehr Lebensenergie. Roher Fisch bringt wenig, und meistens wird dir davon schlecht.", es = "Cuanto más grande el pez, más salud. Crudo da poca y casi siempre sienta mal." },
+    { pic = "regulars", en = "Regular customers", de = "Stammkunden", es = "Clientes fijos", rows = {
+        { en = "3, 8 and 15 orders bring a star. Each one pays 5 % more.", de = "3, 8 und 15 Aufträge bringen je einen Stern: 5 % mehr Lohn.", es = "Con 3, 8 y 15 pedidos, una estrella: cada una paga un 5 % más." },
+        { en = "Every delivery is a stamp on the customer's card. His next delivery after ten stamps costs 10 % less.", de = "Jede Lieferung ist ein Stempel auf der Karte des Kunden. Die nächste nach zehn Stempeln ist für ihn 10 % günstiger.", es = "Cada entrega es un sello en la tarjeta del cliente. Tras diez sellos, la siguiente le sale un 10 % más barata." },
+        { en = "After that he has a big order for you: many fish, and 50 % more pay. It hangs on the board with a golden frame.", de = "Danach hat er einen Grossauftrag: viele Fische und 50 % mehr Lohn. Er hängt mit goldenem Rahmen an der Pinnwand.", es = "Después te hace un gran pedido: muchos peces y un 50 % más. Cuelga en el tablón con marco dorado." },
+        { en = "Order book: your receipts, what you earned, and the stars of every customer.", de = "Auftragsbuch: deine Quittungen, was du verdient hast und die Sterne jedes Kunden.", es = "Libro de pedidos: tus recibos, lo que has ganado y las estrellas de cada cliente." },
+    } },
+    { pic = "map", en = "The map", de = "Die Karte", es = "El mapa", rows = {
+        { en = "In Fish Orders, third page: all fish buyers, and where you last caught each fish.", de = "In den Fischaufträgen, dritte Seite: alle Fischhändler und wo du jeden Fisch zuletzt gefangen hast.", es = "En Pedidos, tercera página: todos los pescaderos y dónde pescaste cada pez por última vez." },
+        { pad = { "A" }, key = { "Enter" }, en = "Zoom in, and back to the whole map", de = "Vergrössern und zurück zur ganzen Karte", es = "Acercar y volver al mapa entero" },
+        { pad = { "Y" }, key = { "X" }, en = "Navigation to this place, on or off", de = "Navigation zu diesem Ort, ein oder aus", es = "Navegación a este lugar, sí o no" },
+        { en = "Zoomed in: look around with the right stick or with I J K L.", de = "Vergrössert: Mit dem rechten Stick oder mit I J K L umschauen.", es = "Ampliado: muévete con la palanca derecha o con I J K L." },
+        { en = "Accepted an order? As soon as you drive, the way to the buyer, or to the last place of that fish, is set by itself. Your own destination stays.", de = "Auftrag angenommen? Sobald du fährst, stellt sich der Weg zum Händler oder zur letzten Stelle dieses Fisches von selbst ein. Dein eigenes Ziel bleibt.", es = "¿Pedido aceptado? En cuanto conduces, la ruta al comprador o al último lugar de ese pez se activa sola. Tu propio destino se respeta." },
+    } },
+    { pic = "grill", en = "Grilling", de = "Grillen", es = "Asar", rows = {
+        { pad = { "Y" }, key = { "interact" }, en = "At a grill: choose which fish. The result counts for all of them", de = "Am Grill: Fische auswählen. Das Ergebnis gilt für alle", es = "En la parrilla: elige los peces. El resultado vale para todos" },
+        { pad = { "A" }, key = { "*act" }, en = "Turn the fillet. Left stick or arrow keys: another fillet", de = "Filet wenden. Linker Stick oder Pfeiltasten: anderes Filet", es = "Girar el filete. Palanca izquierda o flechas: otro filete" },
+        { pad = { "X" }, key = { "=DOWN" }, en = "Press it down: this side is done 3 seconds sooner", de = "Andrücken: Diese Seite ist 3 Sekunden früher gar", es = "Presionar: ese lado se hace 3 segundos antes" },
+        { pad = { "B" }, key = { "Backspace" }, en = "Take it off the grate. After the third one you are done", de = "Vom Rost nehmen. Nach dem dritten bist du fertig", es = "Sacarlo de la parrilla. Con el tercero has terminado" },
+        { pad = { "B" }, key = { "Backspace" }, en = "Hold it to stop, as long as you have not turned anything. The fish go back into the basket raw", de = "Halten: abbrechen, solange du noch nichts gewendet hast. Die Fische kommen roh zurück in den Korb", es = "Mantén para parar, mientras no hayas girado nada. Los peces vuelven crudos a la cesta" },
+        { pad = { "Y" }, key = { "=UP" }, en = "Throw it up high and catch it on the other side. It counts like a normal turn", de = "Hoch in die Luft werfen und auf der anderen Seite auffangen. Zählt wie normales Wenden", es = "Lánzalo alto y recógelo por el otro lado. Cuenta como un giro normal" },
+        { en = "The fish on the screen fill up from the tail. Turn at the green mark: perfect, in the gold: good. You see the result when you turn.", de = "Die Fische füllen sich vom Schwanz her. Beim grünen Strich wenden: perfekt, im Gold: gut. Das Ergebnis siehst du beim Wenden.", es = "Los peces se llenan desde la cola. Gira en la marca verde: perfecto; en el dorado: bien. El resultado se ve al girar." },
+        { pad = { "L1", "U" }, key = { "Shift", "*basket" }, en = "Hold for 2 seconds, or the page Basket in the app: \"Grill here\" works anywhere", de = "2 Sekunden halten oder Seite Korb in der App: «Hier grillen» geht überall", es = "Mantén 2 segundos o usa Cesta en la app: «Asar aquí» vale en todas partes" },
+    } },
+    { pic = "perfect", en = "Perfectly grilled", de = "Perfekt gegrillt", es = "Asado perfecto", rows = {
+        { en = "All six sides green: the fish fill you up 50 % more. Otherwise each green side brings 5 % more.", de = "Alle sechs Seiten grün: Die Fische machen 50 % satter. Sonst bringt jede grüne Seite 5 % mehr.", es = "Los seis lados en verde: recuperas un 50 % más de salud. Si no, cada lado verde da un 5 % más." },
+        { en = "With raw or burnt sides there is no bonus, and each one costs 10 %. Four raw sides: the fish stay raw.", de = "Mit rohen oder verbrannten Seiten gibt es keinen Bonus, und jede kostet 10 %. Vier rohe Seiten: Die Fische bleiben roh.", es = "Con lados crudos o quemados no hay extra y cada uno quita un 10 %. Con cuatro crudos, los peces siguen crudos." },
+        { en = "There are three fillets with two sides each. What you do counts for all the fish you chose.", de = "Es sind drei Filets mit je zwei Seiten. Dein Ergebnis gilt für alle gewählten Fische.", es = "Son tres filetes con dos lados cada uno. El resultado vale para todos los peces elegidos." },
+        { en = "Green is a short moment after about 22 seconds. From 25 seconds on the side burns.", de = "Grün ist ein kurzer Moment nach rund 22 Sekunden. Ab 25 Sekunden verbrennt die Seite.", es = "El verde es un instante a los 22 segundos. Desde los 25 segundos, ese lado se quema." },
+        { en = "Too easy? Switch off the fish display under Settings, Display, and watch only the fillets.", de = "Zu einfach? Schalte unter Einstellungen, Anzeige, die Fisch-Anzeige aus und schau nur auf die Filets.", es = "¿Muy fácil? En Ajustes, Pantalla, quita los peces de ayuda y mira solo los filetes." },
+        { en = "If you are hurt or pulled away from the grill, the fish go back into the basket raw.", de = "Wirst du verletzt oder kommst vom Grill weg, sind die Fische wieder roh im Korb.", es = "Si te hieren o te alejas de la parrilla, los peces vuelven crudos a la cesta." },
+    } },
+    { pic = "eat", en = "Eating", de = "Essen", es = "Comer", rows = {
+        { pad = { "L1", "L" }, key = { "*eat" }, en = "Eat a fish on the way, also on the page Basket in the app. If it is raw, press twice", de = "Unterwegs einen Fisch essen, auch auf der Seite Korb in der App. Ist er roh, zweimal drücken", es = "Comer un pez por el camino, también en Cesta en la app. Si está crudo, pulsa dos veces" },
+        { pad = { "A" }, key = { "*act" }, en = "At the grill, with the last fillet on the spatula: eat one now", de = "Am Grill, mit dem letzten Filet auf der Kelle: jetzt einen essen", es = "En la parrilla, con el último filete en la espátula: comer uno" },
+        { pad = { "B" }, key = { "Backspace" }, en = "Or all of them go into the basket", de = "Oder alle kommen in den Korb", es = "O todos van a la cesta" },
+        { pad = { "R1" }, key = { "Q" }, en = "Press: one bite of five. Hold: he eats it all by himself", de = "Drücken: ein Bissen von fünf. Halten: Er isst alles alleine", es = "Pulsar: un mordisco de cinco. Mantener: se la come toda solo" },
+        { pad = { "B" }, key = { "Backspace" }, en = "You can walk about while you eat. Pack up puts the fish away before the first bite", de = "Du kannst beim Essen herumlaufen. Einpacken legt den Fisch vor dem ersten Bissen zurück", es = "Puedes caminar mientras comes. Guardar devuelve el pez antes del primer mordisco" },
+        { en = "Only fish from the basket can be grilled and eaten. Grilled fish can't be sold.", de = "Nur Fische aus dem Korb kannst du grillen und essen. Gegrillte kannst du nicht verkaufen.", es = "Solo se pueden asar y comer peces de la cesta. Los asados no se pueden vender." },
+    } },
+    { pic = "health", en = "Health", de = "Gesundheit", es = "Salud", rows = {
+        { en = "The bigger the fish, the more health. Raw fish gives little and usually makes you sick.", de = "Je grösser der Fisch, desto mehr Lebensenergie. Roher Fisch bringt wenig, und meistens wird dir davon schlecht.", es = "Cuanto más grande el pez, más salud. El pescado crudo da poca y casi siempre te sienta mal." },
+        { en = "With full health he only eats at the grill if all six sides are perfect.", de = "Bei voller Gesundheit isst er am Grill nur, wenn alle sechs Seiten perfekt sind.", es = "Con la salud al máximo solo come en la parrilla si los seis lados son perfectos." },
+        { en = "On the way you can eat with full health too: in the basket menu or on the page Basket in the app, where you choose the fish.", de = "Unterwegs kannst du auch mit voller Gesundheit essen: im Korbmenü oder in der App auf der Seite Korb. Dort wählst du den Fisch.", es = "Por el camino también puedes comer con la salud al máximo: en el menú de la cesta o en la página Cesta de la app, donde eliges el pez." },
+        { en = "Perfectly grilled fish bring 50 % more, badly grilled ones less.", de = "Perfekt gegrillte Fische bringen 50 % mehr, schlecht gegrillte weniger.", es = "Un pez asado perfecto da un 50 % más, uno mal asado da menos." },
+        { en = "Raw fish brings less than half. Three times out of four Jason gets sick: the picture sways and he loses a little health.", de = "Roher Fisch bringt weniger als die Hälfte. In drei von vier Fällen wird Jason schlecht: Das Bild schwankt, und er verliert etwas Gesundheit.", es = "El pescado crudo da menos de la mitad. Tres de cada cuatro veces sienta mal: la imagen se mueve y Jason pierde algo de salud." },
+        { en = "The heart on the page Basket shows how he is. With muscles: full health. Hungry: something grilled is there. Green: only raw fish. Sad: nothing to eat.", de = "Das Herz auf der Seite Korb zeigt, wie es ihm geht. Mit Muskeln: volle Gesundheit. Hungrig: Gegrilltes ist da. Grün: nur roher Fisch. Traurig: nichts zu essen.", es = "El corazón de la página Cesta muestra cómo está. Con músculos: salud al máximo. Hambriento: hay pescado asado. Verde: solo crudo. Triste: nada que comer." },
+        { en = "The number beside it is how much health the next fish brings.", de = "Die Zahl daneben sagt, wie viel Gesundheit der nächste Fisch bringt.", es = "El número de al lado indica cuánta salud da el próximo pez." },
     } },
     { pic = "harpoon", en = "Harpoon", de = "Harpune", es = "Arpón", rows = {
         { pad = { "A" }, key = { "*act" }, en = "Pull in the fish on the rope, together with the spear", de = "Den Fisch am Seil einholen, samt Pfeil", es = "Recoger el pez de la cuerda, junto con el arpón" },
         { pad = { "B" }, key = { "*loose" }, en = "Let it go. The spear comes back", de = "Ihn loslassen. Der Pfeil kommt zurück", es = "Soltarlo. El arpón vuelve" },
+        { pad = { "A", "B" }, key = { "Y", "N" }, either = true, en = "The question when you take it: with rope / without rope", de = "Die Frage, wenn du sie nimmst: mit Seil / ohne Seil", es = "La pregunta al cogerlo: con cuerda / sin cuerda" },
         { pad = { "L3", "R3" }, en = "Focus: shows where lost spears are", de = "Fokus: zeigt, wo verlorene Pfeile liegen", es = "Concentración: muestra dónde están los arpones perdidos" },
         { en = "The rope is 12 metres long. Without the rope you go to the fish and take it yourself.", de = "Das Seil ist 12 Meter lang. Ohne Seil gehst du zum Fisch und nimmst ihn selbst.", es = "La cuerda mide 12 metros. Sin cuerda vas hasta el pez y lo coges tú." },
-        { en = "Rope always, never or ask every time: choose it on the Equipment page or in the basket menu.", de = "Seil immer, nie oder jedes Mal fragen: Das wählst du bei der Ausrüstung oder im Korbmenü.", es = "Cuerda siempre, nunca o preguntar cada vez: elígelo en Equipo o en el menú de la cesta." },
+        { en = "Rope always, never or ask every time: choose it on the Equipment page or in the basket menu. It counts at once.", de = "Seil immer, nie oder jedes Mal fragen: Das wählst du bei der Ausrüstung oder im Korbmenü. Es gilt sofort.", es = "Cuerda siempre, nunca o preguntar cada vez: elígelo en Equipo o en el menú de la cesta. Vale al instante." },
         { en = "You carry up to 10 spears. Swordfish, sailfish and goliath grouper need two.", de = "Du trägst bis zu 10 Pfeile. Schwertfisch, Segelfisch und Riesenzackenbarsch brauchen zwei.", es = "Llevas hasta 10 arpones. El pez espada, el pez vela y el mero goliat necesitan dos." },
         { en = "It works under water, on a boat and on land. Only in and around safehouses the game allows no weapons.", de = "Sie funktioniert unter Wasser, auf dem Boot und an Land. Nur in Safehäusern und nahe dabei erlaubt das Spiel keine Waffen.", es = "Funciona bajo el agua, en barco y en tierra. Solo en los pisos francos y muy cerca el juego no permite armas." },
     } },
@@ -687,11 +802,14 @@ Text.help = {
         { pad = { "Y" }, key = { "X" }, en = "Harpoon with or without the rope", de = "Harpune mit oder ohne Seil", es = "Arpón con o sin cuerda" },
         { en = "The phone goes away by itself, and you can start.", de = "Das Handy geht von selbst weg, und du kannst loslegen.", es = "El teléfono se guarda solo y puedes empezar." },
         { en = "It doesn't work in a car, with the cooler in your hands, or in and around safehouses. The rod doesn't work in the water either.", de = "Es geht nicht im Auto, mit der Kühlbox in den Händen und in Safehäusern oder nahe dabei. Die Rute geht auch nicht im Wasser.", es = "No funciona en un coche, con la nevera en las manos ni en los pisos francos o muy cerca. La caña tampoco en el agua." },
+        { en = "If the place doesn't allow it, Jason still has it with him: on his back. Take it out later as usual.", de = "Erlaubt es der Ort nicht, hat Jason sie trotzdem dabei, auf dem Rücken. Hol sie später wie gewohnt hervor.", es = "Si el lugar no lo permite, Jason lo lleva igualmente, a la espalda. Sácalo luego como siempre." },
+        { en = "No free hand for another weapon? Put one away first.", de = "Kein Platz für eine weitere Waffe? Leg zuerst eine ab.", es = "¿No puedes llevar más armas? Guarda una antes." },
     } },
     { pic = "book", en = "Fish book", de = "Fischbuch", es = "Libro de peces", rows = {
         { either = true, pad = { "L1", "R1" }, key = { "Q", "E" }, en = "Common, uncommon, rare and legendary fish", de = "Gewöhnliche, ungewöhnliche, seltene und legendäre Fische", es = "Peces comunes, poco comunes, raros y legendarios" },
         { en = "All 49 species. Caught ones have a photo, the place, the time, how many there were and your record.", de = "Alle 49 Arten. Gefangene haben ein Foto, den Ort, die Zeit, die Anzahl und deinen Rekord.", es = "Las 49 especies. Las pescadas tienen foto, lugar, hora, cantidad y tu récord." },
         { en = "What you still miss is only a shadow, with a hint in which water to look.", de = "Was dir noch fehlt, ist nur ein Schatten, mit einem Tipp, in welchem Wasser du suchen musst.", es = "Lo que te falta es solo una sombra, con una pista de en qué agua buscar." },
+        { en = "A fish counts once you keep it, with the rod or with the harpoon.", de = "Ein Fisch zählt, sobald du ihn behältst, mit der Rute oder mit der Harpune.", es = "Un pez cuenta cuando te lo quedas, con la caña o con el arpón." },
     } },
     { pic = "lure", en = "Line and lure", de = "Schnur und Köder", es = "Sedal y señuelo", rows = {
         { en = "The bar shows the tension of your line: green is fine, yellow means careful, red means let go.", de = "Der Balken zeigt die Spannung der Schnur: Grün ist gut, Gelb heisst aufpassen, Rot heisst loslassen.", es = "La barra muestra la tensión del sedal: verde va bien, amarillo cuidado, rojo suelta." },
@@ -699,21 +817,57 @@ Text.help = {
         { en = "The red dot is your lure. In focus you see the school of fish: steer the lure right into it.", de = "Der rote Punkt ist dein Köder. Im Fokus siehst du den Fischschwarm: Lenk den Köder mitten hinein.", es = "El punto rojo es tu señuelo. Con la concentración ves el banco de peces: lleva el señuelo hacia él." },
         { en = "Your fish weigh exactly what the catch screen says.", de = "Deine Fische wiegen genau so viel, wie der Fangbildschirm anzeigt.", es = "Tus peces pesan justo lo que dice la pantalla de captura." },
         { en = "All of this needs the plugin Fish Scale (Patasnijak_FishScale.asi) that comes with the mod.", de = "Für all das braucht es das Plugin Fish Scale (Patasnijak_FishScale.asi), das beim Mod dabei ist.", es = "Todo esto necesita el plugin Fish Scale (Patasnijak_FishScale.asi) que viene con el mod." },
+        { en = "Too hard or too easy? LINE_SNAP at the top of the file Patasnijak_FishBasket.luau: easy, normal, hard or off.", de = "Zu schwer oder zu leicht? LINE_SNAP oben in der Datei Patasnijak_FishBasket.luau: easy, normal, hard oder off.", es = "¿Muy difícil o muy fácil? LINE_SNAP al principio del archivo Patasnijak_FishBasket.luau: easy, normal, hard u off." },
     } },
     { pic = "own", en = "Own spots", de = "Eigene Plätze", es = "Lugares propios", rows = {
-        { pad = { "L1", "U" }, key = { "Shift", "*basket" }, en = "Hold for 2 seconds: put a buyer or a grill of your own where you stand", de = "2 Sekunden halten: eigenen Händler oder Grill aufstellen, wo du gerade stehst", es = "Mantén 2 segundos: poner un comprador o una parrilla propia donde estás" },
+        { en = "In the app, page Basket: \"My own places\" is a map with the grills that are always there and your own spots.", de = "In der App, Seite Korb: «Eigene Plätze» ist eine Karte mit den festen Grills und deinen eigenen.", es = "En la app, página Cesta: «Mis lugares» es un mapa con las parrillas fijas y las tuyas." },
+        { pad = { "Y" }, key = { "X" }, en = "There: put a buyer or a grill where you stand. They stay", de = "Dort: Händler oder Grill aufstellen, wo du stehst. Sie bleiben", es = "Allí: poner un comprador o una parrilla donde estás. Se quedan" },
+        { pad = { "X" }, key = { "T" }, en = "Take one of your own away, from anywhere. Press twice", de = "Einen eigenen entfernen, auch von weitem. Zweimal drücken", es = "Quitar uno tuyo, también de lejos. Pulsa dos veces" },
+        { either = true, pad = { "A", "R1" }, key = { "Enter", "E" }, en = "Navigation to it / zoom in on it", de = "Navigation dorthin / näher heran", es = "Navegación hasta allí / acercar" },
+        { pad = { "L1", "U" }, key = { "Shift", "*basket" }, en = "Without the app: hold for 2 seconds. At one of your own spots this removes it", de = "Ohne die App: 2 Sekunden halten. An einem eigenen Platz entfernst du ihn so", es = "Sin la app: mantén 2 segundos. En un lugar tuyo, así lo quitas" },
         { key = { "Ctrl", "Shift", "*basket" }, en = "Remove all of your own", de = "Alle eigenen entfernen", es = "Quitar todos los tuyos" },
-        { en = "Do the same again at one of your own spots to remove it.", de = "Machst du dasselbe an einem eigenen Platz, entfernst du ihn wieder.", es = "Haz lo mismo en uno de tus lugares para quitarlo." },
-        { en = "Grills of your own must be at least 1 km apart. \"Grill here\" works everywhere.", de = "Eigene Grills müssen mindestens 1 km auseinander sein. «Hier grillen» geht überall.", es = "Tus parrillas deben estar al menos a 1 km. «Asar aquí» funciona en todas partes." },
+        { en = "Grills that stay must be at least 1 km apart. \"Grill here\" works everywhere, but it is gone when you walk away.", de = "Grills, die bleiben, müssen mindestens 1 km auseinander sein. «Hier grillen» geht überall, ist aber weg, sobald du weggehst.", es = "Las parrillas fijas deben estar al menos a 1 km. «Asar aquí» vale en todas partes, pero desaparece cuando te alejas." },
     } },
-    { pic = "app", en = "App and watch", de = "App und Uhr", es = "App y reloj", rows = {
+    { pic = "app", en = "The app", de = "Die App", es = "La app", rows = {
+        { en = "Take out Jason's phone and open \"Fish Basket\". It has four pages: Basket, Fish Orders, Fish Book, Equipment.", de = "Nimm Jasons Handy und öffne «Fischkorb». Es gibt vier Seiten: Korb, Fischaufträge, Fischbuch, Ausrüstung.", es = "Saca el móvil de Jason y abre «Cesta de pesca». Tiene cuatro páginas: Cesta, Pedidos, Libro de peces y Equipo." },
         { either = true, pad = { "L1", "R1" }, key = { "Q", "E" }, en = "Turn the pages", de = "Seiten wechseln", es = "Cambiar de página" },
-        { pad = { "X" }, key = { "T" }, en = "Watch: the real time instead of the game's", de = "Uhr: echte Zeit statt der Zeit im Spiel", es = "Reloj: la hora real en vez de la del juego" },
-        { pad = { "Y" }, key = { "X" }, en = "On the start page: when the watch shows on the screen while you play", de = "Auf der Startseite: wann die Uhr beim Spielen am Bildschirm erscheint", es = "En el inicio: cuándo sale el reloj en la pantalla mientras juegas" },
+        { pad = { "U" }, key = { "=UP" }, en = "On the start page: up to the ship's wheel, that is where the settings and this help are", de = "Auf der Startseite: hoch zum Steuerrad, dort sind die Einstellungen und diese Hilfe", es = "En la página inicial: arriba, al timón, están los ajustes y esta ayuda" },
         { pad = { "B" }, key = { "Backspace" }, en = "One page back. Hold it: the phone goes away", de = "Eine Seite zurück. Gedrückt halten: Handy weg", es = "Volver. Si lo mantienes, se guarda el teléfono" },
-        { en = "In the first tab here you can change the keys on the keyboard and choose PlayStation or Xbox prompts. An update keeps both.", de = "Hier im ersten Reiter kannst du die Tasten der Tastatur ändern und PlayStation- oder Xbox-Symbole wählen. Beides bleibt auch nach einem Update.", es = "Aquí, en la primera pestaña, puedes cambiar las teclas y elegir botones de PlayStation o de Xbox. Se conservan al actualizar." },
-        { en = "More settings, like prices and freshness, stand at the top of the file Patasnijak_FishBasket.luau.", de = "Weitere Einstellungen wie Preise und Frische stehen oben in der Datei Patasnijak_FishBasket.luau.", es = "Más ajustes, como precios y frescura, están al principio del archivo Patasnijak_FishBasket.luau." },
+        { en = "The page Basket does what L1 / LB and the D-pad do: open the basket, eat, grill here, call a fish buyer, your own places.", de = "Die Seite Korb kann alles, was L1 / LB mit dem Steuerkreuz kann: Korb öffnen, essen, hier grillen, Fischhändler rufen, eigene Plätze.", es = "La página Cesta hace lo mismo que L1 / LB con la cruceta: abrir la cesta, comer, asar aquí, llamar a un pescadero, tus lugares." },
         { en = "The app doesn't open while you drive, and it can't be shown with frame generation.", de = "Die App geht nicht beim Fahren auf, und mit Frame Generation kann sie nicht angezeigt werden.", es = "La app no se abre mientras conduces y no puede mostrarse con generación de fotogramas." },
+    } },
+    { pic = "watch", en = "Pocket watch", de = "Taschenuhr", es = "Reloj de bolsillo", rows = {
+        { en = "In the app it hangs on the boards and shows the time in the game. Under Settings, Display, you can take it down.", de = "In der App hängt sie an den Brettern und zeigt die Zeit im Spiel. Unter Einstellungen, Anzeige, kannst du sie abnehmen.", es = "En la app cuelga en los tableros y muestra la hora del juego. En Ajustes, Pantalla, puedes quitarla." },
+        { pad = { "X" }, key = { "T" }, en = "Watch: the real time instead of the game's", de = "Uhr: echte Zeit statt der Zeit im Spiel", es = "Reloj: la hora real en vez de la del juego" },
+        { pad = { "Y" }, key = { "X" }, en = "On the start page: when the watch shows while you play", de = "Auf der Startseite: wann die Uhr beim Spielen am Bildschirm erscheint", es = "En el inicio: cuándo sale el reloj en la pantalla mientras juegas" },
+        { en = "There are three choices: only with a night order, always, or never. You also find them under Settings, Display.", de = "Es gibt drei Möglichkeiten: nur bei einem Nachtauftrag, immer oder nie. Du findest sie auch unter Einstellungen, Anzeige.", es = "Hay tres opciones: solo con un pedido nocturno, siempre o nunca. También están en Ajustes, Pantalla." },
+    } },
+    { pic = "keys", en = "Keys and buttons", de = "Tasten und Symbole", es = "Teclas y botones", rows = {
+        { pad = { "A" }, key = { "Enter" }, en = "PlayStation or Xbox: in the settings, page Keys, go up to the field at the top right and switch it", de = "PlayStation oder Xbox: In den Einstellungen, Seite Tasten, hoch zum Feld oben rechts und dort umschalten", es = "PlayStation o Xbox: en Ajustes, página Teclas, sube al campo de arriba a la derecha y cámbialo" },
+        { en = "The plugin Fish Scale takes this over from your launcher by itself. If it doesn't, as in Vodka Continued, choose it here.", de = "Das Plugin Fish Scale übernimmt das von selbst aus deinem Launcher. Klappt es nicht, wie bei Vodka Continued, wähle es hier.", es = "El plugin Fish Scale lo toma solo de tu launcher. Si no funciona, como en Vodka Continued, elígelo aquí." },
+        { pad = { "A" }, key = { "Enter" }, en = "Another key for the keyboard: choose the line, confirm, then press the new key", de = "Andere Taste für die Tastatur: Zeile wählen, bestätigen, dann die neue Taste drücken", es = "Otra tecla del teclado: elige la línea, confirma y pulsa la tecla nueva" },
+        { pad = { "Y" }, key = { "X" }, en = "This one back to default", de = "Nur diese auf Standard zurück", es = "Solo esta a su valor original" },
+        { pad = { "X" }, key = { "T" }, en = "All of them back to default. Press twice", de = "Alle auf Standard zurück. Zweimal drücken", es = "Todas a su valor original. Pulsa dos veces" },
+        { en = "If a key is taken already, the two are swapped. Keys the game needs itself can't be chosen.", de = "Ist eine Taste schon vergeben, werden die beiden getauscht. Tasten, die das Spiel selbst braucht, gehen nicht.", es = "Si una tecla ya está ocupada, se intercambian. Las que necesita el propio juego no se pueden elegir." },
+        { en = "The buttons of the controller stay as they are. You always see the buttons of what you used last.", de = "Die Knöpfe am Controller bleiben, wie sie sind. Du siehst immer die Tasten von dem, was du zuletzt benutzt hast.", es = "Los botones del mando no cambian. Siempre ves los del dispositivo que usaste por último." },
+    } },
+    { pic = "show", en = "Display settings", de = "Anzeige einstellen", es = "Ajustes de pantalla", rows = {
+        { pad = { "L", "R" }, key = { "=LEFT", "=RIGHT" }, either = true, en = "In the settings, page Display: change the chosen line", de = "In den Einstellungen, Seite Anzeige: die gewählte Zeile ändern", es = "En Ajustes, página Pantalla: cambiar la línea elegida" },
+        { en = "Buyers and grills on the map: near by, all the time, or off.", de = "Händler und Grillplätze auf der Karte: in der Nähe, immer oder aus.", es = "Pescaderos y parrillas en el mapa: cerca, siempre o no." },
+        { en = "Cooler on the map: shows where you left it, or not.", de = "Kühlbox auf der Karte: zeigt, wo sie steht, oder nicht.", es = "Nevera en el mapa: muestra dónde la dejaste, o no." },
+        { en = "Order notes on the screen: all of them, or mainly those you have everything for.", de = "Auftragszettel am Bildschirm: alle oder vor allem die, für die du alles hast.", es = "Notas de pedidos en pantalla: todas o sobre todo las que ya tienes completas." },
+        { en = "Pocket watch while you play: only with a night order, always, or never. In the app: on or off.", de = "Taschenuhr beim Spielen: nur bei einem Nachtauftrag, immer oder nie. In der App: ein oder aus.", es = "Reloj de bolsillo al jugar: solo con un pedido nocturno, siempre o nunca. En la app: sí o no." },
+        { en = "Fish display while grilling: three fish at the bottom show how done the fillets are, or you only watch the fillets.", de = "Fisch-Anzeige beim Grillen: Drei Fische unten zeigen, wie gar die Filets sind, oder du schaust nur auf die Filets.", es = "Peces al asar: tres peces abajo muestran el punto de los filetes, o miras solo los filetes." },
+        { en = "Controller shortcuts: off if another mod needs L1 / LB + D-pad. Then use the page Basket in the app.", de = "Controller-Kürzel: aus, wenn ein anderer Mod L1 / LB + Steuerkreuz braucht. Dann nimmst du die Seite Korb in der App.", es = "Atajos del mando: no, si otro mod necesita L1 / LB + cruceta. Entonces usa la página Cesta de la app." },
+        { en = "Everything you change is kept, also after an update of the mod.", de = "Alles, was du änderst, bleibt, auch nach einem Update des Mods.", es = "Todo lo que cambies se guarda, también tras actualizar el mod." },
+    } },
+    { pic = "more", en = "More and problems", de = "Mehr und Probleme", es = "Más y problemas", rows = {
+        { en = "More settings, like prices and freshness, stand at the top of the file Patasnijak_FishBasket.luau.", de = "Weitere Einstellungen wie Preise und Frische stehen oben in der Datei Patasnijak_FishBasket.luau.", es = "Más ajustes, como precios y frescura, están al principio del archivo Patasnijak_FishBasket.luau." },
+        { en = "The language follows your game. LANGUAGE in the same file changes it.", de = "Die Sprache richtet sich nach deinem Spiel. Mit LANGUAGE in derselben Datei änderst du sie.", es = "El idioma es el de tu juego. Se cambia con LANGUAGE en ese mismo archivo." },
+        { en = "No buttons, no rope, no glowing lure, or the app doesn't show? Turn off frame generation and run the installer again.", de = "Keine Knöpfe, kein Seil, kein Leuchtköder, oder die App erscheint nicht? Schalte Frame Generation aus und starte den Installer nochmals.", es = "¿Sin botones, sin cuerda, sin señuelo brillante o sin app? Apaga la generación de fotogramas y ejecuta otra vez el instalador." },
+        { en = "A message is cut off at the edge of the screen? Set the size of the HUD in your launcher to 100 %.", de = "Ist eine Meldung am Bildrand abgeschnitten? Stell die Grösse der Anzeigen im Launcher auf 100 %.", es = "¿Un mensaje se corta en el borde? Pon el tamaño del HUD en tu launcher al 100 %." },
+        { en = "Is the mod gone after an update of your launcher? Run the installer again before you save. If you save without the mod, the fish in basket and cooler are lost.", de = "Ist der Mod nach einem Update deines Launchers weg? Starte den Installer nochmals, bevor du speicherst. Speicherst du ohne den Mod, sind die Fische in Korb und Kühlbox verloren.", es = "¿Desapareció el mod tras actualizar tu launcher? Ejecuta otra vez el instalador antes de guardar. Si guardas sin el mod, pierdes los peces de la cesta y la nevera." },
+        { en = "Questions, mistakes, ideas: github.com/Patasnijak/fish-basket", de = "Fragen, Fehler, Ideen: github.com/Patasnijak/fish-basket", es = "Preguntas, errores, ideas: github.com/Patasnijak/fish-basket" },
     } },
 } :: { any }
 

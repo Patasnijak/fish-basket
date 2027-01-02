@@ -10,7 +10,7 @@ type Note = { n: number, best: number, trophy: boolean, hour: number?, how: stri
 local Book: any = {}
 
 -- must be the version of the script: a file left over from an older version is noticed
-Book.version = "1.9.0"
+Book.version = "2.0.0"
 
 local STR: { [string]: { [string]: string } } = {
     app = { en = "Fish Book", de = "Fischbuch", es = "Libro de peces" },
@@ -45,9 +45,7 @@ local STR: { [string]: { [string]: string } } = {
     mixed = { en = "The app can't be shown. Please copy all files of Fish Basket again, also those in scripts/lib",
         de = "Die App lässt sich nicht anzeigen. Bitte alle Dateien von Fish Basket nochmals kopieren, auch die in scripts/lib",
         es = "No se puede mostrar la app. Copia de nuevo todos los archivos de Fish Basket, también los de scripts/lib" },
-    no_pics = { en = "This app can't be drawn next to frame generation. Close the game and run the Fish Basket installer, or set frame_gen_compat = off in vise.ini",
-        de = "Diese App lässt sich neben Frame Generation nicht zeichnen. Spiel beenden und den Fish-Basket-Installer starten, oder in vise.ini frame_gen_compat = off setzen",
-        es = "Esta app no se puede dibujar junto con la generación de fotogramas. Cierra el juego y ejecuta el instalador de Fish Basket, o pon frame_gen_compat = off en vise.ini" },
+    no_pics = { en = "This app can't be shown next to frame generation. Please turn it off and restart the game", de = "Diese App kann neben Frame Generation nicht angezeigt werden. Bitte schalte sie aus und starte das Spiel neu", es = "Esta app no se puede mostrar con la generación de fotogramas. Desactívala y reinicia el juego" },
     gear = { en = "Equipment", de = "Ausrüstung", es = "Equipo" },
     gear_both = { en = "Rod and harpoon", de = "Rute und Harpune", es = "Caña y arpón" },
     gear_rod = { en = "Fishing rod", de = "Angelrute", es = "Caña de pescar" },
@@ -66,12 +64,75 @@ local STR: { [string]: { [string]: string } } = {
     gear_car = { en = "Get out first", de = "Steig zuerst aus", es = "Sal primero" },
     gear_cooler = { en = "Put the cooler down first", de = "Stell zuerst die Kühlbox ab", es = "Deja primero la nevera" },
     gear_water = { en = "Not in the water", de = "Nicht im Wasser", es = "En el agua no" },
-    gear_not_here = { en = "You can't hold it here. Try again a bit further away", de = "Hier kannst du es nicht in die Hand nehmen. Versuch es ein Stück weiter weg",
-        es = "Aquí no puedes sacarlo. Inténtalo un poco más lejos" },
+    gear_not_here = { en = "You have it with you, but can't hold it here. Take it out a bit further away", de = "Du hast sie jetzt dabei, kannst sie hier aber nicht in die Hand nehmen. Hol sie ein Stück weiter weg hervor", es = "Ya lo llevas contigo, pero aquí no puedes sacarlo. Sácalo un poco más lejos" },
     gear_no_room = { en = "You can't carry any more weapons. Put one away first", de = "Du kannst keine Waffe mehr tragen. Leg zuerst eine ab",
         es = "No puedes llevar más armas. Guarda una primero" },
     settings = { en = "Settings", de = "Einstellungen", es = "Ajustes" },
     set_keys = { en = "Keys", de = "Tasten", es = "Teclas" },
+    set_show = { en = "Display", de = "Anzeige", es = "Pantalla" },
+    o_markers = { en = "Buyers and grills on the map", de = "Händler und Grillplätze auf der Karte", es = "Compradores y parrillas en el mapa" },
+    o_markers_1 = { en = "Within 1 km, while you have raw fish", de = "Im Umkreis von 1 km, solange du rohen Fisch hast", es = "A menos de 1 km, mientras tengas pescado crudo" },
+    o_markers_2 = { en = "All of them, all the time", de = "Alle, die ganze Zeit", es = "Todos, todo el tiempo" },
+    o_markers_3 = { en = "No markers, not for orders either", de = "Keine Marker, auch nicht für Aufträge", es = "Sin marcadores, tampoco para pedidos" },
+    o_cooler = { en = "Cooler on the map", de = "Kühlbox auf der Karte", es = "Nevera en el mapa" },
+    o_cooler_1 = { en = "Shows where you left it", de = "Zeigt, wo du sie abgestellt hast", es = "Muestra dónde la dejaste" },
+    o_cooler_2 = { en = "No marker", de = "Kein Marker", es = "Sin marcador" },
+    o_notes = { en = "Order notes on the screen", de = "Auftragszettel am Bildschirm", es = "Notas de pedidos en pantalla" },
+    o_notes_1 = { en = "Every order you accepted", de = "Alle angenommenen Aufträge", es = "Todos los pedidos aceptados" },
+    o_notes_2 = { en = "Mainly orders you have everything for", de = "Vor allem Aufträge, für die du alles hast", es = "Sobre todo los que ya tienes completos" },
+    o_watch = { en = "Pocket watch while you play", de = "Taschenuhr beim Spielen", es = "Reloj de bolsillo al jugar" },
+    o_watch_1 = { en = "Only when you have a night order", de = "Nur wenn du einen Nachtauftrag hast", es = "Solo si tienes un pedido nocturno" },
+    o_watch_2 = { en = "Always on the screen", de = "Immer am Bildschirm", es = "Siempre en la pantalla" },
+    o_watch_3 = { en = "Never on the screen", de = "Nie am Bildschirm", es = "Nunca en la pantalla" },
+    o_board = { en = "Pocket watch in the app", de = "Taschenuhr in der App", es = "Reloj de bolsillo en la app" },
+    o_board_1 = { en = "Hangs on the boards", de = "Hängt an den Brettern", es = "Cuelga en los tableros" },
+    o_board_2 = { en = "No watch on the boards", de = "Keine Uhr an den Brettern", es = "Sin reloj en los tableros" },
+    v_auto = { en = "Night orders", de = "Nachtaufträge", es = "De noche" },
+    o_gauge = { en = "Fish display while grilling", de = "Fisch-Anzeige beim Grillen", es = "Indicador de peces al asar" },
+    o_gauge_1 = { en = "Three fish at the bottom show how done they are", de = "Drei Fische unten zeigen, wie gar sie sind", es = "Tres peces abajo muestran su punto" },
+    o_gauge_2 = { en = "Watch the fillets themselves", de = "Schau auf die Filets selbst", es = "Fíjate en los propios filetes" },
+    o_pad = { en = "Controller shortcuts", de = "Controller-Kürzel", es = "Atajos del mando" },
+    o_pad_1 = { en = "L1 / LB + D-pad: basket, eat, grill here", de = "L1 / LB + Steuerkreuz: Korb, essen, hier grillen", es = "L1 / LB + cruceta: cesta, comer, asar aquí" },
+    o_pad_2 = { en = "Free for other mods, use the Basket page here", de = "Frei für andere Mods, nutze hier die Seite Korb", es = "Libres para otros mods, usa aquí la página Cesta" },
+    in_app = { en = "In the app: Basket", de = "In der App: Korb", es = "En la app: Cesta" },
+    mine = { en = "Basket", de = "Korb", es = "Cesta" },
+    mine_fish = { en = "%d of %d fish", de = "%d von %d Fischen", es = "%d de %d peces" },
+    mine_basket = { en = "Open the basket", de = "Korb öffnen", es = "Abrir la cesta" },
+    mine_basket_more = { en = "Your fish and the cooler. In the basket: %d of %d", de = "Deine Fische und die Kühlbox. Im Korb: %d von %d", es = "Tus peces y la nevera. En la cesta: %d de %d" },
+    mine_down = { en = "Put the cooler down", de = "Kühlbox abstellen", es = "Dejar la nevera" },
+    mine_down_more = { en = "Jason has it in his hands", de = "Jason hat sie in den Händen", es = "Jason la lleva en las manos" },
+    mine_eat = { en = "Eat a fish", de = "Fisch essen", es = "Comer un pez" },
+    mine_eat_grilled = { en = "Grilled, gives back health", de = "Gegrillt, gibt Lebensenergie zurück", es = "Asado, devuelve salud" },
+    mine_eat_raw = { en = "Only raw ones: they can make you sick", de = "Nur rohe: davon kann dir schlecht werden", es = "Solo crudos: pueden sentarte mal" },
+    mine_eat_sure = { en = "Raw! Press again to eat it", de = "Roh! Nochmals drücken zum Essen", es = "¡Crudo! Pulsa otra vez para comerlo" },
+    mine_eat_none = { en = "No fish you could eat", de = "Kein Fisch, den du essen kannst", es = "No hay peces que puedas comer" },
+    mine_eat_choose = { en = "You have full health, but you can still choose one", de = "Du hast volle Gesundheit, kannst aber trotzdem einen auswählen", es = "Tienes toda la salud, pero puedes elegir uno igualmente" },
+    mine_eat_full = { en = "You have full health", de = "Du hast volle Gesundheit", es = "Tienes toda la salud" },
+    mine_grill = { en = "Grill here", de = "Hier grillen", es = "Asar aquí" },
+    mine_grill_more = { en = "A grill just for now, gone when you walk away", de = "Ein Grill nur für jetzt, weg sobald du weggehst", es = "Una parrilla solo por ahora, se va cuando te alejas" },
+    mine_own = { en = "My own places", de = "Eigene Plätze", es = "Mis lugares" },
+    mine_own_more = { en = "The map with all grills and your own places. They stay", de = "Die Karte mit allen Grills und deinen eigenen Plätzen. Sie bleiben", es = "El mapa con las parrillas y tus propios lugares. Se quedan" },
+    mine_foot = { en = "Only on foot", de = "Nur zu Fuss", es = "Solo a pie" },
+    mine_busy = { en = "Not now", de = "Jetzt nicht", es = "Ahora no" },
+    mine_go = { en = "Do it", de = "Machen", es = "Hacer" },
+    own_mine = { en = "My own", de = "Meine eigenen", es = "Los míos" },
+    own_always = { en = "Always there", de = "Immer da", es = "Siempre ahí" },
+    own_none = { en = "None yet. Go where you want one and press Add here", de = "Noch keine. Geh an die Stelle und drücke Hier hinzufügen", es = "Ninguno. Ve al sitio y pulsa Añadir aquí" },
+    own_go = { en = "Navigation", de = "Navigation", es = "Navegación" },
+    own_stop = { en = "Navigation off", de = "Navigation aus", es = "Quitar ruta" },
+    own_add = { en = "Add here", de = "Hier hinzufügen", es = "Añadir aquí" },
+    own_take = { en = "Take away", de = "Entfernen", es = "Quitar" },
+    own_zoom = { en = "Zoom", de = "Zoom", es = "Zoom" },
+    own_sure = { en = "Press again to take it away", de = "Nochmals drücken zum Entfernen", es = "Pulsa otra vez para quitarlo" },
+    own_way_on = { en = "The way is on your map", de = "Der Weg ist auf deiner Karte", es = "La ruta está en tu mapa" },
+    own_way_off = { en = "Navigation is off", de = "Navigation ist aus", es = "Ruta quitada" },
+    mine_stand = { en = "Call a fish buyer", de = "Fischhändler rufen", es = "Llamar a un pescadero" },
+    mine_stand_wait = { en = "He restocks. You can call him again in %s", de = "Er füllt auf. Du kannst ihn in %s wieder rufen", es = "Está reponiendo. Puedes llamarlo de nuevo en %s" },
+    mine_stand_none = { en = "You need a fresh fish for him, grilled ones he does not buy", de = "Du brauchst einen frischen Fisch, gegrillte kauft er nicht", es = "Necesitas un pescado fresco, los asados no los compra" },
+    mine_stand_more = { en = "He comes with his stand, pays %d %% less and leaves after the deal", de = "Kommt mit seinem Stand, zahlt %d %% weniger und geht nach dem Verkauf", es = "Viene con su puesto, paga un %d %% menos y se va tras la venta" },
+    v_near = { en = "Near by", de = "In der Nähe", es = "Cerca" }, v_always = { en = "Always", de = "Immer", es = "Siempre" },
+    v_off = { en = "Off", de = "Aus", es = "No" }, v_on = { en = "On", de = "An", es = "Sí" },
+    v_all = { en = "All", de = "Alle", es = "Todas" }, v_ready = { en = "Complete ones", de = "Fertige", es = "Completas" },
     set_change = { en = "Change", de = "Ändern", es = "Cambiar" },
     set_reset = { en = "Reset", de = "Zurücksetzen", es = "Restablecer" },
     set_all = { en = "All to default", de = "Alle auf Standard", es = "Todas por defecto" },
@@ -518,7 +579,7 @@ local function show(app: App)
 end
 
 -- the name on the phone's own screen
-local ENGLISH: { [string]: string } = { patasnijak_fish_book = "Fish Book", patasnijak_fish_orders = "Fish Orders", patasnijak_fish_gear = "Equipment" }
+local ENGLISH: { [string]: string } = { patasnijak_fish_book = "Fish Book", patasnijak_fish_orders = "Fish Orders", patasnijak_fish_mine = "Basket", patasnijak_fish_gear = "Equipment" }
 local function phone_name(app: App): string
     return if CJK then CJK.for_game(app.label(), ENGLISH[app.id] or "Fish Basket") else app.label()
 end
@@ -729,6 +790,9 @@ function Book.tick(dt: number)
     end
     if Book.gear_tick then
         Book.gear_tick()
+    end
+    if Book.mine_tick then
+        Book.mine_tick()
     end
     if letting_go and Book.taking and (pad("A") or vise.input.is_down("ENTER")) then
         block_until = clock + 0.05 -- the press that chose something must not reach the phone, it would open the app again
@@ -1355,7 +1419,16 @@ if K.show_gear then
     end
 
     -- The phone goes away, and at the same time he is given what he hasn't got. Nothing waits longer than it must.
+    local seen: any, seen_at = {}, -9.0 -- what he holds, and how many spears: for the drawing
     Book.gear_tick = function()
+        if type(phone) == "table" and type(phone.is_open) == "function" and phone.is_open() and clock - seen_at > 0.2 then
+            local ped = me()
+            seen, seen_at = {}, clock
+            for _, tool in TOOLS do
+                seen[tool.id] = ped ~= nil and holds(ped, tool)
+            end
+            seen.spears = if ped and has(ped, TOOLS[2]) then (spears(ped)) else nil
+        end
         local t = take
         Book.taking = t ~= nil
         if not t then
@@ -1459,7 +1532,6 @@ if K.show_gear then
                 end
                 image("gear_" .. name, q[1], q[2], q[3], q[4], 1, 1, 1, a)
             end
-            local ped = me()
             local lit = math.clamp((clock - at_time) / 0.16, 0, 1)
             local now = if K.rope() == "with" or K.rope() == "ask" then 1 else 0
             if clock - roped_at > 0.3 then
@@ -1484,10 +1556,10 @@ if K.show_gear then
                 local name = say("gear_" .. tool.id)
                 text(tool.sign, 650, name, fit(name, 50, HAND, 400), HAND, INK, 1, 1)
                 local line, colour = "", FADED
-                if ped and holds(ped, tool) then
+                if seen[tool.id] then
                     line, colour = say("gear_held"), { 0.17, 0.35, 0.20 }
                 elseif tool.id == "harpoon" then
-                    local n = if ped and has(ped, tool) then spears(ped) else nil
+                    local n = seen.spears
                     line = if n == nil or n == 0 then say("gear_harpoon_" .. (if K.rope() == "with" then "with" elseif K.rope() == "ask" then "more" else "without"), SPEARS) elseif n == 1 then say("gear_spear") else say("gear_spears", n)
                 else
                     line = say("gear_rod_more")
@@ -1508,11 +1580,358 @@ if K.show_gear then
     } :: any)
 end
 
+-- The basket's page: everything that L1 / LB and the D-pad do, without those buttons (they can be switched off in the settings).
+-- The phone goes away first, then it happens.
+if K.mine then
+    local WHITE = { 1, 0.95, 0.84 }
+    local ROWS: { { string } } = { { "basket", "help_catch" }, { "eat", "help_eat" }, { "grill", "help_grill" }, { "stand", "help_stand" }, { "own", "help_own" } }
+    local at, at_time, sure_at = 1, -9.0, -9.0
+    local run: any = nil
+    local looked_at = -9.0
+    Book.mine_tick = function()
+        if K.mine.seen == nil or (type(phone) == "table" and type(phone.is_open) == "function" and phone.is_open() and clock - looked_at > 0.2) then
+            looked_at, K.mine.seen = clock, K.mine.look()
+        end
+        if run == nil then
+            if not Book.gear_tick then
+                Book.taking = false
+            end
+            return
+        end
+        Book.taking = true
+        if phone.is_open() then
+            if clock - run.since > 5 then
+                run = nil
+                log("basket page: the phone stayed open")
+            end
+            return
+        end
+        run.gone = run.gone or clock
+        if clock - run.gone >= 0.25 then
+            local id = run.id
+            run = nil
+            log("basket page: " .. id)
+            K.mine.act(id)
+        end
+    end
+    -- "My own places": the map of Leonida with every grill that is always there and what he has put up himself
+    local GREEN, AMBER, LIGHTER = { 0.17, 0.35, 0.20 }, { 0.93, 0.66, 0.17 }, { 0.97, 0.93, 0.84 }
+    local own: any = { open = false, list = {}, at = 1, since = -9.0, sure = -9.0, near = false, x = 650.0, y = 777.5, s = 0.4225, drawn = -9.0, told = nil, told_at = -9.0 }
+    local function dot(x: number, y: number, r: number, c: { number }, a: number)
+        ui.draw_rect(OX + (x - r) * U, OY + (y - r) * U, 2 * r * U, 2 * r * U, c[1], c[2], c[3], a, r * U)
+    end
+    local function ring(x: number, y: number, r: number)
+        ui.draw_rect_outline(OX + (x - r) * U, OY + (y - r) * U, 2 * r * U, 2 * r * U, INK[1], INK[2], INK[3], 0.85, r * U, math.max(1, 2.4 * U))
+    end
+    function own.read()
+        own.list = {}
+        for pass = 1, 2 do -- his own first
+            for _, s in K.mine.places() do
+                if (pass == 1) == (s.own == true) then
+                    table.insert(own.list, s)
+                end
+            end
+        end
+        own.at = math.clamp(own.at, 1, math.max(#own.list, 1))
+    end
+    function own.tell(s: string, no: boolean?)
+        own.told, own.told_at, own.no = s, clock, no
+    end
+    function own.show()
+        own.open, own.at, own.since, own.sure, own.near, own.told = true, 1, clock, -9, false, nil
+        own.x, own.y, own.s = 650, 777.5, 0.4225
+        own.read()
+        log(string.format("own places: %d on the map", #own.list))
+    end
+    -- a mark on the map or in the list: a grill is a flame-coloured point with a fish on it, a buyer a green one with a $
+    function own.mark(s: any, x: number, y: number, r: number)
+        if s.kind == "cook" then
+            dot(x, y, r, { 0.80, 0.34, 0.14 }, 1)
+            image("help_grill", x - r * 0.82, y - r * 0.82, r * 1.64, r * 1.64, 1, 1, 1, 1)
+        else
+            dot(x, y, r, GREEN, 1)
+            text(x, y + r * 0.62, "$", r * 1.7, HAND, LIGHTER, 1, 1)
+        end
+        ring(x, y, r)
+    end
+    function own.input(h: any, t: any): string? -- "add" = the phone goes away and he chooses
+        local dy = (if h("DPAD_DOWN") or t("DOWN") then 1 else 0) - (if h("DPAD_UP") or t("UP") then 1 else 0)
+        local p = own.list[own.at]
+        if dy ~= 0 then
+            own.at, own.since, own.sure = math.clamp(own.at + dy, 1, math.max(#own.list, 1)), clock, -9
+        elseif h("R1") or t("E") then
+            own.near = not own.near
+        elseif h("Y") or t("X") then
+            return "add"
+        elseif p and (h("A") or t("ENTER")) then
+            if K.going(p.x, p.y) then
+                K.stay()
+                own.tell(say("own_way_off"))
+            elseif K.go(p.x, p.y, p.name) then
+                own.tell(say("own_way_on"))
+                log("own places: navigation to " .. p.name)
+            end
+        elseif p and p.own and (h("X") or t("T")) then
+            if clock - own.sure > 4 then
+                own.sure = clock
+            else
+                own.sure = -9
+                log("own places: taken away, " .. p.kind)
+                K.mine.remove(p.spot)
+                own.read()
+            end
+        end
+        return nil
+    end
+    function own.draw()
+        local dt = math.clamp(clock - own.drawn, 0, 0.1)
+        own.drawn = clock
+        image("order_board", 0, 0, 1500, 860, 1, 1, 1, 1)
+        text(750, 74, say("mine_own"), 60, HAND, WHITE, 1, 1)
+        local p = own.list[own.at]
+        local function paper(x: number, y: number): (number, number)
+            return 40 + (math.clamp(x, -10400, 3960) + 10540) / 12, 40 + (9800 - math.clamp(y, -7760, 9660)) / 12
+        end
+        local vx, vy, vw, vh = 84, 148, 520, 618
+        local ts, tx, ty = 0.4225, 650, 777.5
+        if own.near and p then
+            ts, tx, ty = 1.5, paper(p.x, p.y)
+            tx, ty = math.clamp(tx, 42 + vw / 2 / ts, 1258 - vw / 2 / ts), math.clamp(ty, 42 + vh / 2 / ts, 1513 - vh / 2 / ts)
+        end
+        local k = 1 - math.exp(-dt * 11)
+        own.x += (tx - own.x) * k
+        own.y += (ty - own.y) * k
+        own.s += (ts - own.s) * k
+        local mx, my, s = vx + vw / 2 - own.x * own.s, vy + vh / 2 - own.y * own.s, own.s
+        ui.draw_rect(OX + (vx - 8) * U, OY + (vy - 8) * U, (vw + 16) * U, (vh + 16) * U, 0.95, 0.90, 0.78, 1, 0)
+        ui.push_clip_rect(OX + vx * U, OY + vy * U, vw * U, vh * U)
+        ui.draw_rect(OX + vx * U, OY + vy * U, vw * U, vh * U, 0.52, 0.69, 0.70, 1, 0)
+        image("order_map", mx, my, 1300 * s, 1555 * s, 1, 1, 1, 1)
+        for pass = 1, 2 do -- (the chosen one on top)
+            for i, q in own.list do
+                if (i == own.at) == (pass == 2) then
+                    local x, y = paper(q.x, q.y)
+                    x, y = mx + x * s, my + y * s
+                    local r = if own.near then 20 else 15
+                    if pass == 2 then
+                        dot(x, y, r + 7 + 2 * math.sin(clock * 5), AMBER, 0.95)
+                        ring(x, y, r + 7 + 2 * math.sin(clock * 5))
+                    elseif q.own then
+                        dot(x, y, r + 4, LIGHTER, 1)
+                    end
+                    own.mark(q, x, y, r)
+                end
+            end
+        end
+        local me = K.mine.seen and K.mine.seen.at
+        if me then
+            local x, y = paper(me.x, me.y)
+            local beat = 1 + 0.12 * math.sin(clock * 5)
+            dot(mx + x * s, my + y * s, 10 * beat, { 1, 1, 1 }, 1)
+            dot(mx + x * s, my + y * s, 7 * beat, { 0.18, 0.42, 0.75 }, 1)
+        end
+        ui.pop_clip_rect()
+        -- the list beside the map
+        image("order_sheet", 610, 128, 820, 676, 1, 1, 1, 1)
+        local L, y, mine = 656, 184, 0
+        for _, q in own.list do
+            mine += if q.own then 1 else 0
+        end
+        local SHOWN = 7
+        local from = math.clamp(own.at - 4, 0, math.max(#own.list - SHOWN, 0))
+        if from == 0 then
+            text(L, y, say("own_mine"), 36, HAND, INK, 1)
+            y += 14
+            if mine == 0 then
+                text(L, y + 26, say("own_none"), fit(say("own_none"), 22, NOTE, 720), NOTE, FADED, 1)
+                y += 44
+            end
+        end
+        for i = from + 1, math.min(from + SHOWN, #own.list) do
+            local q = own.list[i]
+            if i == mine + 1 then
+                text(L, y + 42, say("own_always"), 36, HAND, INK, 1)
+                y += 56
+            end
+            if i == own.at then
+                ui.draw_rect(OX + (L - 8) * U, OY + y * U, 744 * U, 56 * U, AMBER[1], AMBER[2], AMBER[3], 0.45, 7 * U)
+            end
+            own.mark(q, L + 20, y + 28, 17)
+            local name = if CJK and CJK.on then CJK.place[q.name] or q.name else q.name
+            text(L + 52, y + 27, name, fit(name, 25, NOTE, 560), NOTE, INK, 1)
+            local line = if q.own then where({ x = q.x, y = q.y } :: any) or "" else ""
+            if q.own and i == own.at and clock - own.sure < 4 then
+                text(L + 52, y + 48, say("own_sure"), fit(say("own_sure"), 18, TYPE, 560), TYPE, RED, 1)
+            elseif line ~= "" then
+                text(L + 52, y + 48, line, fit(line, 18, TYPE, 560), TYPE, FADED, 1)
+            end
+            if me then
+                local d = math.sqrt((me.x - q.x) ^ 2 + (me.y - q.y) ^ 2)
+                local far = if K.unit() == "lb" then string.format("%.1f mi", d / 1609) else string.format("%.1f km", d / 1000)
+                far = if CJK and CJK.on then string.gsub(string.gsub(far, " mi", " 英里"), " km", " 公里") elseif K.lang() == "de" or K.lang() == "es" then string.gsub(far, "%.", ",") else far
+                text(L + 726, y + 35, far, 20, TYPE, FADED, 1, 2)
+            end
+            y += 60
+        end
+        if own.told and clock - own.told_at < 3 then
+            text(L, 760, own.told, fit(own.told, 21, TYPE, 728), TYPE, if own.no then RED else GREEN, 1)
+        end
+        local bx = 116
+        if p then
+            bx = draw_button(bx, 802, "A", say(if K.going(p.x, p.y) then "own_stop" else "own_go"), WHITE) + 34
+        end
+        bx = draw_button(bx, 802, "Y", say("own_add"), WHITE) + 34
+        if p and p.own then
+            bx = draw_button(bx, 802, "X", say("own_take"), WHITE) + 34
+        end
+        local kind = pad_kind()
+        local zoom = (if kind == "ps" then "R1" elseif kind == "xbox" then "RB" else "E")
+        local wide = math.max(width(zoom, 17, TYPE) + 18, 34)
+        draw_plate(bx - 10, bx + wide + 24 + width(say("own_zoom"), 25, BOLD), 802)
+        key(bx + wide / 2, 802, zoom, WHITE, -9)
+        text(bx + wide + 10, 810, say("own_zoom"), 25, BOLD, WHITE, 1)
+        draw_close(1376, 802, WHITE)
+    end
+    -- what stands below it, and whether it can be done
+    local function line_of(id: string, m: any): (string, boolean)
+        if id == "basket" then
+            return say(if m.carried then "mine_down_more" else "mine_basket_more", m.fish, m.size), true
+        elseif id == "own" then
+            return say("mine_own_more"), true
+        elseif m.carried then
+            return say("gear_cooler"), false
+        elseif not m.foot then
+            return say("mine_foot"), false
+        elseif m.busy then
+            return say("mine_busy"), false
+        elseif id == "stand" and m.wait then
+            return say("mine_stand_wait", m.wait), false
+        elseif id == "stand" and m.fresh == 0 then
+            return say("mine_stand_none"), false
+        elseif id == "eat" then
+            local sure = m.eat == "raw" and clock - sure_at < 4
+            local choose = m.eat == "full" and m.gain < 0
+            return say("mine_eat_" .. (if sure then "sure" elseif choose then "choose" else m.eat)), choose or m.eat == "raw" or m.eat == "grilled"
+        elseif id == "stand" then
+            return say("mine_stand_more", m.less), true
+        end
+        return say("mine_" .. id .. "_more"), true
+    end
+    -- How he feels, beside "Eat a fish": a heart as full as his health. Full = it shows its muscles; something grilled in the basket = it is
+    -- hungry; only raw fish = it feels sick already; nothing to eat = it is sad.
+    local function heart(m: any, x: number, y: number)
+        local low = 1 - m.full
+        local beat = 1 + (0.02 + 0.05 * low) * math.max(0, math.sin(clock * (3 + 5 * low))) ^ 3
+        local w, h = 135 * beat, 108 * beat
+        local left, top = x - w / 2, y - h / 2
+        if m.eat == "full" then
+            image("heart_strong", left, top, w, h, 1, 1, 1, 1)
+            return
+        end
+        image("heart_base", left, top, w, h, 1, 1, 1, 1)
+        local from = (232 - 180 * m.full) / 256 * h -- (in the picture the heart goes from 52 to 232 of 256)
+        ui.push_clip_rect(OX + left * U, OY + (top + from) * U, w * U, (h - from) * U)
+        image("heart_fill", left, top, w, h, 1, 1, 1, 1)
+        ui.pop_clip_rect()
+        image(if m.eat == "grilled" then "heart_hungry" elseif m.eat == "raw" then "heart_sick" else "heart_sad", left, top, w, h, 1, 1, 1, 1)
+        if m.gain >= 1 then
+            text(x + 92, y + 12, string.format("+%.0f %%", math.min(m.gain, low * 100)), 36, HAND, if m.eat == "raw" then FADED else { 0.17, 0.35, 0.20 }, 1)
+        end
+    end
+    local function go_do(id: string) -- the phone goes away, then it happens
+        run = { id = id, since = clock }
+        Book.taking = true
+        close("basket page")
+        held_at, away = nil, { at = clock, try = 1, frames = 0, quick = true }
+        block_until = clock + 0.05
+    end
+    table.insert(apps, {
+        id = "patasnijak_fish_mine", icon = "home_mine",
+        label = function() return say("mine") end,
+        opened = function()
+            at_time, sure_at, own.open = clock, -9, false
+        end,
+        back = function(): boolean -- from the map back to the rows
+            local was = own.open
+            own.open = false
+            return was
+        end,
+        input = function(h: any, t: any)
+            if own.open then
+                if own.input(h, t) == "add" then
+                    local more, can = line_of("grill", K.mine.look()) -- (the same conditions)
+                    if can then
+                        go_do("own")
+                    else
+                        own.tell(more, true)
+                    end
+                end
+                return
+            end
+            local dy = (if h("DPAD_DOWN") or t("DOWN") then 1 else 0) - (if h("DPAD_UP") or t("UP") then 1 else 0)
+            if dy ~= 0 then
+                at, at_time, sure_at = math.clamp(at + dy, 1, #ROWS), clock, -9
+            elseif h("A") or t("ENTER") then
+                local id, m = ROWS[at][1], K.mine.look()
+                local _, can = line_of(id, m)
+                if not can then
+                    log("basket page: " .. id .. " not now")
+                    return
+                elseif id == "own" then
+                    own.show()
+                    return
+                elseif id == "eat" and m.eat == "raw" then
+                    if clock - sure_at >= 4 then
+                        sure_at = clock
+                        return
+                    end
+                    id = "eat_raw"
+                end
+                go_do(id)
+            end
+        end,
+        draw = function()
+            if own.open then
+                own.draw()
+                return
+            end
+            image("order_board", 0, 0, 1500, 860, 1, 1, 1, 1)
+            text(750, 74, say("mine"), 60, HAND, WHITE, 1, 1)
+            local m = K.mine.seen -- (asked in the tick: while drawing the game gives no answers)
+            if m == nil then
+                return
+            end
+            for i, r in ROWS do
+                local x, y, on = 112, 152 + (i - 1) * 126, i == at -- (five of them, each 116 high)
+                local more, can = line_of(r[1], m)
+                if on then
+                    ui.draw_rect(OX + (x - 6) * U, OY + (y - 5) * U, 1288 * U, 120 * U, 1, 0.83, 0.36, math.clamp((clock - at_time) / 0.12, 0, 1), 9 * U)
+                end
+                image("keys_strip_" .. (i % 2 + 1), x - 12, y - 5, 1306, 135, 1, 1, 1, 1)
+                local size = if on then 96 + 8 * math.clamp((clock - at_time) / 0.14, 0, 1) else 92
+                local a = if can then 1 else 0.45
+                image(r[2], x + 84 - size / 2, y + 55 - size / 2, size, size, 1, 1, 1, a)
+                local name = say(if r[1] == "basket" and m.carried then "mine_down" else "mine_" .. r[1])
+                local wide = 1080
+                if r[1] == "eat" and m.full then
+                    wide = 830
+                    -- right behind the writing
+                    heart(m, x + 168 + math.max(width(name, fit(name, 42, HAND, wide), HAND), width(more, fit(more, 22, TYPE, wide), TYPE)) + 104, y + 55)
+                end
+                text(x + 168, y + 53, name, fit(name, 42, HAND, wide), HAND, INK, a)
+                text(x + 170, y + 88, more, fit(more, 22, TYPE, wide), TYPE, if r[1] == "eat" and can and m.eat == "raw" and clock - sure_at < 4 then RED else FADED, 1)
+            end
+            draw_button(116, 802, "A", say("mine_go"), WHITE)
+            draw_close(1376, 802, WHITE)
+        end,
+    } :: any)
+end
+
 -- One icon on the phone for all of them: a page to choose from, and Circle leads back to it.
 if #apps > 1 then
-    local pages: { any } = {} -- from left to right: orders, book, equipment
+    local pages: { any } = {} -- from left to right: basket, orders, book, equipment
     local number: { [string]: number } = {}
-    for _, name in { "orders", "book", "gear" } do
+    for _, name in { "mine", "orders", "book", "gear" } do
         for _, app in apps do
             if app.id == "patasnijak_fish_" .. name then
                 table.insert(pages, app)
@@ -1521,6 +1940,10 @@ if #apps > 1 then
         end
     end
     local watch = Book.orders
+    if watch and watch.watch_option and #K.options > 2 and K.options[4] ~= watch.watch_option then
+        table.insert(K.options, 4, watch.watch_option) -- (below the notes)
+        table.insert(K.options, 5, watch.board_option)
+    end
     local WOOD = { 1, 0.95, 0.84 }
     local gear_on = false -- the gear wheel at the top is chosen
     local AMBER = { 1, 0.83, 0.36 }
@@ -1543,7 +1966,9 @@ if #apps > 1 then
             end
             local xbox = K.xbox()
             local first = r[2]
-            if first == "L1" then
+            if first == "L1" and K.combos and not K.combos() then
+                return say("in_app")
+            elseif first == "L1" then
                 first = if xbox then "LB" else "L1"
             elseif first and not xbox then
                 first = say(if first == "A" then "cross" elseif first == "B" then "circle" else "triangle")
@@ -1590,7 +2015,54 @@ if #apps > 1 then
             show_pad = false
         end
 
-        local tab, turned, turned_at = 1, 1, -9.0 -- the keys, or the help
+        local tab, turned, turned_at = 1, 1, -9.0 -- the keys, what is shown, or the help
+        local line, line_at, flip_at = 1, -9.0, -9.0
+
+        -- What is shown: one strip each, with the choice on the right
+        local function show_input(h: any, t: any)
+            local dy = (if h("DPAD_DOWN") or t("DOWN") then 1 else 0) - (if h("DPAD_UP") or t("UP") then 1 else 0)
+            local dx = (if h("DPAD_RIGHT") or t("RIGHT") or h("A") or t("ENTER") then 1 else 0) - (if h("DPAD_LEFT") or t("LEFT") then 1 else 0)
+            if dy ~= 0 then
+                line, line_at = math.clamp(line + dy, 1, #K.options), clock
+            elseif dx ~= 0 then
+                local o = K.options[line]
+                local n = (o.now() - 1 + dx) % #o.values + 1
+                o.set(n)
+                flip_at = clock
+                log("settings: " .. o.id .. " = " .. o.values[n])
+            end
+        end
+        local function show_draw()
+            for i, o in K.options do
+                local f = math.min(1, 4 / #K.options) -- (more than four: a bit lower)
+                local x, y, on, now = 112, 168 + (i - 1) * 148 * f, i == line, o.now()
+                if on then
+                    ui.draw_rect(OX + (x - 6) * U, OY + (y - 6) * U, 1288 * U, (128 * f + 3 * (1 - f)) * U, AMBER[1], AMBER[2], AMBER[3], math.clamp((clock - line_at) / 0.12, 0, 1), 9 * U)
+                end
+                image("keys_strip_" .. (i % 2 + 1), x - 12, y - 6, 1306, 146 * f, 1, 1, 1, 1)
+                local name, what = say("o_" .. o.id), say("o_" .. o.id .. "_" .. now)
+                text(x + 34, y + 56 * f, name, fit(name, if f < 0.6 then 35 elseif f < 1 then 38 else 42, HAND, 590), HAND, INK, 1)
+                text(x + 36, y + 91 * f, what, fit(what, if f < 0.6 then 18 elseif f < 1 then 20 else 21, TYPE, 590), TYPE, FADED, 1)
+                -- a picture of it: another one for every choice
+                local pop = if on then 1 + 0.10 * math.exp(-(clock - flip_at) * 9) * math.cos((clock - flip_at) * 20) else 1
+                local pw, ph = 246 * pop * f, 131 * pop * f
+                image("show_" .. o.id .. "_" .. now, x + 785 - pw / 2, y + 59 * f - ph / 2, pw, ph, 1, 1, 1, 1)
+                -- the choice, between two arrows
+                local value, mid, half = say("v_" .. o.values[now]), x + 1099, 116
+                local off = o.values[now] == "off"
+                local c = if off then { 0.62, 0.57, 0.47 } else { 0.24, 0.43, 0.28 }
+                local k = math.clamp((clock - flip_at) / 0.15, 0, 1)
+                local grow = if on then 4 * (1 - k) else 0
+                ui.draw_rect(OX + (mid - half - grow) * U, OY + (y + 58 * f - 28 - grow) * U, (half * 2 + grow * 2) * U, (56 + grow * 2) * U, c[1], c[2], c[3], 1, 12 * U)
+                text(mid, y + 58 * f + 9, value, fit(value, 26, TYPE, half * 2 - 24), TYPE, { 1, 0.98, 0.92 }, 1, 1)
+                for _, s in { -1, 1 } do
+                    local ax, ay, a = OX + (mid + s * (half + 26)) * U, OY + (y + 58 * f) * U, if on then 1 else 0.35
+                    ui.draw_line(ax, ay, ax - s * 11 * U, ay - 12 * U, INK[1], INK[2], INK[3], a, 4 * U)
+                    ui.draw_line(ax, ay, ax - s * 11 * U, ay + 12 * U, INK[1], INK[2], INK[3], a, 4 * U)
+                end
+            end
+            draw_button(116, 802, "A", say("set_change"), WOOD)
+        end
         settings.opened = function()
             tab, turned_at = 1, -9
             row, row_at, waits, told, sure_at, all_at = 1, clock, nil, nil, -9, -9
@@ -1621,10 +2093,13 @@ if #apps > 1 then
             end
             local left, right = h("L1") or t("Q"), h("R1") or t("E")
             if watch and (left or right) then
-                tab, turned, turned_at, told, sure_at = 3 - tab, if right then 1 else -1, clock, nil, -9
-                log("settings: " .. (if tab == 1 then "keys" else "help"))
+                tab, turned, turned_at, told, sure_at = (tab - 1 + (if right then 1 else -1)) % 3 + 1, if right then 1 else -1, clock, nil, -9
+                log("settings: " .. (if tab == 1 then "keys" elseif tab == 2 then "display" else "help"))
                 return
             elseif tab == 2 then
+                show_input(h, t)
+                return
+            elseif tab == 3 then
                 watch.help_input(h, t)
                 return
             end
@@ -1679,8 +2154,12 @@ if #apps > 1 then
             image("order_board", 0, 0, 1500, 860, 1, 1, 1, 1)
             text(750, 74, say("settings"), 60, HAND, WOOD, 1, 1)
             if watch then
-                watch.draw_tabs({ say("set_keys"), watch.help_name() }, tab, turned, turned_at)
+                watch.draw_tabs({ say("set_keys"), say("set_show"), watch.help_name() }, tab, turned, turned_at)
                 if tab == 2 then
+                    show_draw()
+                    draw_close(1376, 802, WOOD)
+                    return
+                elseif tab == 3 then
                     watch.draw_help()
                     draw_close(1376, 802, WOOD)
                     return
@@ -1820,19 +2299,22 @@ if #apps > 1 then
                     table.insert(cards, { "home_orders_2", app.label(), news.text, news.ready > 0 })
                 elseif app.id == "patasnijak_fish_book" then
                     table.insert(cards, { "home_book_3", app.label(), if last then say("newest", last) else say("of_all", caught, all), last ~= nil })
+                elseif app.id == "patasnijak_fish_mine" then
+                    local m = K.mine.seen or { fish = 0, size = 0 }
+                    table.insert(cards, { "home_mine", app.label(), say("mine_fish", m.fish, m.size), false })
                 else
                     table.insert(cards, { "home_gear", app.label(), say("gear_both"), false })
                 end
             end
             -- two big ones, or three a bit smaller
-            local three = #cards > 2
-            local big, wide = if three then 322 else 390, if three then 194 else 214
+            local three, four = #cards > 2, #cards > 3
+            local big, wide = if four then 262 elseif three then 322 else 390, if four then 156 elseif three then 194 else 214
             local low = if three then 20 else 0 -- (below the watch)
             for i, card in cards do
                 local on = i == at and not gear_on
                 local grow = if on then math.clamp((clock - at_time) / 0.14, 0, 1) else 0
                 local size = big + 34 * grow
-                local cx, cy = if three then 744 + (i - 2) * 424 else 750 + (i - 1.5) * 620, if three then 410 else 372
+                local cx, cy = if four then 748 + (i - 2.5) * 338 elseif three then 744 + (i - 2) * 424 else 750 + (i - 1.5) * 620, if three then 410 else 372
                 if on then
                     local g = size + 26
                     ui.draw_rect(OX + (cx - g / 2) * U, OY + (cy - g / 2) * U, g * U, g * U, 1, 0.83, 0.36, 0.85 * grow, 0.231 * g * U)

@@ -1,5 +1,42 @@
 # Changelog
 
+## 2.0.0
+
+**New**
+
+- **Cook it yourself:** Jason stands at the grill with a spatula and turns three fillets. Green is perfect, gold is good, and how well you do decides how much health the fish bring: up to 50 % more, or less if they are raw or burnt. You can press a fillet down, throw it up for a trick, and eat the last one right away
+- **Fish burger:** he eats bite by bite, at the grill, from the basket and while he walks. Hold the button and he finishes it by himself
+- **Call a fish buyer:** he comes to you with his stand, pays 40 % less and can be called again 10 minutes after a deal
+- **Stamp card and big orders:** ten stamps from one customer, then 10 % off the next delivery and a big order that pays 50 % more
+- **Basket, a new page in the app:** open the basket, eat, grill here, call the buyer, and a map of your own places with navigation. A heart shows how Jason feels and what a fish would bring
+- **Settings:** markers on the map, the cooler's marker, order notes, the pocket watch (while you play and in the app), the fish display at the grill, and the controller shortcuts can be changed or switched off (ideas by midgta and MiracleNomad)
+- Logos of the restaurants and shops on the orders
+- The help in the app is complete now: 25 pages, from the basket, prices and the map to grilling, keys, prompts and settings
+- If you take the rod or harpoon in the app where the game allows no weapons, the message says that you have it with you
+- Changing the rope in the app counts at once, also while Jason has the harpoon in his hands. With "ask every time" he is asked as soon as the app is closed
+- After diving the cooler no longer comes by itself: the basket menu brings it when you want it. On your own boat it still goes onto the deck
+- Messages are a line of text at the bottom instead of the game's big panel
+- Eat a fish in the basket menu: with both kinds in the basket you first choose grilled or raw. On the page Basket he can eat with full health too
+- At the grill hold Circle / B (Backspace) to stop, as long as you have not turned anything. The fish go back into the basket raw
+
+**Better**
+
+- The weights of 40 species now fit the game (numbers from Leonida Fishing Club by MrCloudy2). Some fish pay more, some less
+- At the grill one list with all your fish, instead of two lists in a row
+- Messages about frame generation say what to do (idea by YunxiRamito)
+- An order for one single fish has its picture in the middle of the note, notes are taller while there are three or fewer
+- "Next grill too close" also shows in the list, and stays long enough to read
+
+**Fixed**
+
+- After going back with Circle / B a menu could still show the words of the one before, such as the name of a fish on "Sell all"
+- Confirming right after a list opened could sell a fish you hadn't seen yet
+- The Equipment page didn't always know what Jason has in his hands
+- Your own grill could stand a little too high or too low after loading
+- In shallow water the cooler came and went again and again, with a message every time
+- Installer: an open launcher was taken for the running game, and with the Native renderer of Vodka Continued the running game was not noticed
+- Installer: with Vodka Continued the PlayStation prompts set in the launcher were not found, so the mod showed A and Y
+
 ## 1.9.0
 
 **New**

@@ -28,11 +28,11 @@
 --
 -- Needs scripts/lib/ from the VISE bundle (game_ui.luau, prompt_helpers.luau,
 -- list_menu_helpers.luau) and this mod's own Patasnijak_FishBasket_text.luau,
--- Patasnijak_FishBasket_parts.luau, Patasnijak_FishBasket_book.luau and
--- Patasnijak_FishBasket_orders.luau in there.
+-- Patasnijak_FishBasket_parts.luau, Patasnijak_FishBasket_book.luau,
+-- Patasnijak_FishBasket_orders.luau and Patasnijak_FishBasket_grill.luau in there.
 
 local GameUI = require("game_ui")
-local VERSION = "1.9.0"
+local VERSION = "2.0.0"
 
 -- Every text, two big parts of the script, the fish book and the orders are in their own files (scripts/lib). Without
 -- them, or with one from another version, the mod says so in the game instead of just not working.
@@ -55,6 +55,10 @@ do
     PARTS = load_file("Patasnijak_FishBasket_parts")
     BOOK_FILE = load_file("Patasnijak_FishBasket_book")
     ORDERS_FILE = load_file("Patasnijak_FishBasket_orders")
+    local grill = load_file("Patasnijak_FishBasket_grill")
+    if type(TEXT) == "table" then
+        TEXT.grill_file = grill
+    end
     if why then
         vise.log("fish_basket: scripts/lib/" .. why .. ", the mod stays off")
         local shown, waited = 0, 0.0
@@ -127,7 +131,7 @@ local SPEAR = {
     gun = 0x9C7767FE, -- Arras Bullhead
     -- (no settings from here on: the mod fills these in)
     lines = {} :: { any }, lines_at = -1.0, second = nil :: any, to_screen = nil :: any, hidden = nil :: any, on_boat = nil :: any, below = nil :: any,
-    no_rope = false, gear = nil :: any, asked = nil :: number?, ask_for = 8, ask_left = 0.0, ask_end = -9.0, quiet = -9.0, loaded = false, mode = "ask", gear_at = 0.0, choose = nil :: any,
+    no_rope = false, gear = nil :: any, asked = nil :: number?, ask_for = 8, ask_left = 0.0, ask_end = -9.0, quiet = -9.0, loaded = false, mode = "ask", gear_at = 0.0, choose = nil :: any, changed = nil :: any,
     deck_told = nil :: any, hit_point = nil :: any, found_one = nil :: any, not_lost = nil :: any, shot_line = nil :: any, hit_entity = nil :: any, marks = {} :: { any }, marks_at = -1.0, tick_ms = 0.0, stopped = nil :: any, drawn = false, is_boat = nil :: any, indoors = nil :: any, boat_of = nil :: any, deck = nil :: any, into_boat = nil :: any, decks = {} :: { [string]: any }, -- (set by the mod)
 }
 local BASKET_SIZE = 6           -- how many fish fit in the basket (Jason has it on him; first stop for every catch)
@@ -270,13 +274,14 @@ local GUARDED = {
 -- Staff: hold L2 (right mouse button) at somebody who works in a restaurant, a market or a bar, and
 -- "Greet" in the game's own menu becomes "Sell fish" or "Deliver order" while you have raw fish.
 -- The numbers are what they pay: 1.1 = 10 % more than a fish buyer, 0.9 = 10 % less.
-local STAFF = { on = true, restaurant = 1.1, market = 1.0, bar = 0.9 }
+-- called = the buyer you call to you with his stand, called_again = minutes until he can come again.
+local STAFF = { on = true, restaurant = 1.1, market = 1.0, bar = 0.9, called = 0.6, called_again = 10 }
 
 -- Fish buyers (coordinates from the vise-menu POI catalog).
 local SHOPS = {
     -- guarded: they shoot at you there, so it pays GUARDED.bonus. Peterson, across the
     -- water, is the peaceful one (1.5)
-    { name = "Palmer Fisheries", x = -5401.9, y = -3121.7, z = 4.2 },
+    { name = "Palmer Fisheries", x = -5387.36, y = -3110.71, z = 3.93 }, -- in the building, among the guards (2.0)
     { name = "Peterson Fisheries", x = -5293.9, y = -3069.4, z = 3.65 },
     -- at the crates with nets and ropes on the quay (1.5, a player's wish)
     { name = "Fish Bits Seafood Processing", x = -5332.8, y = -2939.6, z = 3.0 },
@@ -398,7 +403,7 @@ for _, s in SPECIES do
     by_key[s.key] = s
 end
 
-type Fish = { key: string, grams: number, cooked: boolean?, age: number?, how: string?, night: boolean? } -- age = seconds in the basket
+type Fish = { key: string, grams: number, cooked: boolean?, q: number?, age: number?, how: string?, night: boolean? } -- age = seconds in the basket; q = how well it was grilled (see FRESH.grade)
 local basket: { Fish } = {}
 local earned = 0
 
@@ -433,7 +438,11 @@ end
 local NOTIFY_SECONDS = 3
 local last_hint: number? = nil
 
-local function notify(title: string, body: string, seconds: number?, plain: boolean?): number?
+-- They are a line of text at the bottom; the game's big panel only comes if that doesn't work, or if panel is true.
+local function notify(title: string, body: string, seconds: number?, plain: boolean?, panel: boolean?): number?
+    if not panel and FRESH.line(if plain or title == tr("grill_cancelled") or title == tr("eat_cancelled") then title .. ": " .. body else body) then
+        return nil
+    end
     local secs = math.min(seconds or NOTIFY_SECONDS, 4)
     -- "(X closes)" at the end, so you know how to get rid of it
     local suffix = if plain then "" else tr("x_closes")
@@ -482,6 +491,7 @@ do
 -- keeps putting the game's highlight on the counted row, so what you see is what you get.
 -- (Found and first solved by BryanCisf.)
 local List: any = require("list_menu_helpers")
+local POOL, pool_used = List.LABEL_POOL, 0 -- the game's labels that carry our words
 if TEXT.cjk then
     List = TEXT.cjk.list(List)
 end
@@ -495,6 +505,7 @@ local list_quiet = 0 -- ticks until the highlight is set again
 local list_down: { boolean } = {}
 local list_raw = { 0, 0, 0, 0 }
 local list_t = 0.0
+local list_at = 0.0 -- when the list opened
 
 local function read_menu_buttons(): { boolean }
     local input = vise.input
@@ -516,11 +527,17 @@ local function open_own_list(opts: AskOpts): (boolean, string?)
     if TEXT.cjk then
         TEXT.cjk.head = opts
     end
+    -- a label that just stood in the last list may still show its old words: others first
+    for _ = 1, pool_used do
+        table.insert(POOL, table.remove(POOL, 1))
+    end
+    pool_used = math.min(#opts.options, #POOL)
     local ok, err = List.open(opts.options)
     if not ok then
         return false, err
     end
     open_list, list_row, list_quiet, list_down = opts, 1, 5, read_menu_buttons()
+    list_at = list_t
     return true, nil
 end
 
@@ -553,7 +570,7 @@ update_menu = function(dt: number)
             TEXT.cjk.row = list_row
         end
     end
-    if pressed(4) or (pressed(3) and List.is_enabled(list_row)) then
+    if pressed(4) or (pressed(3) and list_t - list_at > 0.35 and List.is_enabled(list_row)) then
         close_menu()
         local ok, why = true, nil :: any
         if pressed(4) then
@@ -585,8 +602,20 @@ update_menu = function(dt: number)
     end
 end
 
+-- what the game itself has in its list (its rows start at 2), for the log
+local function list_rows(): string
+    local told = ""
+    for n = 0, 5 do
+        local ok, yes = pcall(vise.native.call, "HUD::_GET_IS_UI_LIST_MENU_ITEM_ENABLED", "i32->b", n)
+        told ..= if not ok then "?" elseif yes == true then "1" else "0"
+    end
+    return told
+end
+
 local menu_t = 0.0
 local menu_event_t = -10.0
+local menu_pictures = 100 -- since the last list went
+local again_at: number? = nil
 local pending_menu: AskOpts? = nil
 local pending_since = 0.0
 
@@ -595,11 +624,11 @@ local function open_menu_now(opts: AskOpts): (boolean, string?)
     local wrapped: AskOpts = {
         title = opts.title, body = opts.body, options = opts.options,
         on_select = function(index, label)
-            menu_event_t = menu_t
+            menu_event_t, menu_pictures, again_at = menu_t, 0, nil
             on_select(index, label)
         end,
         on_cancel = function()
-            menu_event_t = menu_t
+            menu_event_t, menu_pictures, again_at = menu_t, 0, nil
             if on_cancel then
                 on_cancel()
             end
@@ -612,7 +641,7 @@ local function open_menu_now(opts: AskOpts): (boolean, string?)
 end
 
 ask = function(opts: AskOpts): (boolean, string?)
-    if menu_t - menu_event_t < 0.5 then
+    if menu_t - menu_event_t < 0.5 or menu_pictures < 8 then
         pending_menu, pending_since = opts, menu_t
         return true, nil
     end
@@ -626,12 +655,17 @@ end
 
 update_pending_menu = function(dt: number)
     menu_t += dt
+    menu_pictures += 1
+    if again_at and menu_t >= again_at then
+        again_at = nil
+        log("menu: open, the game has " .. list_rows() .. ", row " .. list_row)
+    end
     local p = pending_menu
     if p == nil then
         return
     end
     local held = vise.input.pad_is_down("CROSS") or vise.input.pad_is_down("CIRCLE")
-    if menu_t - menu_event_t < 0.2 or (held and menu_t - pending_since < 2) then
+    if menu_t - menu_event_t < 0.35 or menu_pictures < 6 or (held and menu_t - pending_since < 2) then
         return
     end
     pending_menu = nil
@@ -641,6 +675,9 @@ update_pending_menu = function(dt: number)
     local ok, err = open_menu_now(p)
     if not ok then
         log("menu did not open: " .. tostring(err))
+    else
+        log("menu: the next one, after " .. menu_pictures .. " pictures")
+        again_at = menu_t + 0.5
     end
 end
 end
@@ -744,7 +781,7 @@ local function name_of(f: Fish): string
     if FRESH.rotten(f) then
         return tr("rotten_name", name)
     end
-    return if f.cooked then tr("grilled_name", name) else name
+    return if f.cooked then tr(if (f.q or 0) >= 6 then "grilled_top" elseif (f.q or 0) < 0 then "grilled_bad" else "grilled_name", name) else name
 end
 
 local function describe(f: Fish): string
@@ -795,7 +832,7 @@ type CoolerBox = {
     car_wait: number, -- after loading a save: seconds spent looking for the car
     car_model: string?, -- the car's model, to find it again after loading a save
     shut_at: number?, -- close the trunk then
-    firm: boolean?, dive_told: boolean?, dived: boolean?, dry: boolean?, wet: number?,
+    firm: boolean?, dry: boolean?, wet: number?,
     dive: number?, -- filled while diving: seconds on dry land until the box is put behind Jason
 }
 local cooler: CoolerBox? = nil
@@ -918,6 +955,16 @@ local function encode(): string
             table.insert(parts, "&how," .. table.concat(hows[1], ",") .. "|" .. table.concat(hows[2], ","))
         end
     end
+    do
+        local list, any = {}, false
+        for _, f in basket do
+            any = any or (f.q or 0) ~= 0
+            table.insert(list, tostring(f.q or 0))
+        end
+        if any then
+            table.insert(parts, "&done," .. table.concat(list, ",")) -- (2.0)
+        end
+    end
     BOOK.encode(parts) -- (older versions skip these)
     if BOOK.app and BOOK.app.orders then
         BOOK.app.orders.encode(parts)
@@ -958,6 +1005,16 @@ local function decode(text: string?)
                         f.how = if string.find(how, "h") then "h" else nil
                         f.night = string.find(how, "n") ~= nil or nil
                     end
+                end
+            end
+            continue
+        end
+        local done = string.match(fields[i], "^&done,([%-%d,]*)$")
+        if done then
+            for k, q in string.split(done, ",") do
+                local f = all[1][k]
+                if f and f.cooked then
+                    f.q = math.clamp(tonumber(q) or 0, -6, 6)
                 end
             end
             continue
@@ -1197,6 +1254,9 @@ local clock = 0
 local scan = 0
 
 local function pad_combo(button: string): boolean
+    if FRESH.combos == false then
+        return false -- (switched off in the app)
+    end
     if BOOK.app and BOOK.app.is_open() then
         return false -- the same buttons turn its pages
     end
@@ -1334,17 +1394,18 @@ local line: Line? = nil
 -- input while it is shown.
 local line_sub: number? = nil
 
-local function line_message(text: string, ms: number)
+local function line_message(text: string, ms: number): boolean
     local ok, h = pcall(if TEXT.cjk and TEXT.cjk.ready() then TEXT.cjk.subtitle else vise.subtitle.show, text, ms)
     if ok and type(h) == "number" and h ~= 0 then
         line_sub = h
-    else
-        log("subtitle not shown: " .. tostring(h))
+        return true
     end
+    log("subtitle not shown: " .. tostring(h))
+    return false
 end
 
-FRESH.line = function(text: string, ms: number?)
-    line_message(fit(text), ms or math.max(4000, #text * 65))
+FRESH.line = function(text: string, ms: number?): boolean
+    return line_message(fit(text), ms or math.max(4000, #text * 65))
 end
 
 local function clear_line_message()
@@ -2512,7 +2573,7 @@ SPEAR.into_boat = function(c: CoolerBox, ped: string, v: string): boolean
     if sp == nil then
         return false
     end
-    c.mode, c.car, c.spot, c.car_wait, c.dive, c.dive_told = "car", v, sp, 0, nil, nil
+    c.mode, c.car, c.spot, c.car_wait, c.dive = "car", v, sp, 0, nil
     c.car_model = model_of(v)
     call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", v, true, true)
     if c.box and exists(c.box :: string) then
@@ -3189,52 +3250,25 @@ local function update_cooler(ped: string, dt: number)
         return
     end
     if c.dive then
-        -- filled under water: the box comes once Jason is out of it, on foot
+        -- filled under water
         local ok1, swim = call("PED::IS_PED_SWIMMING", "h->b", ped)
-        local ok2, veh = call("PED::IS_PED_IN_ANY_VEHICLE", "h,b,b,b->b", ped, true, false, false)
-        local in_car = ok2 and veh == true
-        if (ok1 and swim == true) or SPEAR.indoors(ped) then
-            c.dive = 0 -- (not into somebody's bedroom either)
-            return
-        end
-        c.dive += dt
+        c.dive = if ok1 and swim == true then 0 else c.dive + dt
         if c.dive < 1.5 then
             return
         end
         local boat = SPEAR.boat_of(ped)
-        if in_car and not boat then
-            c.dive = 0
+        local at = if boat then new_cooler(ped) else nil
+        if boat and not (at and at.firm) and SPEAR.into_boat(c, ped, boat) then
+            FRESH.line(tr("cooler_in_boat", #c.fish))
             return
         end
-        -- firm ground right next to him (a boat at the jetty): there, else on the boat
-        local at = new_cooler(ped)
-        local ashore = at ~= nil and at.firm == true
-        if boat and not ashore and SPEAR.into_boat(c, ped, boat) then
-            notify(tr("cooler_title"), tr("cooler_in_boat", #c.fish), 4)
-            return
-        end
-        if in_car and not ashore then
-            c.dive = 0
-            return
-        end
-        if not ashore and SPEAR.on_boat(ped) then
-            -- no place on this boat: a box on the deck would stay behind in the air when the boat leaves
-            c.dive = 0.5
-            if not c.dive_told then
-                c.dive_told = true
-                log("cooler: he stands on a boat, the box waits for land")
-                notify(tr("cooler_title"), tr("spear_cooler_wait", #c.fish), 4)
-            end
-            return
-        end
-        if at == nil then
-            return
-        end
-        c.x, c.y, c.z, c.h, c.dive = at.x, at.y, at.z, at.h, nil
-        c.dived, c.dry, c.wet, c.dive_told = true, nil, nil, nil
+        -- put away, far below: it comes when it is called from the basket menu
+        cooler_leave_world()
+        c.mode, c.car, c.spot, c.z, c.dive, c.dry, c.wet = "ground", nil, nil, -900, nil, nil, nil
         save()
-        log(string.format("cooler: out of the water, the box comes (%d fish)", #c.fish))
-        notify(tr("cooler_title"), tr("spear_cooler_new", #c.fish), 4)
+        log(string.format("cooler: out of the water, put away until it is called (%d fish)", #c.fish))
+        FRESH.line(tr("spear_cooler_new", #c.fish))
+        return
     end
     local px, py, pz = coords(ped)
     if px == nil then
@@ -3256,17 +3290,17 @@ local function update_cooler(ped: string, dt: number)
     if box == nil then
         return
     end
-    -- it stands in the sea (saved while diving, or too close to the edge): it comes to him instead
+    -- it stands in the sea (saved while diving, or too close to the edge): it is put away instead
     if not c.dry and c.grounded == 0 and exists(box) then
         c.wet = (c.wet or 0) + dt
         if c.wet >= 1 then
             c.dry = true
             local okw, wet = call("ENTITY::IS_ENTITY_IN_WATER", "h->b", box)
             local _, _, bz = coords(box)
-            if okw and wet == true and (c.dived or bz < -0.6) then
-                log(string.format("cooler: the box stands in the water (z %.1f), it comes to him", bz))
+            if okw and wet == true and bz < -0.6 then
+                log(string.format("cooler: the box stands in the water (z %.1f), it is put away", bz))
                 cooler_leave_world()
-                c.dive, c.dry, c.wet = -2, nil, nil
+                c.dive, c.dry, c.wet = 1, nil, nil
                 return
             end
         end
@@ -3388,7 +3422,7 @@ local function start_catch(entity: string, species: Species)
     end
     catch = { entity = entity, species = species, prompt = prompt, age = 0, gone = 0 }
     local how = if TEXT.pad(vise.input)
-        then tr("how_keep_pad")
+        then tr(if FRESH.combos == false then "how_keep_only" else "how_keep_pad")
         else tr("how_keep_key", TEXT.key_label(TURN_KEYS.keep, current_lang))
     if SPEAR.drawn then
         return -- the button at the fish says it all
@@ -3714,6 +3748,7 @@ local function sell_fish(list: { Fish }, what: string, quiet: boolean?): boolean
     if not quiet then
         notify(tr("shop_title"), tr("sold_body", what, #list, total, balance, #keep))
     end
+    FRESH.sold_at = clock
     log(string.format("sold: %d fish, $%d (wallet: $%d)", #list, total, balance))
     return true
 end
@@ -3800,7 +3835,7 @@ local function finish_sell_single()
 end
 
 local open_sell_menu: (Shop, string?) -> ()
-local open_shop: (Shop) -> ()
+local open_shop: (Shop, boolean?) -> ()
 
 local function open_sell_single(shop: Shop, last: string?)
     local raw = fish_where(is_raw)
@@ -3857,7 +3892,7 @@ open_sell_menu = function(shop: Shop, before: string?)
             tr("row_cancel"),
         },
         on_cancel = function()
-            open_shop(shop) -- O: back to "basket or cooler"
+            open_shop(shop, true) -- O: back to "basket or cooler"
         end,
         on_select = function(index)
             if index == 1 then
@@ -3971,7 +4006,7 @@ BOOK.deliver = function(shop: Shop, o: any, fish: { Fish })
     end
 end
 
-open_shop = function(shop: Shop)
+open_shop = function(shop: Shop, again: boolean?)
     if GameUI.is_menu_open() then
         return
     end
@@ -4014,7 +4049,7 @@ open_shop = function(shop: Shop)
     local pays = if shop.factor and buyer.bonus < 1 then tr("shop_less", (1 - buyer.bonus) * 100 + 0.5)
         elseif buyer.bonus > 1 then tr(if buyer.bonus > GUARDED.bonus then "shop_stealth" else "shop_bonus", (buyer.bonus - 1) * 100 + 0.5)
         else ""
-    if why or pays ~= "" then
+    if (why or pays ~= "") and not again then
         line_message(pays .. (why or ""), 5000)
     end
     -- always choose where from, so you know what you sell (Test 54)
@@ -4056,6 +4091,8 @@ open_shop = function(shop: Shop)
     })
     if not ok then
         log("source menu did not open: " .. tostring(err))
+    elseif shop.temp then
+        FRESH.stand.asked()
     end
 end
 
@@ -4064,7 +4101,7 @@ end
 -- ---------------------------------------------------------------------------
 
 -- What the character is doing: grilling, eating or vomiting (a game scenario).
-type Action = { kind: string, ends: number, x: number, y: number, z: number, fish: { Fish }, start_at: number?, seconds: number, turned: boolean? }
+type Action = { kind: string, ends: number, x: number, y: number, z: number, fish: { Fish }, start_at: number?, seconds: number, scene: boolean?, result: any, line_at: number?, served: boolean?, eat: Fish?, left: boolean?, meal: number? }
 local action: Action? = nil
 local basket_menu: () -> boolean
 local sick_at: number? = nil     -- when the nausea starts
@@ -4115,11 +4152,17 @@ local function set_health(ped: string, hp: number)
         "0x0000000000000000", "0x0000000000000000", false, false)
 end
 
+-- What good grilling is worth. q = sides that were perfect (6 = all of them) if none was raw or burnt,
+-- else minus the raw and burnt ones.
+FRESH.grade = function(q: number): number
+    return if q >= 6 then 1.5 elseif q >= 0 then 1 + 0.05 * q else math.max(0.4, 1 + 0.1 * q)
+end
+
 -- Health in % of max that this fish restores.
 local function heal_percent(f: Fish): number
     local pct = math.clamp(HEAL_BASE + HEAL_PER_SQRT_KG * math.sqrt(f.grams / 1000), HEAL_BASE, HEAL_MAX)
     -- old fish fills less, in step with its price
-    return (if f.cooked then pct else pct * RAW_HEAL_FACTOR) * math.min(FRESH.factor(f), 1)
+    return math.min(100, (if f.cooked then pct * FRESH.grade(f.q or 0) else pct * RAW_HEAL_FACTOR) * math.min(FRESH.factor(f), 1))
 end
 
 local function remove_fish(f: Fish)
@@ -4138,15 +4181,12 @@ end
 -- 1.4: grilling for real (Grill Test 0.11). At every grill spot (and where you say
 -- "Grill here") a covered gas grill stands, a bag of charcoal beside it. At the grill,
 -- interact ("START GRILL") lets you pick the fish; the cover comes off (the open grill
--- takes its place), Jason steps in front of it and cooks with the game's own "flat-top
--- meat" scenario, and the fish lie on the grate: made as peds (a fish is an animal in
--- the game), put on the grate at once, killed there and rolled onto their side.
-local grill_show_start: (string, { Fish }, Shop?) -> ()
-local cook_scenario_heading: () -> number?
-
+-- takes its place) and Jason steps in front of it. Since 2.0 three fillets lie on the grate and
+-- he turns them himself (Patasnijak_FishBasket_grill.luau); if that can't be shown, he cooks
+-- with the game's own "flat-top meat" scenario for a while.
+local grill_show_start: (string, Shop?) -> ()
 local grill_show_stop: () -> ()
 local grill_show_update: () -> ()
-local grill_turn: (boolean) -> boolean -- turns the fish over; true = only ask if they can be turned
 local spot_grills_update: (string) -> ()
 local spot_grill_remove: (Shop) -> ()
 do
@@ -4168,37 +4208,14 @@ local JASON_SIDE = -0.1 -- (Test 31, standing straight: -0.45 was too far left)
 local JASON_TURN = 0
 local GRILL_DIST = 0.6                   -- Jason stands this far in front (Grill Test 0.7: 1/4)
 local GRATE_Z = 0.95                     -- the grate, above the grill's foot
-local FISH_ROLL = { 0, math.pi / 2, math.pi / 2 } -- on its side (Grill Test 0.11: 1/3)
-local TURN_SECONDS = 0.42                -- how long one fish takes to turn over
-local TURN_GAP = 0.18                    -- the next one starts this much later
-local TURN_LIFT = 0.09                   -- metres it is lifted for that
-local GRILL_SHOW_MAX = 3                 -- fish on the grate at most
--- shown on the grate: Yellowtail Snapper (Test 43; the mackerel was too long for three)
-local GRILL_FISH = "0x16F688DD327AB1AF" -- vise-validate: model-hash
--- where they lie (grill frame; y > 0 = towards the back, z above the grate)
--- A triangle as drawn in Test 38: one at the back in the middle, two in front left and
--- right. (A mackerel was too long for it, Test 39-42: a shorter fish is shown.)
-local GRATE_SLOTS = {
-    { x = 0, y = 0.1, z = 0, rz = math.pi / 2 },      -- back, middle (lay right in Test 38)
-    { x = -0.2, y = -0.03, z = 0, rz = math.pi / 2 },  -- front left (Test 43: 4 cm more to the left)
-    { x = 0.12, y = -0.03, z = 0, rz = math.pi / 2 },  -- front right
-}
 local GRILL_LOAD = 60.0                  -- the covered grill stands while you are this close
 local NO_ONE = string.rep("\0", 16)
 
 type Show = {
     grill: string?, lid: string?,
     want: { x: number, y: number, z: number, tx: number, ty: number, t: number }?,
-    models: { string }, fish: { string }, fish_t: number, fade_t: number?,
-    turned: boolean?,
-    gone: { [string]: number }, -- replaced fish, to remove at this time
-    twins: { [number]: string }, twin_t: number?, twin_n: number?, swapped: number?,
-    down: { [string]: number }, -- the side on the grate before turning
-    marks: { [string]: number }, -- which side of each fish has grill marks (1 or -1)
-    check_t: number?, tries: number?, -- after turning: do they really lie flat?
-    turned_n: number?, -- this many lie on their other side
-    swap: number?, swap_t: number?, -- this fish is replaced by a new one
-    turn_t: number?, -- since when the fish are being turned over
+    fade_t: number?,
+    hidden: boolean?, -- the open grill stands there unseen
 }
 local show: Show? = nil
 -- after grilling: the open grill fades out, the cover fades back in
@@ -4301,6 +4318,11 @@ spot_grills_update = function(ped: string)
                         sp.lid, sp.lid_t = g, nil
                         call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", g, true, true)
                         call("OBJECT::PLACE_OBJECT_ON_GROUND_PROPERLY", "h,b,b->b", g, false, false)
+                        local _, _, gz = coords(g)
+                        if sp.own and math.abs(gz - sp.z) > 0.6 then
+                            log(string.format("grill: %.1f m off in height at %s, put back", gz - sp.z, sp.name))
+                            call("ENTITY::SET_ENTITY_COORDS_NO_OFFSET", "h,v3,b,b,b,f32->", g, sp.x, sp.y, sp.z, false, false, false, 0.0)
+                        end
                         sp.lh = orient(g, sp.tx :: number, sp.ty :: number, FRONT)
                         call("ENTITY::FREEZE_ENTITY_POSITION", "h,b->", g, true)
                         -- the coal bag at the grill's side (Jason's right when he cooks)
@@ -4340,16 +4362,10 @@ spot_grill_remove = function(sp: Shop)
     sp.lid, sp.coal, sp.lid_t, sp.coal_t, sp.coal_at, sp.lh = nil, nil, nil, nil, nil, nil
 end
 
-grill_show_start = function(ped: string, fish: { Fish }, spot: Shop?)
+grill_show_start = function(ped: string, spot: Shop?)
     grill_show_stop()
     place_jason = false
     open_heading = nil
-    -- always the same fish on the grate, whatever was caught: a big barracuda or a
-    -- colourful parrotfish looked silly there (Test 40)
-    local models = {}
-    for _ = 1, math.min(#fish, GRILL_SHOW_MAX) do
-        table.insert(models, GRILL_FISH)
-    end
     local lid = if spot then spot.lid else nil
     local x, y, z, tx, ty
     if lid and exists(lid) and spot and spot.tx and spot.ty then
@@ -4374,29 +4390,19 @@ grill_show_start = function(ped: string, fish: { Fish }, spot: Shop?)
         tx, ty = coords(ped)
         lid = nil
     end
-    show = { want = { x = x, y = y, z = z, tx = tx or x, ty = ty or y, t = clock }, lid = lid, models = models, fish = {}, fish_t = 0, marks = {}, down = {}, twins = {}, gone = {} }
+    show = { want = { x = x, y = y, z = z, tx = tx or x, ty = ty or y, t = clock }, lid = lid }
     -- (no covered grill: Jason stays as he stands)
     call("VISE::_CREATE_OBJECT", "u64,v3,b->i32", GRILL_OPEN, x, y, z, false)
-end
-
-cook_scenario_heading = function(): number?
-    return nil -- (ignored by the scenario anyway)
 end
 
 grill_show_stop = function()
     local sh = show
     show = nil
+    if FRESH.grill then
+        FRESH.grill.stop()
+    end
     if sh == nil then
         return
-    end
-    for _, f in sh.fish do
-        remove(f)
-    end
-    for _, f in sh.twins do
-        remove(f)
-    end
-    for f in sh.gone do
-        remove(f)
     end
     local cl = closing
     if cl then
@@ -4412,280 +4418,23 @@ grill_show_stop = function()
     end
 end
 
--- Puts fish n on the grate. k = 0: as it was laid down, 1: turned over, between: in the air,
--- rolling about its own length.
-local function lay_fish(sh: Show, g: string, n: number, k: number, e: string?)
-    local f = e or sh.fish[n]
-    local slot = if #sh.models == 1 then { x = 0, y = 0, z = 0, rz = FISH_ROLL[3] } else (GRATE_SLOTS[n] or GRATE_SLOTS[1])
-    -- 3 degrees short of flat: at exactly 90 the game can't tell head from tail, and some
-    -- lay the other way round
-    local roll = FISH_ROLL[2] * 0.967 * (1 - 2 * k)
-    call("ENTITY::ATTACH_ENTITY_TO_ENTITY", ATTACH_SIG, f, g, -1,
-        slot.x, slot.y * -FRONT, GRATE_Z + slot.z + TURN_LIFT * math.sin(k * math.pi),
-        FISH_ROLL[1], roll, slot.rz, false, false, false, false, 2)
-    if k > 0 then
-        call("ENTITY::FREEZE_ENTITY_POSITION", "h,b->", f, true)
-    end
-end
-
--- which way the fish's right side points: up (1) or down (-1); only for the log
-local function fish_side(f: string): number
-    local ok, _, _, z0 = call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS", "h,v3->v3", f, 0, 0, 0)
-    local ok2, _, _, z1 = call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS", "h,v3->v3", f, 1, 0, 0)
-    return if ok and ok2 and type(z0) == "number" and type(z1) == "number" then z1 - z0 else 0
-end
-
-grill_turn = function(only_ask: boolean): boolean
+-- the open grill, once it stands and Jason is in front of it
+FRESH.open_grill = function(): string?
     local sh = show
-    if sh == nil or sh.grill == nil or sh.turn_t or sh.turned or #sh.fish == 0 or #sh.fish < #sh.models then
-        return false
-    end
-    if not only_ask then
-        sh.turn_t = clock
-        local limp = 0
-        for _, f in sh.fish do
-            sh.down[f] = if fish_side(f) < 0 then 1 else -1 -- the side that looks down
-            local ok, yes = call("PED::IS_PED_RAGDOLL", "h->b", f)
-            if ok and yes == true then
-                limp += 1
-            else
-                call("PED::SET_PED_CAN_RAGDOLL", "h,b->", f, false)
-            end
-        end
-        log(string.format("grill: turning %d fish, %d of them limp", #sh.fish, limp))
-    end
-    return true
+    local g = if sh then sh.grill else nil
+    return if g and exists(g) then g else nil
 end
 
--- Fish that were turned over started to twitch or slumped now and then (Tests 18-24), freshly
--- laid ones never did. So each one has a twin that already lies there on its other side,
--- invisible, and takes its place the moment the turned one touches the grate.
-local function swap_in_twin(sh: Show, n: number)
-    local twin = sh.twins[n]
-    if twin == nil or not exists(twin) then
-        return
-    end
-    sh.twins[n] = nil
-    if math.abs(fish_side(twin)) < 0.9 then
-        log("grill: twin " .. n .. " does not lie flat, keeping the turned fish")
-        remove(twin)
-        return
-    end
-    local old = sh.fish[n]
-    call("ENTITY::SET_ENTITY_VISIBLE", "h,b->", twin, true)
-    sh.fish[n] = twin
-    sh.marks[old] = nil
-    sh.marks[twin] = if fish_side(twin) < 0 then -1 else 1 -- the side that looks up
-    sh.swapped = (sh.swapped or 0) + 1
-    sh.gone[old] = clock + 0.1 -- a moment later, so there is never a picture without a fish
-end
-
--- Do the heads of both fish point the same way? (true when it can't be told)
-local function same_way(a: string, b: string): boolean
-    local v = {}
-    for _, e in { a, b } do
-        for _, along in { 0, 1 } do
-            local ok, x, y = call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS", "h,v3->v3", e, 0, along, 0)
-            if not ok or type(x) ~= "number" then
-                return true
-            end
-            table.insert(v, x)
-            table.insert(v, y)
+FRESH.show_grill = function()
+    local sh = show
+    if sh and sh.hidden then
+        sh.hidden = nil
+        if sh.grill and exists(sh.grill) then
+            call("ENTITY::SET_ENTITY_VISIBLE", "h,b->", sh.grill, true)
         end
-    end
-    return (v[3] - v[1]) * (v[7] - v[5]) + (v[4] - v[2]) * (v[8] - v[6]) > -0.5
-end
-
-local function turn_update(sh: Show, g: string)
-    local t = sh.turn_t
-    if t == nil then
-        return
-    end
-    local done = true
-    for n, f in sh.fish do
-        -- one after the other
-        local k = math.clamp((clock - t - (n - 1) * TURN_GAP) / TURN_SECONDS, 0, 1)
-        -- starts and ends softly; not touched any more once it lies
-        local twin = sh.twins[n]
-        if k > 0 and twin and exists(f) and exists(twin) and not same_way(f, twin) then
-            -- once in a while the game turns the fish end for end in the air (Test 25)
-            log(string.format("grill: fish %d looked the wrong way at %.2f, its twin takes over", n, k))
-            sh.turned_n = math.max(sh.turned_n or 0, n)
-            swap_in_twin(sh, n)
-        elseif k > 0 and (sh.turned_n or 0) < n and exists(f) then
-            lay_fish(sh, g, n, k * k * (3 - 2 * k))
-            if k >= 1 then
-                sh.turned_n = n
-                sh.marks[f] = sh.down[f]
-                swap_in_twin(sh, n)
-            end
+        if sh.lid then
+            sh.fade_t = clock -- (the covered one goes)
         end
-        done = done and k >= 1
-    end
-    if done then
-        sh.turn_t, sh.turned = nil, true
-        sh.check_t, sh.tries = clock + 0.3, 0
-        log(string.format("grill: %d fish turned over, %d by their twin", #sh.fish, sh.swapped or 0))
-    end
-end
-
--- the fish nearest to the point where new ones appear that is not one of ours
-local function new_fish(sh: Show, gx: number, gy: number, gz: number, up: number?, reach: number?): string?
-    local out = buffer.create(16)
-    local ok, found = call("PED::GET_CLOSEST_PED", "v3,f32,b,b,buf,b,b,b,b->b",
-        gx, gy, gz + (up or 1.2), reach or 1.5, true, true, out, false, false, false, false)
-    local f = if ok and found == true then buffer.readstring(out, 0, 16) else nil
-    if f == nil or f == NO_ONE or f == player() or table.find(sh.fish, f) or not exists(f) then
-        return nil
-    end
-    for _, e in sh.twins do
-        if e == f then
-            return nil
-        end
-    end
-    if in_cooler[f] then
-        return nil
-    end
-    return f
-end
-
-local function settle_fish(f: string)
-    call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", f, true, true)
-    call("ENTITY::SET_ENTITY_COLLISION", "h,b,b->", f, false, false)
-    call("ENTITY::SET_ENTITY_VISIBLE", "h,b->", f, true)
-end
-
-local function finish_fish(f: string)
-    call("ENTITY::FREEZE_ENTITY_POSITION", "h,b->", f, true)
-    call("ENTITY::SET_ENTITY_HEALTH", "h,i32,h,b,b->", f, 0, NO_ONE, false, false)
-end
-
--- After turning: one fish stood on its tail (Test 18). Each one is looked at; a crooked one
--- is laid down again, and if that does not help a new fish takes its place.
-local function check_turned(sh: Show, g: string)
-    local swap = sh.swap
-    if swap then
-        local _, gx, gy, gz = call("ENTITY::GET_ENTITY_COORDS", "h,b->v3", g, true)
-        if type(gx) ~= "number" then
-            return
-        end
-        if sh.swap_t == nil then
-            call("VISE::_CREATE_PED", "u64,v3,f32->i32", GRILL_FISH, gx, gy, gz + 1.2, 0.0)
-            sh.swap_t = clock
-            return
-        end
-        local f = new_fish(sh, gx, gy, gz)
-        if f then
-            local old = sh.fish[swap]
-            sh.fish[swap] = f
-            settle_fish(f)
-            lay_fish(sh, g, swap, 1)
-            finish_fish(f)
-            sh.marks[old] = nil
-            remove(old)
-            sh.marks[f] = if fish_side(f) < 0 then -1 else 1 -- the side that looks up now
-            sh.swap, sh.swap_t = nil, nil
-            sh.check_t = clock + 0.4
-            log("grill: a new fish took the place of number " .. swap)
-        elseif clock - sh.swap_t > 4 then
-            log("grill: no new fish came")
-            sh.swap, sh.swap_t, sh.check_t = nil, nil, nil
-        end
-        return
-    end
-    local t = sh.check_t
-    if t == nil or clock < t then
-        return
-    end
-    -- until the grilling ends: a body can slump a second later
-    for n, f in sh.fish do
-        local side = fish_side(f)
-        local len = Draw.fish_len[f]
-        local askew = math.abs(side) < 0.9
-        if askew or (len ~= nil and len < 0.2) then
-            local tries = (sh.tries or 0) + 1
-            sh.tries = tries
-            local _, limp = call("PED::IS_PED_RAGDOLL", "h->b", f)
-            log(string.format("grill: fish %d slumped (side %.2f, %.2f m long, limp %s), try %d",
-                n, side, len or 0, tostring(limp), tries))
-            if tries > 6 then
-                sh.check_t = nil
-            elseif askew and tries == 1 then
-                lay_fish(sh, g, n, 1)
-                sh.check_t = clock + 0.3
-            else
-                sh.swap = n
-                sh.marks[f] = nil
-                call("ENTITY::SET_ENTITY_VISIBLE", "h,b->", f, false)
-            end
-            return
-        end
-    end
-end
-
--- the next fish: made as a ped above the grill, then found and put on the grate
-local function next_fish(sh: Show, g: string)
-    local n = #sh.fish
-    local model = sh.models[n + 1]
-    if model == nil then
-        return
-    end
-    local _, gx, gy, gz = call("ENTITY::GET_ENTITY_COORDS", "h,b->v3", g, true)
-    if type(gx) ~= "number" then
-        return
-    end
-    if sh.fish_t == 0 then
-        call("VISE::_CREATE_PED", "u64,v3,f32->i32", model, gx, gy, gz + 1.2, 0.0)
-        sh.fish_t = clock
-        return
-    end
-    local f = new_fish(sh, gx, gy, gz)
-    if f then
-        sh.fish_t = 0
-        table.insert(sh.fish, f)
-        settle_fish(f)
-        -- two rows on the grate (front and back), the third on the rack above at the
-        -- back (Test 36: three in a line hung over the edge)
-        lay_fish(sh, g, n + 1, 0)
-        finish_fish(f)
-    elseif clock - sh.fish_t > 4 then
-        log("grill: a fish for the grate did not come")
-        table.remove(sh.models, n + 1)
-        sh.fish_t = 0
-    end
-end
-
--- one twin after the other, made inside the grill's cupboard where nobody sees it appear
-local TWIN_UP = 0.35
-local function next_twin(sh: Show, g: string)
-    local n = sh.twin_n or 1
-    if n > #sh.fish or sh.turn_t or sh.turned then
-        return
-    end
-    local _, gx, gy, gz = call("ENTITY::GET_ENTITY_COORDS", "h,b->v3", g, true)
-    if type(gx) ~= "number" then
-        return
-    end
-    if sh.twin_t == nil then
-        call("VISE::_CREATE_PED", "u64,v3,f32->i32", GRILL_FISH, gx, gy, gz + TWIN_UP, 0.0)
-        sh.twin_t = clock
-        return
-    end
-    local f = new_fish(sh, gx, gy, gz, TWIN_UP, 0.5)
-    if f then
-        call("ENTITY::SET_ENTITY_VISIBLE", "h,b->", f, false)
-        call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", f, true, true)
-        call("ENTITY::SET_ENTITY_COLLISION", "h,b,b->", f, false, false)
-        lay_fish(sh, g, n, 1, f)
-        finish_fish(f)
-        sh.twins[n] = f
-        sh.twin_n, sh.twin_t = n + 1, nil
-        if n == #sh.fish then
-            log("grill: " .. n .. " twins ready")
-        end
-    elseif clock - sh.twin_t > 4 then
-        log("grill: twin " .. n .. " did not come")
-        sh.twin_n, sh.twin_t = n + 1, nil
     end
 end
 
@@ -4739,7 +4488,7 @@ grill_show_update = function()
             if place_jason and ped then
                 place_jason = false
                 -- in front of the knobs, then the game turns him to face the grill
-                local okp, jx, jy, jz = call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS", "h,v3->v3", g, JASON_SIDE, GRILL_DIST * FRONT, 1.0)
+                local okp, jx, jy, jz = call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS", "h,v3->v3", g, if FRESH.grill then FRESH.grill.side else JASON_SIDE, (if FRESH.grill then FRESH.grill.ahead else GRILL_DIST) * FRONT, 1.0)
                 if okp and type(jx) == "number" then
                     call("ENTITY::SET_ENTITY_COORDS_NO_OFFSET", "h,v3,b,b,b,f32->", ped, jx, jy, jz, false, false, false, 0.0)
                     local oh = open_heading
@@ -4751,13 +4500,16 @@ grill_show_update = function()
                     local a = action
                     if a then
                         -- cook once he has turned; "walked away" counts from here
-                        a.start_at = clock + 1.0
+                        a.start_at = clock + (if a.scene then 0.1 else 1.0)
                         a.x, a.y, a.z = jx, jy, jz
                     end
                     log("grill: Jason steps up to the grill")
                 end
             end
-            if sh.lid then
+            if FRESH.grill then
+                sh.hidden = true -- (FRESH.show_grill)
+                call("ENTITY::SET_ENTITY_VISIBLE", "h,b->", g, false)
+            elseif sh.lid then
                 alpha(g, 0)
                 sh.fade_t = clock
             end
@@ -4770,25 +4522,14 @@ grill_show_update = function()
     if g == nil or not exists(g) then
         return
     end
-    for f, at in sh.gone do
-        if clock >= at then
-            sh.gone[f] = nil
-            remove(f)
-            break
-        end
-    end
-    if #sh.fish < #sh.models then
-        next_fish(sh, g)
-    elseif #sh.fish > 0 then
-        next_twin(sh, g)
+    if FRESH.grill and FRESH.grill.running() then
+        return -- (the scene has its own fire)
     end
     -- Fire under the grate: none of the game's props brings its own flames (Fire Test
     -- 0.1), so three small burners flicker on their own. Deep red and dim on purpose:
     -- a bright light turns white on the picture (Test 8). Brighter = more orange.
-    turn_update(sh, g)
-    check_turned(sh, g)
     local t0 = vise.perf.now_ms()
-    Draw.update_flames(g, GRATE_Z, sh.fish, #sh.models, sh.turn_t ~= nil, sh.marks)
+    Draw.update_flames(g, GRATE_Z, {}, 0, false, {})
     Draw.fire_cost(vise.perf.now_ms() - t0)
     for b = 1, 3 do
         -- irregular: a new random strength about every 0.09 s, sliding from one to the next
@@ -4806,18 +4547,108 @@ grill_show_update = function()
 end
 end
 
+local GOLDEN_FROM = 6 -- perfect sides: this one fills him up completely
+FRESH.grill = TEXT.grill_file.new({
+    call = call, log = log, player = player, health = health, text = TEXT, tr = tr,
+    turn_key = function(): string
+        return TURN_KEYS.key
+    end,
+    bite_key = function(): string
+        for _, k in { TURN_KEYS.key, TURN_KEYS.keep, TURN_KEYS.basket, TURN_KEYS.eat, FRESH.keys.key } do
+            if k == "Q" then
+                return TURN_KEYS.key -- (he gave Q to something else)
+            end
+        end
+        return "Q"
+    end,
+    knob = Draw.knob,
+    ready = FRESH.show_grill,
+    gauge = function(): boolean
+        return FRESH.gauge ~= false
+    end,
+    may_eat = function(r: any): boolean
+        -- with full health only a perfect one is offered
+        local ped = player()
+        local hp, max = nil, 0
+        if ped then
+            hp, max = health(ped)
+        end
+        local q = if r.raw + r.burnt > 0 then -(r.raw + r.burnt) else r.green
+        return q >= GOLDEN_FROM or (hp ~= nil and hp < max)
+    end,
+    more = function(): boolean
+        local a, ped = action, player()
+        if a == nil or ped == nil then
+            return false
+        end
+        a.eat = nil
+        local hp, max = health(ped)
+        if hp and hp < max then
+            for _, f in a.fish do
+                if table.find(basket, f) and (a.eat == nil or f.grams < (a.eat :: Fish).grams) then
+                    a.eat = f
+                end
+            end
+        end
+        return a.eat ~= nil
+    end,
+    bite = function(n: number, of: number)
+        local a, ped = action, player()
+        local f = if a then a.eat else nil
+        if f == nil or ped == nil then
+            return
+        end
+        if n == 1 then
+            remove_fish(f)
+            save()
+        end
+        if a and a.meal then
+            a.meal = n
+        end
+        local hp, max = health(ped)
+        if hp then
+            set_health(ped, math.min(max, hp + max * heal_percent(f) / 100 / of))
+        end
+        if n >= of then
+            log(string.format(if a and a.meal then "eaten: %s, +%d %%" else "eaten at the grill: %s, +%d %%", name_of(f), heal_percent(f)))
+            if (f.q or 0) >= GOLDEN_FROM then
+                if max > 0 then
+                    set_health(ped, max) -- (a perfect one fills him up whatever its size)
+                end
+                FRESH.line(tr("grill_golden"))
+            end
+        end
+    end,
+})
+pcall(vise.ui.on_hud, function()
+    if not SPEAR.stopped() then
+        local fine, why = pcall(FRESH.grill.draw, vise.ui.viewport_size())
+        if not fine and FRESH.grill_told ~= why then
+            FRESH.grill_told = why
+            log("grill: drawing: " .. string.sub(tostring(why), 1, 200))
+        end
+    end
+end)
+
 local function start_action(ped: string, kind: string, seconds: number, fish: { Fish }, scenario: number, spot: Shop?)
     local x, y, z = coords(ped)
     if x == nil then
         return
     end
     action = { kind = kind, ends = clock + seconds, x = x, y = y, z = z, fish = fish, seconds = seconds }
+    if kind == "eat" and FRESH.grill then
+        local a = action :: Action
+        a.scene, a.served, a.left, a.eat, a.meal, a.line_at = true, true, true, fish[1], 0, clock + 4
+        FRESH.grill.meal(ped)
+        return
+    end
     if kind == "cook" then
         -- the grill comes first; the scenario needs a moment to load (Grill Test 0.3)
         call("STREAMING::_REQUEST_SCENARIO_TYPE_FOR_PED", "h,u32,i32,i32->i32", ped, scenario, 0, 0)
-        grill_show_start(ped, fish, spot)
+        grill_show_start(ped, spot)
         local a = action :: Action
         a.start_at = clock + 1.0
+        a.scene = FRESH.grill ~= nil
         -- Jason may have stepped up to the grill: "walked away" counts from there
         local nx, ny, nz = coords(ped)
         if nx then
@@ -4868,11 +4699,20 @@ open_grill = function(spot: Shop)
         notify(spot.name, tr("grill_rod_away"))
         return
     end
+    table.sort(raw, function(a, b)
+        local pa, pb = price_of(a), price_of(b)
+        return if pa ~= pb then pa > pb else a.grams > b.grams
+    end)
+    local several = if #raw > 1 then 1 else 0 -- (then "Grill all" stands on top)
+    local rows: { string } = if several == 1 then { tr("row_grill_all") } else {}
+    for n = 1, math.min(#raw, 9) do
+        table.insert(rows, row_text(raw[n]))
+    end
+    table.insert(rows, tr("row_cancel"))
     local ok, err = ask({
         title = spot.name,
-        body = fit(tr("grill_body",
-            #raw, describe(raw[1]), describe(raw[#raw]))),
-        options = { tr("row_pick"), tr("row_grill_small"), tr("row_grill_big"), tr("row_grill_all"), tr("row_cancel") },
+        body = fit(tr("which_grill")),
+        options = rows,
         on_select = function(index)
             local function grill(chosen: { Fish })
                 local p = player()
@@ -4895,18 +4735,10 @@ open_grill = function(spot: Shop)
                 -- (no message: you see the fish on the grill; Test 34)
                 log(string.format("grilling: %d fish, %d s", #fish, seconds))
             end
-            if index == 1 then
-                pick_fish(spot.name, tr("which_grill"), table.clone(raw), tr("row_cancel"), function(f)
-                    grill({ f })
-                end, nil, function()
-                    open_grill(spot) -- O: back to the grill menu
-                end)
-            elseif index == 2 then
-                grill({ raw[1] })
-            elseif index == 3 then
-                grill({ raw[#raw] })
-            elseif index == 4 then
+            if several == 1 and index == 1 then
                 grill(raw)
+            elseif index < #rows then
+                grill({ raw[index - several] })
             end
         end,
     })
@@ -4979,7 +4811,7 @@ end
 
 -- From the basket (L1 + D-pad down): eat a fish of your choice, also at full health,
 -- or throw one away (Test 33: a basket full of grilled fish could not be emptied).
-local function basket_eat_pick()
+local function basket_eat_pick(only: number?)
     if busy() or #basket == 0 then
         return
     end
@@ -4998,7 +4830,30 @@ local function basket_eat_pick()
         notify(tr("eat_title"), tr("rotten_only"))
         return
     end
-    pick_fish(tr("eat_title"), tr("which_eat"), good, tr("row_cancel"), function(f)
+    local kinds: { { Fish } } = { {}, {} } -- grilled, raw
+    for _, f in good do
+        table.insert(kinds[if f.cooked then 1 else 2], f)
+    end
+    local two = #kinds[1] > 0 and #kinds[2] > 0
+    if two and not only then
+        local ok, err = ask({
+            title = tr("eat_title"), body = tr("which_eat"),
+            options = { tr("eat_grilled", #kinds[1]), tr("eat_raw", #kinds[2]), tr("row_back") },
+            on_select = function(i)
+                if kinds[i] then
+                    FRESH.eat_pick(i)
+                else
+                    basket_menu()
+                end
+            end,
+            on_cancel = function()
+                basket_menu()
+            end,
+        })
+        log(if ok then string.format("eat: %d grilled, %d raw", #kinds[1], #kinds[2]) else "eat menu did not open: " .. tostring(err))
+        return
+    end
+    pick_fish(tr("eat_title"), tr("which_eat"), if two and only then kinds[only] else good, tr("row_cancel"), function(f)
         local ped = player()
         if ped == nil or busy() then
             return
@@ -5011,9 +4866,15 @@ local function basket_eat_pick()
         start_action(ped, "eat", EAT_SECONDS, { f }, SCENARIO_EAT)
         log("eat from the basket: " .. name_of(f))
     end, nil, function()
-        basket_menu() -- O: back to the basket menu
+        if two then
+            basket_eat_pick() -- O: back to the two kinds
+        else
+            basket_menu() -- O: back to the basket menu
+        end
     end)
 end
+
+FRESH.eat_pick = basket_eat_pick
 
 local function basket_drop_pick()
     if #basket == 0 then
@@ -5041,7 +4902,9 @@ basket_menu = function(): boolean
         table.insert(acts, act)
     end
     if #basket > 0 then
-        row("row_basket_eat", basket_eat_pick)
+        row("row_basket_eat", function()
+            basket_eat_pick()
+        end)
         local me, box = player(), cooler
         if me and box and on_foot(me) and not box.dive and (box.mode == "ground" or (box.mode == "car" and box.spot and box.spot.boat)) then
             local x, y, z = coords(me)
@@ -5138,33 +5001,58 @@ end
 
 FRESH.basket_menu = basket_menu
 
+FRESH.served = function(a: Action)
+    local r = a.result
+    if r and r.raw >= 4 then
+        FRESH.line(tr("grill_still_raw"))
+        log("grill: served raw, the fish stay as they are")
+        return
+    end
+    local q = if r == nil then 0 elseif r.raw + r.burnt > 0 then -(r.raw + r.burnt) else r.green
+    for _, f in a.fish do
+        f.cooked, f.age, f.q = true, 0, if q ~= 0 then q else nil
+    end
+    save()
+    log(string.format("grilled: %d fish (fire: %s)", #a.fish, Draw.fire_cost() or "?"))
+end
+
 local function finish_action(ped: string)
     local a = action
     if a == nil then
         return
     end
     action = nil
-    stop_scenario(ped)
+    if not a.served then
+        stop_scenario(ped)
+    end
     grill_show_stop()
     if a.kind == "vomit" then
         return
     end
     if a.kind == "cook" then
-        for _, f in a.fish do
-            f.cooked, f.age = true, 0
+        if not a.served then
+            FRESH.served(a)
         end
-        save()
-        -- (no message: the grill closes when it is done; Test 34)
-        log(string.format("grilled: %d fish (fire: %s)", #a.fish, Draw.fire_cost() or "?"))
         return
     end
     -- Eating
     local f = a.fish[1]
-    remove_fish(f)
-    save()
     local hp, max = health(ped)
     local gained = 0
-    if hp ~= nil then
+    if a.meal then -- (bite by bite, he has his health already)
+        if a.meal == 0 then
+            log("put back into the basket: " .. name_of(f))
+            return
+        end
+        gained = math.floor(heal_percent(f) * a.meal / 5 + 0.5)
+        if f.cooked then
+            return
+        end
+    else
+        remove_fish(f)
+        save()
+    end
+    if hp ~= nil and not a.meal then
         local new = math.min(max, hp + max * heal_percent(f) / 100)
         gained = math.floor((new - hp) / max * 100 + 0.5)
         set_health(ped, new)
@@ -5198,40 +5086,107 @@ local function cancel_action(ped: string, why: string)
     end
 end
 
-local turn_line_at = 0.0
-
-local function update_action(ped: string)
+local function update_action(ped: string, dt: number)
     local a = action
     if a == nil then
         return
     end
     local x, y, z = coords(ped)
     if x == nil or not on_foot(ped) then
-        cancel_action(ped, tr("not_on_foot"))
+        if a.served then
+            finish_action(ped) -- (what he doesn't eat goes into the basket)
+        else
+            cancel_action(ped, tr("not_on_foot"))
+        end
         return
     end
     local dx, dy, dz = x - a.x, y - a.y, z - a.z
-    if dx * dx + dy * dy + dz * dz > 3.0 * 3.0 then
+    if a.served then
+        if a.left == nil and dx * dx + dy * dy + dz * dz > 2.2 * 2.2 then
+            a.left = true
+            log("grill: he walked off, it closes")
+            local scene = FRESH.grill
+            scene.leave()
+            FRESH.grill = nil -- (only the grill closes, he goes on eating)
+            grill_show_stop()
+            FRESH.grill = scene
+        end
+    elseif dx * dx + dy * dy + dz * dz > 3.0 * 3.0 then
         cancel_action(ped, if a.kind == "cook" then tr("walked_from_grill") else tr("walked_away"))
         return
     end
     if a.start_at and clock >= a.start_at then
-        a.start_at = nil
-        play_scenario(ped, SCENARIO_COOK, cook_scenario_heading())
-    end
-    if a.kind == "cook" and not a.turned and a.start_at == nil then
-        -- from a bit before half time on; nobody has to
-        local left = a.ends - clock
-        if left < a.seconds * 0.6 and left > 2.5 and grill_turn(true) then
-            if vise.input.pad_just_pressed(TURN_KEYS.pad) or vise.input.just_pressed(TURN_KEYS.key) then
-                a.turned = true
-                clear_line_message()
-                grill_turn(false)
-            elseif not Draw.show_button() and clock >= turn_line_at then
-                turn_line_at = clock + 2.5
-                line_message(tr(if #a.fish == 1 then "turn_line" else "turn_lines"), 3000)
-            end
+        local g = if a.scene then FRESH.open_grill() else nil
+        if a.scene and g == nil and clock < a.start_at + 3 then
+            return -- (the grill is still on its way)
         end
+        a.start_at = nil
+        a.scene = g ~= nil and FRESH.grill.start(g, ped)
+        if a.scene then
+            a.line_at = clock + 3
+        else
+            FRESH.show_grill()
+            log("grill: the old way, " .. a.seconds .. " s")
+            a.ends = clock + a.seconds
+            play_scenario(ped, SCENARIO_COOK)
+        end
+    end
+    if a.scene then
+        a.ends = math.huge
+        if a.start_at then
+            return
+        end
+        local fine, r = pcall(FRESH.grill.update, dt, ped, GameUI.is_menu_open() or (BOOK.app ~= nil and BOOK.app.is_open()))
+        if not fine then -- (a mistake in the scene must not stop the whole mod)
+            log("grill: " .. string.sub(tostring(r), 1, 200))
+            pcall(FRESH.grill.stop)
+            r = "failed"
+        end
+        if r == "failed" and a.meal then
+            if a.meal > 0 then
+                finish_action(ped)
+                return
+            end
+            log("eating: his arm can't be moved, the old way")
+            a.scene, a.served, a.meal, a.ends = false, nil, nil, clock + a.seconds
+            play_scenario(ped, SCENARIO_EAT)
+        elseif r == "failed" then
+            a.scene, a.ends = false, clock + a.seconds
+            FRESH.show_grill()
+            log("grill: the scene can't be shown, the old way, " .. a.seconds .. " s")
+            play_scenario(ped, SCENARIO_COOK)
+        elseif r == "hurt" then
+            if a.served then
+                finish_action(ped)
+            else
+                cancel_action(ped, tr("grill_hurt"))
+            end
+        elseif r == "left" then
+            cancel_action(ped, tr("walked_from_grill"))
+        elseif r == "stopped" then
+            cancel_action(ped, tr("grill_stopped"))
+        elseif r == "over" then
+            finish_action(ped)
+        elseif r then
+            a.result = r
+            if FRESH.grill.running() then
+                -- they are done; he may eat one of them right here, bite by bite
+                FRESH.served(a)
+                a.served, a.eat = true, a.fish[1]
+                for _, f in a.fish do
+                    a.eat = if f.grams < (a.eat :: Fish).grams then f else a.eat
+                end
+            else
+                finish_action(ped)
+            end
+        elseif a.meal and not FRESH.grill.drawn() and clock >= (a.line_at or 0) then
+            FRESH.grill.alone()
+        elseif not a.meal and not FRESH.grill.drawn() and clock >= (a.line_at or 0) then
+            -- VISE can't draw (frame generation): the keys at least
+            a.line_at = clock + 9
+            line_message(tr("grill_keys"), 8000)
+        end
+        return
     end
     if clock >= a.ends then
         finish_action(ped)
@@ -5439,6 +5394,7 @@ end
 -- Staff (1.8). The game has models of its own for every job; these are the ones that buy fish.
 -- (a function of its own: the script is close to Luau's limit of 200 locals)
 PARTS.staff(setmetatable({
+    FRESH = FRESH,
     BOOK = BOOK,
     GameUI = GameUI,
     STAFF = STAFF,
@@ -5487,6 +5443,65 @@ remove_spot = function(spot: Shop)
     notify(tr("mod_name"), if spot.kind == "cook" then tr("own_grill_removed") else tr("own_sell_removed"))
 end
 
+FRESH.grill_here = function()
+    -- a covered grill 1.2 m in front of you, for now only
+    local p = player()
+    local ok, gx, gy, gz = false, 0, 0, 0
+    if p then
+        ok, gx, gy, gz = call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS", "h,v3->v3", p, 0, 1.2, -0.95)
+    end
+    if ok and type(gx) == "number" then
+        for _, old in table.clone(shops) do
+            if old.temp and old.kind == "cook" then
+                remove_spot(old)
+            end
+        end
+        local jx, jy = coords(p :: string)
+        table.insert(shops, { name = tr("temp_grill"), kind = "cook", x = gx, y = gy, z = gz, prompt = nil, temp = true,
+            tx = jx, ty = jy })
+        log("grill here")
+    end
+end
+
+FRESH.stand = TEXT.grill_file.stand({
+    call = call, log = log, tr = tr, factor = STAFF.called, again = STAFF.called_again, now = function(): number return vise.time.now() end, indoors = SPEAR.indoors, on_boat = SPEAR.on_boat, hit = SPEAR.hit_point, below = SPEAR.below,
+    clock = function(): number return clock end,
+    add = function(s: Shop) table.insert(shops, s) end,
+    remove = function(s: Shop) if table.find(shops, s) then remove_spot(s) end end,
+    standing = function(s: Shop): boolean return table.find(shops, s) ~= nil end,
+    say = function(text: string) FRESH.say = { text, clock + 0.3, 5000 } end,
+    keeper = function(e: string) FRESH.keepers = FRESH.keepers or {} FRESH.keepers[e] = true end, -- (no market staff, also when he has left)
+    mark = function(e: string, off: boolean?)
+        handled[e] = if off then nil else math.huge
+        in_cooler[e] = if off then nil else true
+    end,
+})
+FRESH.fresh_fish = function(): number -- what a buyer would take: in the basket, or in the cooler if it is at hand
+    local n = 0
+    for _, list in { basket, if cooler and cooler_at_hand(cooler) then cooler.fish else {} } do
+        for _, f in list do
+            n += if is_raw(f) then 1 else 0
+        end
+    end
+    return n
+end
+FRESH.call_buyer = function(ped: string)
+    if FRESH.fresh_fish() == 0 then
+        log("stand: no fresh fish, he does not come")
+        FRESH.say = { tr("stand_no_fish"), clock + 0.3, 5000 }
+        return
+    elseif FRESH.stand.wait() > 0 then
+        log("stand: he comes again in " .. FRESH.stand.wait_text())
+        FRESH.say = { tr("stand_wait", FRESH.stand.wait_text()), clock + 0.3, 5000 }
+        return
+    end
+    FRESH.stand.come(ped)
+end
+FRESH.stand_tick = function()
+    local left = FRESH.fresh_fish() > 0
+    FRESH.stand.update(FRESH.sold_at or -1, left, GameUI.is_menu_open() or menu_waiting())
+end
+
 local function add_own_spot(ped: string)
     local x, y, z = coords(ped)
     if x == nil or GameUI.is_menu_open() then
@@ -5508,7 +5523,7 @@ local function add_own_spot(ped: string)
         local ok, err = ask({
             title = tr("own_title"),
             body = if spot.kind == "cook" then tr("own_here_grill") else tr("own_here_sell"),
-            options = { tr("row_own_remove"), tr("row_cancel") },
+            options = { tr(if spot.kind == "cook" then "row_own_remove_grill" else "row_own_remove_sell"), tr("row_cancel") },
             on_select = function(index)
                 if index == 1 then
                     remove_spot(spot)
@@ -5520,29 +5535,27 @@ local function add_own_spot(ped: string)
         end
         return
     end
+    -- not right next to another grill spot (temporary ones don't count)
+    local closest: Shop? = nil
+    local best = GRILL_SPACING * GRILL_SPACING
+    for _, sp in shops do
+        if sp.kind == "cook" and not sp.temp then
+            local d = (sp.x - x) ^ 2 + (sp.y - y) ^ 2
+            if d < best then
+                closest, best = sp, d
+            end
+        end
+    end
     local ok, err = ask({
         title = tr("own_title"),
         body = tr("own_body"),
-        options = { tr("row_own_sell"), tr("row_own_grill"), tr("row_grill_here"), tr("row_cancel") },
+        options = { tr("row_own_sell"), tr("row_own_grill") .. (if GRILL_SPACING > 0 and closest then " (" .. tr("own_near") .. ")" else ""), tr("row_grill_here"), tr("row_stand_here"), tr("row_cancel") },
         on_select = function(index)
             if index == 3 then
-                -- a covered grill 1.2 m in front of you, for now only
-                local p = player()
-                local ok, gx, gy, gz = false, 0, 0, 0
-                if p then
-                    ok, gx, gy, gz = call("ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS", "h,v3->v3", p, 0, 1.2, -0.95)
-                end
-                if ok and type(gx) == "number" then
-                    for _, old in table.clone(shops) do
-                        if old.temp then
-                            remove_spot(old)
-                        end
-                    end
-                    local jx, jy = coords(p :: string)
-                    table.insert(shops, { name = tr("temp_grill"), kind = "cook", x = gx, y = gy, z = gz, prompt = nil, temp = true,
-                        tx = jx, ty = jy })
-                    log("grill here")
-                end
+                FRESH.grill_here()
+                return
+            elseif index == 4 then
+                FRESH.call_buyer(ped)
                 return
             end
             if index ~= 1 and index ~= 2 then
@@ -5550,19 +5563,8 @@ local function add_own_spot(ped: string)
             end
             local kind = if index == 2 then "cook" else "sell"
             if kind == "cook" and GRILL_SPACING > 0 then
-                -- not right next to another grill spot (temporary ones don't count)
-                local closest: Shop? = nil
-                local best = GRILL_SPACING * GRILL_SPACING
-                for _, sp in shops do
-                    if sp.kind == "cook" and not sp.temp then
-                        local d = (sp.x - x) ^ 2 + (sp.y - y) ^ 2
-                        if d < best then
-                            closest, best = sp, d
-                        end
-                    end
-                end
                 if closest then
-                    notify(tr("own_title"), tr("grill_too_close", closest.name, math.floor(math.sqrt(best)), math.floor(GRILL_SPACING)))
+                    FRESH.say = { tr("grill_too_close", closest.name, math.floor(math.sqrt(best)), math.floor(GRILL_SPACING)), clock + 0.3, 7000 }
                     log("grill spot too close to " .. closest.name)
                     return
                 end
@@ -5582,7 +5584,7 @@ local function add_own_spot(ped: string)
             table.insert(shops, { name = own_name(kind), kind = kind, x = x, y = y, z = z, prompt = nil, own = true,
                 tx = if kind == "cook" then jx else nil, ty = if kind == "cook" then jy else nil })
             save_own_spots()
-            notify(tr("mod_name"), if kind == "cook" then tr("own_grill_added") else tr("own_sell_added"))
+            FRESH.say = { tr(if kind == "cook" then "own_grill_added" else "own_sell_added"), clock + 0.3, 5000 }
         end,
     })
     if not ok then
@@ -5622,7 +5624,7 @@ FRESH.list = function(list: { Fish }): (string, number, number, { any })
     local food, total = 0, 0
     for _, f in list do
         local s = by_key[f.key]
-        local id = f.key .. (if FRESH.rotten(f) then ":r" elseif f.cooked then ":c" else "")
+        local id = f.key .. (if FRESH.rotten(f) then ":r" elseif f.cooked then ":c" .. (f.q or 0) else "")
         local g = groups[id]
         if g == nil then
             g = { name = name_of(f), count = 0, value = 0, trophy = false, left = 100, heal = 0 }
@@ -5883,6 +5885,7 @@ end
 FRESH.wait, FRESH.unsaved, FRESH.say = 0, 0, nil
 FRESH.tick = function(dt: number)
     if not FRESH.on then
+        FRESH.speak()
         return
     end
     FRESH.wait += math.min(dt, 1)
@@ -5912,6 +5915,9 @@ FRESH.tick = function(dt: number)
             end
         end
     end
+    FRESH.speak()
+end
+FRESH.speak = function()
     local say = FRESH.say
     if say and clock >= say[2] and catch == nil and not GameUI.is_menu_open() and not menu_waiting() and not busy()
         and vise.perf.now_ms() - bar.on > 1500 then -- (not while a fish pulls at the line)
@@ -6088,6 +6094,40 @@ BOOK.keys = {
     } :: { [string]: { any } },
     first = {} :: { [string]: string },
 }
+-- What is shown: chosen on the settings page of the app, kept in VISE's storage. Nothing chosen = as it stands in this file.
+BOOK.options = (function(): { any }
+    local function option(id: string, values: { string }, first: string, apply: (string) -> ()): any
+        local at = table.find(values, vise.storage.get("fish_basket_" .. id)) or table.find(values, first) or 1
+        apply(values[at])
+        local o: any = { id = id, values = values }
+        o.now = function(): number
+            return at
+        end
+        o.set = function(n: number)
+            at = n
+            vise.storage.set("fish_basket_" .. id, values[n])
+            apply(values[n])
+        end
+        return o
+    end
+    return {
+        option("markers", { "near", "always", "off" }, BLIP_MODE, function(v: string)
+            BLIP_MODE = v
+        end),
+        option("cooler", { "on", "off" }, if COOLER_BLIP then "on" else "off", function(v: string)
+            COOLER_BLIP = v == "on"
+        end),
+        option("notes", { "all", "ready" }, if ORDERS_FILE.notes_first == "ready" then "ready" else "all", function(v: string)
+            FRESH.notes_mode = v
+        end),
+        option("gauge", { "on", "off" }, "on", function(v: string)
+            FRESH.gauge = v == "on"
+        end),
+        option("pad", { "on", "off" }, "on", function(v: string)
+            FRESH.combos = v == "on"
+        end),
+    }
+end)()
 TEXT.lang = current_lang
 TEXT.symbols_file = TURN_BUTTON
 BOOK.keys.symbols = function(other: boolean?): string -- "X" (PlayStation) or "A" (Xbox); true = the other one from now on
@@ -6220,8 +6260,73 @@ do
     local kept = vise.storage.get("fish_basket_rope")
     SPEAR.mode = if kept == "ask" or kept == "with" or kept == "without" then kept elseif SPEAR.ask then "ask" else "with"
 end
+-- the app's page "Basket"
+FRESH.mine = {
+    look = function(): any
+        local ped = player()
+        local x, y = nil, 0
+        if ped then
+            x, y = coords(ped)
+        end
+        local hp, max = nil, 0
+        if ped then
+            hp, max = health(ped)
+        end
+        local eat, gain = "none", 0
+        if hp and hp >= max then
+            eat = "full"
+            for _, f in basket do
+                gain = if FRESH.rotten(f) then gain else -1 -- (there is one to choose)
+            end
+        elseif hp then
+            local f, cooked = pick_food((max - hp) / max * 100)
+            eat = if f == nil then "none" elseif cooked then "grilled" else "raw"
+            gain = if f then heal_percent(f) else 0
+        end
+        return { fresh = FRESH.fresh_fish(), wait = if FRESH.stand.wait() > 0 then FRESH.stand.wait_text() else nil, less = (1 - STAFF.called) * 100 + 0.5, fish = #basket, size = BASKET_SIZE, carried = cooler ~= nil and (cooler.mode == "carried" or cooler.mode == "taking"),
+            foot = ped ~= nil and on_foot(ped), busy = busy(), eat = eat, gain = gain, full = if hp then math.clamp(hp / max, 0, 1) else nil, at = if x then { x = x, y = y } else nil }
+    end,
+    places = function(): { any } -- the grills that are always there, and his own places
+        local out = {}
+        for _, s in shops do
+            if not s.temp and (s.own or s.kind == "cook") then
+                table.insert(out, { x = s.x, y = s.y, name = if s.own then own_name(s.kind) else s.name, kind = s.kind, own = s.own, spot = s })
+            end
+        end
+        return out
+    end,
+    remove = function(spot: Shop) remove_spot(spot) end,
+    act = function(id: string)
+        local ped = player()
+        if ped == nil then
+            return
+        elseif id == "basket" then
+            if cooler and cooler.mode == "carried" then
+                put_down_cooler(ped)
+            else
+                toggle_basket()
+            end
+        elseif id == "eat" or id == "eat_raw" then
+            local hp, max = health(ped)
+            if hp and hp >= max then
+                basket_eat_pick()
+                return
+            end
+            raw_confirm_until = if id == "eat_raw" then clock + 1 else 0
+            try_eat(ped)
+        elseif id == "grill" then
+            FRESH.grill_here()
+        elseif id == "stand" then
+            FRESH.call_buyer(ped)
+        elseif id == "own" then
+            add_own_spot(ped)
+        end
+    end,
+}
 if PHONE.book or PHONE.orders or PHONE.equipment then
     BOOK.app = BOOK_FILE.start({
+        mine = FRESH.mine, combos = function() return FRESH.combos ~= false end,
+        options = BOOK.options, notes_mode = function() return FRESH.notes_mode end,
         keys = BOOK.keys, help = TEXT.help, cn = TEXT.cn, cjk = TEXT.cjk,
         rope = function(on: boolean?): string? -- "ask", "with" or "without"; on = the next one of them
             if SPEAR.rope <= 0 then
@@ -6230,6 +6335,7 @@ if PHONE.book or PHONE.orders or PHONE.equipment then
             if on then
                 SPEAR.mode = if SPEAR.mode == "ask" then "with" elseif SPEAR.mode == "with" then "without" else "ask"
                 vise.storage.set("fish_basket_rope", SPEAR.mode)
+                SPEAR.changed = function(): boolean return not BOOK.app.is_open() end
                 log("harpoon: rope: " .. SPEAR.mode .. " (app)")
             end
             return SPEAR.mode
@@ -6337,7 +6443,7 @@ vise.on_tick(function(dt: number)
     if (not in_app and vise.input.just_pressed(TURN_KEYS.eat)) or pad_combo(PAD_EAT) then
         try_eat(ped)
     end
-    update_action(ped)
+    update_action(ped, dt)
     grill_show_update()
     update_sickness(ped)
     update_line()
@@ -6348,6 +6454,7 @@ vise.on_tick(function(dt: number)
     update_cooler(ped, dt)
     cooler_marker(ped, dt)
     return_to_cooler()
+    FRESH.stand_tick()
 
     -- Controller: show the basket (unless a fish is waiting to be kept)
     if catch == nil and pad_combo(PAD_BASKET) and not spear.take() then
@@ -6357,7 +6464,7 @@ vise.on_tick(function(dt: number)
             toggle_basket()
         end
     end
-    if vise.input.pad_is_down(PAD_HOLD) and vise.input.pad_is_down(PAD_SPOT) then
+    if FRESH.combos ~= false and vise.input.pad_is_down(PAD_HOLD) and vise.input.pad_is_down(PAD_SPOT) then
         spot_hold += dt
         if spot_hold >= PAD_SPOT_SECONDS then
             spot_hold = -math.huge -- only again after letting go
@@ -6425,6 +6532,7 @@ vise.on_unload(function()
         BOOK.app.stop()
     end
     BOOK.staff.stop()
+    FRESH.stand.clear()
     cooler_leave_world()
     grill_show_stop()
     for _, sp in shops do

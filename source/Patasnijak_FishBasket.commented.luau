@@ -5,3 +5,4 @@
 --   scripts/lib/Patasnijak_FishBasket_book.luau (the app and the Fish Book)
 --   scripts/lib/Patasnijak_FishBasket_orders.luau (the fish orders)
 --   scripts/lib/Patasnijak_FishBasket_cjk.luau (draws Chinese), _zh.luau and _zht.luau (Chinese texts)
+--   scripts/lib/Patasnijak_FishBasket_grill.luau (grilling, eating and the stand)
